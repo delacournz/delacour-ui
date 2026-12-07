@@ -91,6 +91,30 @@ A constant series comes back with a zero-width domain and draws flat through the
 than being stretched to fill the height; an empty series falls back to `[0, 1]`, so the axis still
 has something to say.
 
+## A secondary y axis
+
+```tsx
+<CartesianChart
+  data={rows}
+  niceDomain
+  secondaryYAxis={{ keys: ["conversion"], formatLabel: (v) => `${v * 100}%` }}
+  xKey="month"
+  yKeys={["revenue", "conversion"]}
+>
+  <ChartGrid color="#e4e4e7" />
+  <ChartBar color="#2563eb" yKey="revenue" />
+  <ChartLine color="#f97316" yKey="conversion" />
+  <ChartYAxis color="#71717a" font={font} />
+  <ChartYAxis axis="secondary" color="#71717a" font={font} />
+</CartesianChart>
+```
+
+`secondaryYAxis.keys` plots those series through a second scale over the same pixels, published as
+`secondaryYScale`, `secondaryYTicks` and `secondaryYLabels`. Its ticks sit at the primary's
+fractions, so `ChartGrid` stays one set of rules; with `niceDomain` its domain is rounded to the
+primary's interval count so its labels come out round too. It draws and reserves its gutter
+opposite `yAxis.side`. Vertical charts only, and a stacked key cannot move to it — both throw.
+
 ## Log scale
 
 ```tsx
@@ -142,6 +166,11 @@ because d3 returns `-Infinity` for the whole range otherwise.
     color: { type: "string" },
     tickPadding: { type: "number", default: "6", description: "Space between the labels and the plot rect." },
     side: { type: '"left" | "right"', default: '"left"' },
+    axis: {
+      type: '"primary" | "secondary"',
+      default: '"primary"',
+      description: "Which value scale to label. The secondary defaults to the side opposite the primary.",
+    },
     opacity: { type: "number" },
   }}
 />
@@ -165,6 +194,10 @@ The root's props, in full. Those above are the ones that shape the axes.
       description: "A bare number pads y as a fraction of the extent. x is measured in steps.",
     },
     stackKeys: { type: "readonly string[]", description: "Which of yKeys stack on one another, bottom first." },
+    secondaryYAxis: {
+      type: "AxisOptions & { keys: readonly string[]; domain?: [number | undefined, number | undefined]; includeZero?: boolean; tickPadding?: number }",
+      description: "A second value scale for the keys it names, ticking on the primary's gridlines. tickCount is ignored.",
+    },
     orientation: { type: '"vertical" | "horizontal"', default: '"vertical"', description: "Categories along x, or along y." },
     includeZero: { type: "boolean", description: "Pull zero into the y domain." },
     niceDomain: { type: "boolean", description: "Round the y domain out to tick values." },

@@ -152,6 +152,7 @@ import * as demo_chart_parts_empty from "./chart/parts/empty";
 import * as demo_chart_parts_flat from "./chart/parts/flat";
 import * as demo_chart_parts_grid_and_axes from "./chart/parts/grid-and-axes";
 import * as demo_chart_parts_legend from "./chart/parts/legend";
+import * as demo_chart_parts_secondary_axis from "./chart/parts/secondary-axis";
 import * as demo_chart_parts_sizes from "./chart/parts/sizes";
 import * as demo_chart_parts_tooltip from "./chart/parts/tooltip";
 import * as demo_chart_parts_y_axis_both from "./chart/parts/y-axis-both";
@@ -1027,6 +1028,7 @@ export const DEMOS = {
 	"chart/parts/flat": demo_chart_parts_flat,
 	"chart/parts/grid-and-axes": demo_chart_parts_grid_and_axes,
 	"chart/parts/legend": demo_chart_parts_legend,
+	"chart/parts/secondary-axis": demo_chart_parts_secondary_axis,
 	"chart/parts/sizes": demo_chart_parts_sizes,
 	"chart/parts/tooltip": demo_chart_parts_tooltip,
 	"chart/parts/y-axis-both": demo_chart_parts_y_axis_both,

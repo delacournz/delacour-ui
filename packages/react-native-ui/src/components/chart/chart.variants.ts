@@ -1,8 +1,10 @@
+import type { AxisLabelFormatter, SecondaryYAxisOptions } from "@delacour/react-native-charts";
 import {
 	asNumber,
 	candleSentiment,
 	formatDateTick,
 	formatNumberTick,
+	type YAxisId,
 	type YAxisPlacement,
 	type YAxisSide,
 } from "@delacour/react-native-charts/core";
@@ -471,6 +473,8 @@ export type DomainDefaultsInput = {
 	readonly scatter: boolean;
 	readonly includeZero?: boolean;
 	readonly domain?: { readonly y?: readonly [number | undefined, number | undefined] };
+	/** Keys on the secondary y axis. Their bars pull zero into that axis, not the primary. */
+	readonly secondaryKeys?: readonly string[];
 };
 
 export type DomainDefaults = {
@@ -495,15 +499,106 @@ export function resolveDomainDefaults({
 	scatter,
 	includeZero,
 	domain,
+	secondaryKeys = [],
 }: DomainDefaultsInput): DomainDefaults {
 	const hasBars = bars.mode !== "none";
+	const primaryBars = bars.keys.some((key) => !secondaryKeys.includes(key));
 	const hasCandles = candlestick !== null;
 	const x = hasBars || hasCandles || scatter ? EDGE_X_PADDING : undefined;
 	const y = hasCandles && domain?.y === undefined ? CANDLE_Y_PADDING : undefined;
 	const domainPadding = x === undefined ? undefined : y === undefined ? { x } : { x, y };
 	return {
-		includeZero: includeZero ?? (hasBars ? true : undefined),
+		includeZero: includeZero ?? (primaryBars ? true : undefined),
 		domainPadding,
+	};
+}
+
+/** What one mark says about the axis it is measured against. */
+export type ChartSeriesAxisSpec = {
+	readonly yKey: string;
+	readonly yAxisId?: YAxisId;
+};
+
+/**
+ * The keys some mark binds to the secondary y axis, in placement order.
+ *
+ * A series has one height per datum, so a key drawn against both axes — a
+ * line on the left and a bar of the same key on the right — throws by name
+ * rather than drawing one of them at a height that means nothing.
+ */
+export function resolveSecondaryKeys(marks: readonly ChartSeriesAxisSpec[]): string[] {
+	const secondary: string[] = [];
+	for (const mark of marks) {
+		if (mark.yAxisId === "secondary" && !secondary.includes(mark.yKey)) secondary.push(mark.yKey);
+	}
+	const both = secondary.filter((key) => marks.some((mark) => mark.yKey === key && mark.yAxisId !== "secondary"));
+	if (both.length > 0) {
+		throw new Error(
+			`[@delacour/react-native-ui] Chart: ${both.map((key) => `"${key}"`).join(", ")} is drawn against both y axes. ` +
+				'Give every mark of a series the same yAxisId="secondary", or none.'
+		);
+	}
+	return secondary;
+}
+
+export type SecondaryYAxisInput = {
+	readonly keys: readonly string[];
+	readonly bars: ChartBarLayout;
+	/** The root's `includeZero`, which applies to both axes when set. */
+	readonly includeZero?: boolean;
+	readonly domain?: readonly [number | undefined, number | undefined];
+	/** Whether a `Chart.YAxis yAxisId="secondary"` is placed, and its formatter. */
+	readonly axis: {
+		readonly placed: boolean;
+		readonly formatLabel?: AxisLabelFormatter;
+		readonly tickPadding?: number;
+	};
+};
+
+/**
+ * The engine's `secondaryYAxis`, or `undefined` when no mark is bound to it.
+ *
+ * Its labels are measured — and its gutter reserved — only when a secondary
+ * `Chart.YAxis` is placed, for the reason the primary's are: a gutter for
+ * labels nobody draws reads as the plot failing to line up. It pulls zero in
+ * when it holds a bar, as the primary does; the root's `includeZero` wins.
+ */
+export function resolveSecondaryYAxis(input: SecondaryYAxisInput): SecondaryYAxisOptions | undefined {
+	const { keys, bars, includeZero, domain, axis } = input;
+	if (keys.length === 0) return undefined;
+	const zero = includeZero ?? (bars.keys.some((key) => keys.includes(key)) ? true : undefined);
+	return {
+		keys,
+		show: axis.placed,
+		...(zero === undefined ? {} : { includeZero: zero }),
+		...(domain === undefined ? {} : { domain }),
+		...(axis.formatLabel === undefined ? {} : { formatLabel: axis.formatLabel }),
+		...(axis.tickPadding === undefined ? {} : { tickPadding: axis.tickPadding }),
+	};
+}
+
+/**
+ * How the readout prints one series' value, in that series' own units.
+ *
+ * Two value axes usually mean two units — dollars on the left, a percentage
+ * on the right — and the tooltip and the screen reader should say each the
+ * way its axis does. So without a tooltip `formatValue`, a series prints
+ * through the `formatLabel` of the `Chart.YAxis` it is measured against, and
+ * as written when that axis has none. The tooltip's own formatter wins, and
+ * with neither this is `undefined`, which keeps the old behaviour exactly.
+ */
+export function resolveSeriesValueFormat(
+	formatValue: ((value: unknown, key: string) => string) | undefined,
+	yAxisOf: Readonly<Record<string, YAxisId>>,
+	formats: Readonly<Partial<Record<YAxisId, AxisLabelFormatter>>>
+): ((value: unknown, key: string) => string) | undefined {
+	if (formatValue !== undefined) return formatValue;
+	if (formats.primary === undefined && formats.secondary === undefined) return undefined;
+	return (value, key) => {
+		if (value === null || value === undefined) return "";
+		const format = formats[yAxisOf[key] ?? "primary"];
+		const number = asNumber(value);
+		return format === undefined || !Number.isFinite(number) ? String(value) : format(number, -1);
 	};
 }
 

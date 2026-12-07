@@ -148,4 +148,29 @@ describe("Chart labels", () => {
 		);
 		expect(screen.getByRole("image", { name: "Revenue trend" })).toBeOnTheScreen();
 	});
+
+	test("a series on the secondary axis is read in its own units, from its own axis' formatter", async () => {
+		const config = { revenue: { label: "Revenue" }, margin: { label: "Margin" } };
+		const data = [
+			{ month: "Jan", revenue: 18400, margin: 0.12 },
+			{ month: "Feb", revenue: 30500, margin: 0.31 },
+		];
+		const percent = (value: number) => `${Math.round(value * 100)}%`;
+		await renderWithProviders(
+			<Chart config={config} data={data} xKey="month">
+				<Chart.YAxis formatLabel={(value) => `$${value}`} />
+				<Chart.YAxis formatLabel={percent} yAxisId="secondary" />
+				<Chart.Bar yKey="revenue" />
+				<Chart.Line yAxisId="secondary" yKey="margin" />
+				<Chart.Tooltip />
+			</Chart>
+		);
+		const frame = screen.getByRole("adjustable");
+		expect(frame.props.accessibilityLabel).toContain("Revenue: lowest $18400, highest $30500, latest $30500.");
+		expect(frame.props.accessibilityLabel).toContain("Margin: lowest 12%, highest 31%, latest 31%.");
+		await fireEvent(frame, "accessibilityAction", step("increment"));
+		expect(screen.getByRole("adjustable").props.accessibilityValue).toEqual({
+			text: "Jan: Revenue $18400, Margin 12%",
+		});
+	});
 });

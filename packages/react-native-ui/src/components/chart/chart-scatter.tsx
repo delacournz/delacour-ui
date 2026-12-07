@@ -1,11 +1,18 @@
 import { ChartScatter as EngineScatter } from "@delacour/react-native-charts";
-import type { ScatterShape } from "@delacour/react-native-charts/core";
+import type { ScatterShape, YAxisId } from "@delacour/react-native-charts/core";
 import type { ReactElement } from "react";
 import { useSeriesColor } from "./chart.context";
 
 export type ChartScatterProps = {
 	/** Which series to draw. Names a key of the chart's `config`. */
 	yKey: string;
+	/**
+	 * The value axis this series is measured against. `"secondary"` gives it
+	 * its own scale — a rate beside revenue, a count beside a total — labelled
+	 * by a `Chart.YAxis yAxisId="secondary"`, on the right. Every mark of one
+	 * series has to agree; the root throws by name when they do not.
+	 */
+	yAxisId?: YAxisId;
 	/** Overrides the series' colour from the config. A literal — the canvas can resolve no token. */
 	color?: string;
 	/** Every point's radius in points. Defaults to 4. */

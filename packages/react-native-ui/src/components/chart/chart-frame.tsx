@@ -64,8 +64,9 @@ export function ChartFrame(props: ChartFrameProps): ReactElement {
 }
 
 /** The summary sentence, from the context the chart already resolved. */
-function useChartSummary(override: string | undefined, formatValue: ChartFrameTooltip["formatValue"]): string {
-	const { series, data, formatXValue, labels } = useChart();
+function useChartSummary(override: string | undefined, tooltipFormat: ChartFrameTooltip["formatValue"]): string {
+	const { series, data, formatXValue, labels, formatSeriesValue } = useChart();
+	const formatValue = tooltipFormat ?? formatSeriesValue;
 	return useMemo(
 		() =>
 			resolveChartSummary({
@@ -112,9 +113,10 @@ function ChartAdjustableFrame({
 	tooltip,
 	children,
 }: ChartFrameProps & { tooltip: ChartFrameTooltip }): ReactElement {
-	const { scrub, series, data, formatXValue, candlestick, candleColors, labels } = useChart();
-	const { formatHeading, formatValue } = tooltip;
-	const label = useChartSummary(accessibilityLabel, formatValue);
+	const { scrub, series, data, formatXValue, candlestick, candleColors, labels, formatSeriesValue } = useChart();
+	const { formatHeading } = tooltip;
+	const formatValue = tooltip.formatValue ?? formatSeriesValue;
+	const label = useChartSummary(accessibilityLabel, tooltip.formatValue);
 	const [index, setIndex] = useState(-1);
 
 	useAnimatedReaction(

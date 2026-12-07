@@ -12,6 +12,22 @@ const data = [
 ];
 
 describe("transformInputData", () => {
+	test("plots a key bound to its own value scale through that scale", () => {
+		const secondary: ScaleDescriptor = { kind: "linear", domain: [0, 1000], range: [100, 0] };
+		const { points } = transformInputData({
+			data: [{ sales: 50, visits: 500 }],
+			yKeys: ["sales", "visits"],
+			xValues: [0],
+			xScale,
+			yScale,
+			valueScales: { visits: secondary },
+		});
+		expect(points.sales?.[0]?.y).toBe(50);
+		expect(points.visits?.[0]?.y).toBe(50);
+		// The raw value is untouched: a readout prints it in its own units.
+		expect(points.visits?.[0]?.yValue).toBe(500);
+	});
+
 	test("carries canvas and domain coordinates on the same point", () => {
 		const { points } = transformInputData({ data, yKeys: ["sales"], xValues: [0, 1, 2], xScale, yScale });
 		expect(points.sales?.[0]).toEqual({ x: 0, y: 100, xValue: 0, yValue: 0 });

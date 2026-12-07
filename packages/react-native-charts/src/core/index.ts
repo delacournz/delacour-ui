@@ -20,9 +20,13 @@ export {
 	type ChartFrame,
 	type ChartPlan,
 	type PlanAxisOptions,
+	type PlanSecondaryAxisOptions,
 	pickAxisRoles,
+	type PlaceYAxesInput,
 	placeAxisRoles,
+	placeYAxes,
 	planAxis,
+	planSecondaryAxis,
 	type ResolveChartFrameOptions,
 	resolveChartFrame,
 } from "./geometry/chart-layout";
@@ -42,6 +46,13 @@ export {
 	type TransformInputOptions,
 	transformInputData,
 } from "./geometry/transform-input-data";
+export {
+	type ResolveYAxisBindingOptions,
+	resolveYAxisBinding,
+	type ValueScales,
+	valueScaleOf,
+	type YAxisId,
+} from "./geometry/value-axis";
 export { type ResolvedXValues, resolveXValues } from "./geometry/x-values";
 export { closestIndex } from "./interaction/closest-index";
 export { type CurvePath, type CurveRun, RUN_STRIDE, runSegmentCount, toCurvePath } from "./interaction/path-segments";
@@ -108,6 +119,13 @@ export {
 	type LabelPosition,
 	labelHeight,
 } from "./text/label-anchor";
+export {
+	type AxisSpan,
+	alignTickValues,
+	isEvenlySpanned,
+	niceAlignedDomain,
+	tickFractions,
+} from "./ticks/align-ticks";
 export { type BuildTicksOptions, buildTicks } from "./ticks/build-ticks";
 export { linearTicks, logTicks } from "./ticks/linear-ticks";
 export type { ChartTick } from "./ticks/tick.types";

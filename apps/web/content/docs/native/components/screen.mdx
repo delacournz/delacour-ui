@@ -68,6 +68,20 @@ navbar's brightens as you leave the top, the footer's fades out as the content r
 <Screen.Footer fadeBorderOnScroll>…</Screen.Footer>
 ```
 
+## Scroll shadow
+
+`Screen.ScrollShadow` fades the content at each end, anchored at the navbar's bottom edge and the footer's top edge — safe-area inset included — and paints solid under an `overlay` footer, so mount it before the footer.
+
+<Preview id="screen/a-floating-tab-bar" />
+
+```tsx
+<Screen>
+  <Screen.ScrollArea>…</Screen.ScrollArea>
+  <Screen.ScrollShadow />
+  <Screen.Footer>…</Screen.Footer>
+</Screen>
+```
+
 ## Keyboard toolbars
 
 Pass how far a keyboard toolbar's top edge stands above the keyboard as `keyboardOffset` and a sticky footer sits on top of the bar, with a `keyboardAware` scroll area clearing both.
@@ -140,6 +154,7 @@ that is not there.
 | `Screen.ScrollArea` | A `ScrollView` with the reserves applied |
 | `Screen.FlatList` / `.SectionList` / `.LegendList` | Virtualised lists, same reserves |
 | `Screen.ChatList` | An inverted or oldest-first chat list |
+| `Screen.ScrollShadow` | A fade at each end of the body, placed against the navbar and footer |
 | `Screen.Loading` / `Screen.Error` | Whole-screen states |
 
 ### Screen

@@ -13,6 +13,7 @@ import {
 	resolveScreenLoadingLabel,
 	resolveScreenViewPadding,
 	resolveScrollBottomInset,
+	resolveScrollShadowBottom,
 	resolveScrollTopInset,
 	SCREEN_BORDER_FADE_DISTANCE,
 	SCREEN_EDGES,
@@ -75,6 +76,42 @@ describe("footerOccupancy", () => {
 
 	test("counts both vertical edges, not one", () => {
 		expect(footerOccupancy(0, 0)).toBe(CHROME);
+	});
+});
+
+describe("resolveScrollShadowBottom", () => {
+	const overlay = { footerHeight: 58, footerOverlayHeight: 0, footerPlacement: "overlay", safeAreaBottom: 34 } as const;
+
+	test("anchors the fade at the footer's top edge: content, padding and the safe-area inset", () => {
+		const { anchor } = resolveScrollShadowBottom(overlay);
+		expect(anchor).toBe(58 + SCREEN_FOOTER_PADDING + SCREEN_FLOATING_BOTTOM_GAP + 34);
+		expect(anchor).toBe(footerOccupancy(58, 34));
+	});
+
+	test("tracks the inset 1:1, so a zero-inset phone does not float the fade", () => {
+		for (const inset of [0, 21, 34, 48]) {
+			const { anchor } = resolveScrollShadowBottom({ ...overlay, safeAreaBottom: inset });
+			expect(anchor - resolveScrollShadowBottom({ ...overlay, safeAreaBottom: 0 }).anchor).toBe(inset);
+		}
+	});
+
+	test("rises with a footer's visual overlay, which draws above its measured box", () => {
+		expect(resolveScrollShadowBottom({ ...overlay, footerOverlayHeight: 120 }).anchor).toBe(
+			footerOccupancy(58, 34) + 120
+		);
+	});
+
+	test("fills under an overlay footer, which draws no backing of its own", () => {
+		expect(resolveScrollShadowBottom(overlay).fill).toBe(true);
+	});
+
+	test("leaves a static footer's own backing alone", () => {
+		const shadow = resolveScrollShadowBottom({ ...overlay, footerPlacement: "static" });
+		expect(shadow).toEqual({ anchor: footerOccupancy(58, 34), fill: false });
+	});
+
+	test("sits on the screen edge with no footer measured, inset or not", () => {
+		expect(resolveScrollShadowBottom({ ...overlay, footerHeight: 0 })).toEqual({ anchor: 0, fill: false });
 	});
 });
 

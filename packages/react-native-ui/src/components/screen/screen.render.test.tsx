@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import type { ReactElement } from "react";
-import { AccessibilityInfo, Platform, Text } from "react-native";
+import { AccessibilityInfo, Platform, Text, type ViewStyle } from "react-native";
+import { getAnimatedStyle as getAnimatedStyleUntyped } from "react-native-reanimated";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { resetAnnouncer } from "../../hooks/use-announce";
 import { LabelsProvider } from "../../hooks/use-labels";
 import { fireEvent, renderWithProviders, screen } from "../../test/render";
 import { Button } from "../button";
 import { Screen } from "./screen";
 import { type ScreenContextValue, useScreen } from "./screen.context";
+import { SCREEN_FLOATING_BOTTOM_GAP, SCREEN_FOOTER_PADDING } from "./screen.variants";
 
 const tap = (name: string) => fireEvent(screen.getByRole("button", { name }), "accessibilityTap");
 
@@ -182,6 +185,76 @@ describe("Screen", () => {
 			</Screen>
 		);
 		expect(screen.getByText("Static body")).toBeOnTheScreen();
+	});
+});
+
+/**
+ * Reanimated's own `getAnimatedStyle`, typed. Its published types resolve to the
+ * web build's stub, which takes nothing and returns `void`; the native build the
+ * jest preset loads takes the rendered node and returns its live animated style.
+ */
+const getAnimatedStyle = getAnimatedStyleUntyped as unknown as (
+	node: ReturnType<typeof screen.getByTestId>
+) => ViewStyle;
+
+describe("Screen.ScrollShadow", () => {
+	const INSETS = { bottom: 34, left: 0, right: 0, top: 0 };
+	const CONTENT = 58;
+
+	/** Lays the footer's measured content box out at `height`, as the native layout pass would. */
+	async function layoutFooterContent(height: number): Promise<void> {
+		let node = screen.getByText("Footer note").parent;
+		while (node && node.props.onLayout === undefined) node = node.parent;
+		if (!node) throw new Error("no measured footer box");
+		await fireEvent(node, "layout", { nativeEvent: { layout: { height, width: 390, x: 0, y: 0 } } });
+	}
+
+	function Shadowed({ footer }: { footer?: "overlay" | "static" }): ReactElement {
+		return (
+			<SafeAreaInsetsContext.Provider value={INSETS}>
+				<Screen>
+					<Screen.ScrollShadow color="#ffffff" testID="shadow" />
+					{footer ? (
+						<Screen.Footer placement={footer}>
+							<Text>Footer note</Text>
+						</Screen.Footer>
+					) : null}
+				</Screen>
+			</SafeAreaInsetsContext.Provider>
+		);
+	}
+
+	test("anchors the bottom fade at an overlay footer's top edge: content, padding and the inset", async () => {
+		await renderWithProviders(<Shadowed footer="overlay" />);
+		await layoutFooterContent(CONTENT);
+
+		const anchor = CONTENT + SCREEN_FOOTER_PADDING + SCREEN_FLOATING_BOTTOM_GAP + INSETS.bottom;
+		expect(getAnimatedStyle(screen.getByTestId("shadow-bottom")).bottom).toBe(anchor);
+	});
+
+	test("paints solid under an overlay footer, from the screen edge to the fade", async () => {
+		await renderWithProviders(<Shadowed footer="overlay" />);
+		await layoutFooterContent(CONTENT);
+
+		const fill = getAnimatedStyle(screen.getByTestId("shadow-fill"));
+		const anchor = CONTENT + SCREEN_FOOTER_PADDING + SCREEN_FLOATING_BOTTOM_GAP + INSETS.bottom;
+		expect(fill.bottom).toBe(0);
+		expect(fill.height).toBeGreaterThanOrEqual(anchor);
+	});
+
+	test("anchors at a static footer's top edge too, and leaves its backing unpainted", async () => {
+		await renderWithProviders(<Shadowed footer="static" />);
+		await layoutFooterContent(CONTENT);
+
+		const anchor = CONTENT + SCREEN_FOOTER_PADDING + SCREEN_FLOATING_BOTTOM_GAP + INSETS.bottom;
+		expect(getAnimatedStyle(screen.getByTestId("shadow-bottom")).bottom).toBe(anchor);
+		expect(getAnimatedStyle(screen.getByTestId("shadow-fill")).height).toBe(0);
+	});
+
+	test("sits on the screen edge with no footer", async () => {
+		await renderWithProviders(<Shadowed />);
+		expect(getAnimatedStyle(screen.getByTestId("shadow-bottom")).bottom).toBe(0);
+		expect(getAnimatedStyle(screen.getByTestId("shadow-fill")).height).toBe(0);
 	});
 });
 

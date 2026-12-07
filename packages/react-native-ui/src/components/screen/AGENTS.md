@@ -242,9 +242,25 @@ The dividend is that one component works over `ScrollArea`, `FlatList`,
 same context.
 
 **It places itself against the chrome.** The top fade starts at the navbar's
-measured height and the bottom above the footer's, so it is correct under either
-placement with the caller measuring nothing. A fade at zero would sit behind the
-navbar and be visible nowhere, which is a component that silently does nothing.
+measured height — its outer box, safe-area band included — and the bottom at the
+footer's top edge, so it is correct under either placement with the caller
+measuring nothing. A fade at zero would sit behind the navbar and be visible
+nowhere, which is a component that silently does nothing.
+
+**The footer's top edge is its occupancy, not its measured height.**
+`Screen.Footer` publishes only its *content* height, and the bottom band once
+anchored there — 28 points plus the safe-area inset too low, hidden behind the
+footer and peeking out at a floating tab bar's rounded ends. `resolveScrollShadowBottom`
+adds the padding, floating gap and inset back through `footerOccupancy`, the same
+sum the scroll areas reserve, plus any `overlayHeight` the footer's content draws
+above itself. With no footer measured it returns 0, not the empty footer's chrome.
+
+**Under an `overlay` footer it paints solid down to the screen edge.** That footer
+draws no backing, so a fade ending at its top edge would let rows run crisp again
+behind it and through the home indicator. The fill shares the band's opacity, so
+a short page or the end of a long one shows neither. A `static` footer is opaque
+chrome and gets no fill. **Mount the shadow before the footer**: paint order is
+source order, and a fill mounted after an overlay footer covers it.
 
 **`coverTop` extends the band, it does not move it.** For chrome this package
 cannot see — a bar floating between the navbar and the body — the content should
@@ -253,7 +269,7 @@ gradient begins below them. Offsetting the fade past the chrome instead leaves
 content crisp behind whatever parts of it are transparent, then cuts abruptly
 where the fade finally starts: a floating pill is mostly transparent row, so rows
 slid behind it at full contrast and were chopped underneath. `coverBottom` is the
-same for chrome at the end.
+same for chrome floating at the end *above* the footer; the footer itself needs none.
 
 **`anchor` decides what it measures from, and chrome drawing this behind itself
 needs `parent`.** Paint order is source order: a fade mounted as a sibling of the

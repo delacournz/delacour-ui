@@ -47,9 +47,10 @@ components built on it (`Card`, `Alert`) can read the plane they sit on.
   `transparent` that is whatever it sits on itself. Without it, a surface inside
   a transparent wrapper inside a card would restart at `default` — the card's
   own fill — and disappear into it.
-- **The corner is `rounded-lg`, with `border-continuous`.** `rounded-lg` is the
-  step `--radius` names, which is the card corner — see the corner-scale note in
-  [the package AGENTS.md](../../../AGENTS.md). `border-continuous` is Uniwind's
+- **The corner is `rounded-md`, with `border-continuous`.** `rounded-md` is the
+  `ListGroup` and `Accordion` root corner, so a card, an alert and a grouped list
+  stacked on one screen share one curve rather than two radii one above the
+  other — see the corner-scale note in [the package AGENTS.md](../../../AGENTS.md). `border-continuous` is Uniwind's
   utility for iOS's `borderCurve: "continuous"`, the squircle rather than a
   circular arc; Android ignores it. It is registered in `TW_MERGE_CONFIG` as a
   class group of its own — unregistered, tailwind-merge read it as a border

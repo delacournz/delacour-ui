@@ -1,4 +1,11 @@
-import { asNumber, candleSentiment, formatDateTick, formatNumberTick } from "@delacour/react-native-charts/core";
+import {
+	asNumber,
+	candleSentiment,
+	formatDateTick,
+	formatNumberTick,
+	type YAxisPlacement,
+	type YAxisSide,
+} from "@delacour/react-native-charts/core";
 import { isLiteralColor } from "../../lib/color";
 import { type ChartLabels, DELACOUR_DEFAULT_LABELS } from "../../lib/labels";
 import { tv } from "../../lib/tv";
@@ -373,6 +380,36 @@ export function chartAxisFontSize(size: ChartSize): number {
 		case "lg":
 			return 12;
 	}
+}
+
+/** What the root reads off one placed `Chart.YAxis`. */
+export type ChartYAxisSpec = { readonly side?: YAxisSide; readonly tickPadding?: number };
+
+/** Where the placed y axes draw, and the padding their gutter reserves. */
+export type ChartYAxisPlacement = { readonly side: YAxisPlacement; readonly tickPadding: number | undefined };
+
+/**
+ * The engine's `yAxis.side` from the `Chart.YAxis` parts placed.
+ *
+ * The gutter is reserved on the side the labels draw on, so the root has to
+ * know the side before the canvas lays out — an axis on the right that the
+ * root thought was on the left drew its labels off the canvas edge beside an
+ * empty strip. `null` is no axis placed, which reserves nothing.
+ */
+export function resolveYAxisPlacement(axes: readonly ChartYAxisSpec[]): ChartYAxisPlacement | null {
+	if (axes.length === 0) return null;
+	let left = false;
+	let right = false;
+	let tickPadding: number | undefined;
+	for (const axis of axes) {
+		if ((axis.side ?? "left") === "left") left = true;
+		else right = true;
+		if (axis.tickPadding !== undefined && (tickPadding === undefined || axis.tickPadding > tickPadding)) {
+			tickPadding = axis.tickPadding;
+		}
+	}
+	const side: YAxisPlacement = left && right ? "both" : right ? "right" : "left";
+	return { side, tickPadding };
 }
 
 /** How many ticks an axis aims for, by chart size. */

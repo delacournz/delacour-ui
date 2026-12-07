@@ -1,7 +1,7 @@
 import type { ChartBounds, ChartOrientation, ChartSize } from "../chart.types";
 import { makeScale } from "../scale/make-scale";
 import type { DomainTuple, RangeTuple, ScaleDescriptor, ScaleType } from "../scale/scale.types";
-import { resolveAxisGutters } from "../text/axis-gutters";
+import { resolveAxisGutters, type YAxisReservations } from "../text/axis-gutters";
 import { buildTicks } from "../ticks/build-ticks";
 import type { ChartTick } from "../ticks/tick.types";
 import type { SidedNumber } from "../util/sided-number";
@@ -114,7 +114,15 @@ export type ResolveChartFrameOptions = {
 	readonly plan: ChartPlan;
 	/** Measured advance widths of the x labels, in the plan's order. */
 	readonly xLabelWidths: readonly number[];
+	/** Measured widths of the y labels; used only when `yAxes` is not given. */
 	readonly yLabelWidths: readonly number[];
+	/**
+	 * The y axes, per side, each with its own measured labels. When given, it
+	 * decides which side reserves y-label space — a right-hand axis reserves on
+	 * the right, two axes on opposite sides reserve both. Without it the y
+	 * labels reserve on the left, which is `yLabelWidths` and `showYAxis`.
+	 */
+	readonly yAxes?: YAxisReservations;
 	readonly lineHeight: number;
 	readonly showXAxis: boolean;
 	readonly showYAxis: boolean;
@@ -138,10 +146,9 @@ export function resolveChartFrame(options: ResolveChartFrameOptions): ChartFrame
 
 	const gutters = resolveAxisGutters({
 		xLabelWidths: options.xLabelWidths,
-		yLabelWidths: options.yLabelWidths,
+		yAxes: options.yAxes ?? (options.showYAxis ? { left: { labelWidths: options.yLabelWidths } } : {}),
 		fontHeight: options.lineHeight,
 		showXAxis: options.showXAxis,
-		showYAxis: options.showYAxis,
 	});
 
 	const bounds = getChartBounds(canvas, padding, gutters);

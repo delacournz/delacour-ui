@@ -5,6 +5,7 @@ import type { ChartBounds, ChartOrientation, ChartPoint, ChartRow, ChartSegment,
 import type { CurveType } from "../core/curve/curves";
 import type { DomainPadding } from "../core/geometry/domain";
 import type { ScaleDescriptor, ScaleType } from "../core/scale/scale.types";
+import type { YAxisPlacement } from "../core/text/axis-gutters";
 import type { LabelMetrics } from "../core/text/label-anchor";
 import type { ChartTick } from "../core/ticks/tick.types";
 import type { SidedNumber } from "../core/util/sided-number";
@@ -45,6 +46,20 @@ export type AxisOptions = {
 	/** Explicit tick values, instead of generating any. */
 	readonly tickValues?: readonly number[];
 	readonly formatLabel?: AxisLabelFormatter;
+};
+
+/**
+ * The y axis' options, plus where it draws.
+ *
+ * The side is the root's to know, not only the axis component's: the plot
+ * rect is inset by the labels' measured width on the side they draw on, and
+ * the root builds the plot rect before any axis renders.
+ */
+export type YAxisOptions = AxisOptions & {
+	/** The side the labels draw on — `both` mirrors them. Defaults to `left`. */
+	readonly side?: YAxisPlacement;
+	/** Space between the labels and the plot rect, reserved in the gutter. Defaults to 6. */
+	readonly tickPadding?: number;
 };
 
 export type { ChartOrientation };
@@ -93,6 +108,8 @@ export type ChartContextValue = {
 	readonly yTicks: readonly ChartTick[];
 	readonly xLabels: readonly string[];
 	readonly yLabels: readonly string[];
+	/** Where the y labels draw, from `yAxis.side` — what `ChartYAxis` falls back to. */
+	readonly yAxisSide: YAxisPlacement;
 	readonly yKeys: readonly string[];
 	/** `null` until the font resolves; an axis then draws ticks and no labels. */
 	readonly font: SkFont | null;
@@ -150,7 +167,7 @@ export type CartesianChartProps<Row extends ChartRow, XK extends XKeyOf<Row>, YK
 	 *
 	 * Horizontal swaps the axis roles at the model: categories are planned into
 	 * the y range and values into the x range, so `yTicks` and `yLabels` carry
-	 * the categories and the left gutter is measured for them. Every mark reads
+	 * the categories and the y gutter — on `yAxis.side` — is measured for them. Every mark reads
 	 * the same flag.
 	 */
 	readonly orientation?: ChartOrientation;
@@ -167,7 +184,8 @@ export type CartesianChartProps<Row extends ChartRow, XK extends XKeyOf<Row>, YK
 	readonly animation?: ChartAnimation;
 
 	readonly xAxis?: AxisOptions;
-	readonly yAxis?: AxisOptions;
+	/** The y axis' options; `side` decides which gutter its labels reserve. */
+	readonly yAxis?: YAxisOptions;
 	readonly font?: SkFont | null;
 
 	/** From `useChartScrub`. Without it the chart takes no touches. */

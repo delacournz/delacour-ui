@@ -249,6 +249,7 @@ describe("OtpInput", () => {
 			const field = screen.getByTestId("otp");
 			expect(field).toBeDisabled();
 			expect(field.props.editable).toBe(false);
+			expect(field.props.readOnly).toBe(true);
 
 			await fireEvent.changeText(field, "12");
 			expect(onValueChange).not.toHaveBeenCalled();
@@ -257,10 +258,14 @@ describe("OtpInput", () => {
 		});
 
 		test("isReadOnly keeps it readable but not editable", async () => {
-			await renderWithProviders(<OtpInput defaultValue="12" isReadOnly testID="otp" />);
+			const onValueChange = jest.fn();
+			await renderWithProviders(<OtpInput defaultValue="12" isReadOnly onValueChange={onValueChange} testID="otp" />);
 			const field = screen.getByTestId("otp");
-			expect(field).not.toBeDisabled();
+			expect(field.props.accessibilityState).toEqual(expect.objectContaining({ disabled: false }));
 			expect(field.props.readOnly).toBe(true);
+
+			await fireEvent.changeText(field, "34");
+			expect(onValueChange).not.toHaveBeenCalled();
 			expect(screen.getByTestId("otp")).toHaveDisplayValue("12");
 		});
 

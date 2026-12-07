@@ -295,7 +295,7 @@ function OtpInputRoot({
 					onChangeText={handleChangeText}
 					onFocus={handleFocus}
 					onSubmitEditing={onSubmitEditing}
-					readOnly={isReadOnly}
+					readOnly={isReadOnly || axes.isDisabled}
 					ref={inputRef}
 					selection={{ end, start: end }}
 					selectionColor="transparent"

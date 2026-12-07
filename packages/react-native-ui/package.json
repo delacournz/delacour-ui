@@ -252,7 +252,7 @@
 		"@delacour/tsconfig": "workspace:*",
 		"@jest/globals": "^30",
 		"@maplibre/maplibre-react-native": "^11.5.0",
-		"@testing-library/react-native": "^14.1.0",
+		"@testing-library/react-native": "^14.1.1",
 		"@types/bun": "^1.3.8",
 		"@types/react": "catalog:",
 		"expo-blur": "~58.0.5",

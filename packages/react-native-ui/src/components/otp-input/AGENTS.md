@@ -96,6 +96,9 @@ keeps a type with one consumer in that consumer's file.
   invalid field. Read-only keeps the field focusable and its value readable, and takes no edit;
   disabled fades the root once — separators included — and sets `editable={false}`. A host
   verifying a code disables the field for the round trip.
+- **Disabled also sets `readOnly`.** React Native lets `readOnly` win over `editable`, so the
+  field's own `readOnly={false}` re-enabled typing into a disabled field. `readOnly` is
+  `isReadOnly || isDisabled`, and `editable` stays false beside it for older platforms.
 
 ## Accessibility
 

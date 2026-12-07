@@ -214,9 +214,9 @@ export function resolveNavbarBorderOpacity(scrollY: number, fadeOnScroll: boolea
 export function resolveFooterBorderOpacity(state: {
 	/** Live scroll offset. */
 	scrollY: number;
-	/** Total scrollable content height, or 0 before the first scroll event. */
+	/** Total scrollable content height, or 0 before the scrollable has measured. */
 	contentHeight: number;
-	/** Viewport height, or 0 before the first scroll event. */
+	/** Viewport height, or 0 before the scrollable has measured. */
 	layoutHeight: number;
 	fadeOnScroll: boolean;
 }): number {

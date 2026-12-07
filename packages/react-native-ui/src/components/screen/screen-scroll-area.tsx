@@ -48,12 +48,23 @@ export type ScreenScrollAreaProps = ScrollViewProps &
  * </Screen.ScrollArea>
  */
 export const ScreenScrollArea = forwardRef<ScreenScrollViewRef, ScreenScrollAreaProps>(function ScreenScrollAreaRender(
-	{ header, className, contentContainerClassName, keyboardAware = false, onScroll, children, ...props },
+	{
+		header,
+		className,
+		contentContainerClassName,
+		keyboardAware = false,
+		onScroll,
+		onLayout,
+		onContentSizeChange,
+		children,
+		...props
+	},
 	ref
 ): ReactElement {
-	const { scrollHandler, insetTopAnimatedStyle, insetBottomAnimatedStyle } = useScreenScrollInsets(
+	const { scrollHandler, insetTopAnimatedStyle, insetBottomAnimatedStyle, measureProps } = useScreenScrollInsets(
 		keyboardAware ? "keyboard-aware" : "standard",
-		onScroll
+		onScroll,
+		{ onContentSizeChange, onLayout }
 	);
 	// A sticky footer rides the keyboard, so the focused field has to clear the
 	// footer too — not just the keyboard. Deliberately not the chat list's
@@ -90,6 +101,7 @@ export const ScreenScrollArea = forwardRef<ScreenScrollViewRef, ScreenScrollArea
 				showsVerticalScrollIndicator={false}
 				bottomOffset={footerClearance}
 				{...props}
+				{...measureProps}
 				onScroll={scrollHandler}
 				ref={ref as Ref<KeyboardAwareScrollViewRef>}
 				contentContainerClassName={contentContainer}
@@ -106,6 +118,7 @@ export const ScreenScrollArea = forwardRef<ScreenScrollViewRef, ScreenScrollArea
 			showsHorizontalScrollIndicator={false}
 			showsVerticalScrollIndicator={false}
 			{...props}
+			{...measureProps}
 			onScroll={scrollHandler}
 			ref={ref}
 			contentContainerClassName={contentContainer}

@@ -251,6 +251,63 @@ describe("Screen.ScrollShadow", () => {
 		expect(getAnimatedStyle(screen.getByTestId("shadow-fill")).height).toBe(0);
 	});
 
+	/** A scroll area laid out at `layout` tall around `content` points of rows, with no scroll event. */
+	async function layoutScrollArea(layout: number, content: number): Promise<void> {
+		const area = screen.getByTestId("body");
+		await fireEvent(area, "layout", { nativeEvent: { layout: { height: layout, width: 390, x: 0, y: 0 } } });
+		await fireEvent(area, "contentSizeChange", 390, content);
+	}
+
+	function Bodied(): ReactElement {
+		return (
+			<SafeAreaInsetsContext.Provider value={INSETS}>
+				<Screen>
+					<Screen.ScrollArea testID="body">
+						<Text>Rows</Text>
+					</Screen.ScrollArea>
+					<Screen.ScrollShadow color="#ffffff" testID="shadow" />
+					<Screen.Footer>
+						<Text>Footer note</Text>
+					</Screen.Footer>
+				</Screen>
+			</SafeAreaInsetsContext.Provider>
+		);
+	}
+
+	test("draws the bottom fade and its fill at rest when the content overflows, before any scroll", async () => {
+		await renderWithProviders(<Bodied />);
+		await layoutFooterContent(CONTENT);
+		await layoutScrollArea(800, 2000);
+
+		expect(getAnimatedStyle(screen.getByTestId("shadow-bottom")).opacity).toBe(1);
+		expect(getAnimatedStyle(screen.getByTestId("shadow-fill")).opacity).toBe(1);
+	});
+
+	test("draws nothing at rest when the content fits", async () => {
+		await renderWithProviders(<Bodied />);
+		await layoutFooterContent(CONTENT);
+		await layoutScrollArea(800, 600);
+
+		expect(getAnimatedStyle(screen.getByTestId("shadow-bottom")).opacity).toBe(0);
+		expect(getAnimatedStyle(screen.getByTestId("shadow-fill")).opacity).toBe(0);
+	});
+
+	test("still calls the caller's own onLayout and onContentSizeChange", async () => {
+		const onLayout = jest.fn();
+		const onContentSizeChange = jest.fn();
+		await renderWithProviders(
+			<Screen>
+				<Screen.ScrollArea onContentSizeChange={onContentSizeChange} onLayout={onLayout} testID="body">
+					<Text>Rows</Text>
+				</Screen.ScrollArea>
+			</Screen>
+		);
+		await layoutScrollArea(800, 2000);
+
+		expect(onLayout).toHaveBeenCalledTimes(1);
+		expect(onContentSizeChange).toHaveBeenCalledWith(390, 2000);
+	});
+
 	test("sits on the screen edge with no footer", async () => {
 		await renderWithProviders(<Shadowed />);
 		expect(getAnimatedStyle(screen.getByTestId("shadow-bottom")).bottom).toBe(0);

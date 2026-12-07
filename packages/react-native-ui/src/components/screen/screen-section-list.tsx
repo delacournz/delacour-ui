@@ -43,13 +43,16 @@ export const ScreenSectionList = forwardRef(function ScreenSectionListRender<Ite
 		ListHeaderComponent: ListHeaderComponentProp,
 		ListFooterComponent: ListFooterComponentProp,
 		onScroll,
+		onLayout,
+		onContentSizeChange,
 		...props
 	}: ScreenSectionListProps<ItemT, SectionT>,
 	ref: ForwardedRef<SectionList<ItemT, SectionT>>
 ): ReactElement {
-	const { scrollHandler, insetTopAnimatedStyle, insetBottomAnimatedStyle } = useScreenScrollInsets(
+	const { scrollHandler, insetTopAnimatedStyle, insetBottomAnimatedStyle, measureProps } = useScreenScrollInsets(
 		"standard",
-		onScroll
+		onScroll,
+		{ onContentSizeChange, onLayout }
 	);
 
 	const ListHeaderComponent = useMemo<ReactElement>(
@@ -77,6 +80,7 @@ export const ScreenSectionList = forwardRef(function ScreenSectionListRender<Ite
 		<AnimatedSectionList
 			showsVerticalScrollIndicator={false}
 			{...props}
+			{...measureProps}
 			contentContainerClassName={cn(screenVariants().scrollContent(), contentContainerClassName)}
 			ListFooterComponent={ListFooterComponent}
 			ListHeaderComponent={ListHeaderComponent}

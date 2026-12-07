@@ -278,6 +278,15 @@ content — a tab bar inside a navigator, where nothing outside can slot between
 the pages and the bar — has to render the fade as its own first child and anchor
 it to that container rather than to the screen.
 
+**The sizes it reads are measured at rest, not only on scroll.** `ScrollArea`,
+`FlatList`, `SectionList` and `LegendList` write `contentHeight` and `layoutHeight`
+from their own `onLayout` and `onContentSizeChange` as well as from scroll events,
+composed with any the caller passes. Fed by scroll events alone, an overflowing
+list read as empty until the first drag, so the bottom fade was missing on every
+first paint and rows ran crisp behind an overlay footer. `ChatList` still learns
+its sizes from scroll events only: it runs its own layout choreography around the
+footer and the keyboard.
+
 **Each end fades only when there is something past it.** The top is out at rest
 and arrives over the first `size` points; the bottom is there from the start and
 leaves over the last. Content shorter than its viewport never scrolls, so

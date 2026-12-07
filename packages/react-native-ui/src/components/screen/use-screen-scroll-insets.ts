@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
+import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import {
 	type DerivedValue,
@@ -191,8 +191,19 @@ export function useScreenFooterKeyboardClearance(): number {
  * `onScroll` is the caller's own, and it is composed with the screen's tracking
  * rather than competing with it for the one prop. Pass either a plain callback
  * or a `useAnimatedScrollHandler` result; the hook sorts them.
+ *
+ * **The sizes are published at rest too, not only on scroll.** `measureProps`
+ * writes `layoutHeight` and `contentHeight` from the scrollable's own layout and
+ * content-size callbacks, composed with the caller's. A list that never scrolled
+ * once reported 0 for both, so everything reading them — `Screen.ScrollShadow`'s
+ * bottom fade above all — treated an overflowing list as empty until the first
+ * drag, and rows ran crisp behind an overlay footer on every first paint.
  */
-export function useScreenScrollInsets(mode: ScreenScrollInsetMode, onScroll?: ScreenScrollCallback | null) {
+export function useScreenScrollInsets(
+	mode: ScreenScrollInsetMode,
+	onScroll?: ScreenScrollCallback | null,
+	measure: ScreenScrollMeasureCallbacks = {}
+) {
 	const { navbar, footer, scrollY, contentHeight, layoutHeight } = useScreenPart("a Screen scrollable");
 	const { bottom, top } = useSafeAreaInsets();
 	const keyboard = useReanimatedKeyboardAnimation();
@@ -250,8 +261,26 @@ export function useScreenScrollInsets(mode: ScreenScrollInsetMode, onScroll?: Sc
 		};
 	});
 
-	return { insetBottomAnimatedStyle, insetTopAnimatedStyle, scrollHandler };
+	const { onLayout: callerOnLayout, onContentSizeChange: callerOnContentSizeChange } = measure;
+	const measureProps = {
+		onContentSizeChange: (width: number, height: number) => {
+			contentHeight.value = height;
+			callerOnContentSizeChange?.(width, height);
+		},
+		onLayout: (event: LayoutChangeEvent) => {
+			layoutHeight.value = event.nativeEvent.layout.height;
+			callerOnLayout?.(event);
+		},
+	};
+
+	return { insetBottomAnimatedStyle, insetTopAnimatedStyle, measureProps, scrollHandler };
 }
+
+/** A caller's own size callbacks, which a Screen scrollable composes with its own. */
+export type ScreenScrollMeasureCallbacks = {
+	onLayout?: ((event: LayoutChangeEvent) => void) | null;
+	onContentSizeChange?: ((width: number, height: number) => void) | null;
+};
 
 /**
  * The scroll handler and spacer styles a Screen scrollable is built from.

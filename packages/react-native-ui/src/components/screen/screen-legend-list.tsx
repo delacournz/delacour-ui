@@ -64,13 +64,16 @@ export const ScreenLegendList = forwardRef(function ScreenLegendListRender<ItemT
 		ListHeaderComponent: ListHeaderComponentProp,
 		ListFooterComponent: ListFooterComponentProp,
 		onScroll,
+		onLayout,
+		onContentSizeChange,
 		...props
 	}: ScreenLegendListProps<ItemT>,
 	ref: ForwardedRef<LegendListRef>
 ): ReactElement {
-	const { scrollHandler, insetTopAnimatedStyle, insetBottomAnimatedStyle } = useScreenScrollInsets(
+	const { scrollHandler, insetTopAnimatedStyle, insetBottomAnimatedStyle, measureProps } = useScreenScrollInsets(
 		"standard",
-		onScroll
+		onScroll,
+		{ onContentSizeChange, onLayout }
 	);
 
 	const ListHeaderComponent = useMemo<ReactElement>(
@@ -98,6 +101,7 @@ export const ScreenLegendList = forwardRef(function ScreenLegendListRender<ItemT
 		<StyledAnimatedLegendList
 			showsVerticalScrollIndicator={false}
 			{...(props as AnimatedLegendListProps<ItemT>)}
+			{...measureProps}
 			contentContainerClassName={cn(screenVariants().scrollContent(), contentContainerClassName)}
 			ListFooterComponent={ListFooterComponent}
 			ListHeaderComponent={ListHeaderComponent}

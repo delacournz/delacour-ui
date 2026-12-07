@@ -77,10 +77,11 @@ Three rules hold them together:
 - **A `<Screen>` is a source with no wiring.** `ScreenRoot` mounts an internal
   bridge (`screen/screen-scroll-source.tsx`) that republishes the screen's own
   `scrollY` / `contentHeight` / `layoutHeight`. The import points screen → hook,
-  never back, so installing the hook never drags `Screen` in. A Screen's source
-  learns its sizes only from scroll events; `useScrollSource` also measures on
-  layout. `scrollEdgeOpacity`'s unmeasured policy — start follows the offset,
-  end draws — covers the gap.
+  never back, so installing the hook never drags `Screen` in. A Screen's
+  scrollables (`ChatList` aside) publish their sizes on layout and content-size
+  change as well as on scroll, as `useScrollSource` does; `scrollEdgeOpacity`'s
+  unmeasured policy — start follows the offset, end draws — covers the first
+  frame, and a `ChatList` until it scrolls.
 - **Every function in `scroll-maths.ts` and `scroll-edges.ts` is a
   self-contained `"worklet"`.** A module-scope helper called from inside a worklet
   can be missing from its closure on the UI thread — `undefined is not a

@@ -94,19 +94,22 @@ has something to say.
 ## A secondary y axis
 
 ```tsx
+const percent = (value: number) => `${Number((value * 100).toFixed(1))}%`;
+
 <CartesianChart
   data={rows}
+  font={font}
   niceDomain
-  secondaryYAxis={{ keys: ["conversion"], formatLabel: (v) => `${v * 100}%` }}
+  secondaryYAxis={{ keys: ["conversion"], formatLabel: percent }}
   xKey="month"
   yKeys={["revenue", "conversion"]}
 >
   <ChartGrid color="#e4e4e7" />
   <ChartBar color="#2563eb" yKey="revenue" />
   <ChartLine color="#f97316" yKey="conversion" />
-  <ChartYAxis color="#71717a" font={font} />
-  <ChartYAxis axis="secondary" color="#71717a" font={font} />
-</CartesianChart>
+  <ChartYAxis color="#71717a" />
+  <ChartYAxis axis="secondary" color="#71717a" />
+</CartesianChart>;
 ```
 
 `secondaryYAxis.keys` plots those series through a second scale over the same pixels, published as

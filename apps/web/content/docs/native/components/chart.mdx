@@ -386,10 +386,13 @@ height — expanding a zero-width domain would invent a spread the data does not
 <Preview id="chart/parts/secondary-axis" />
 
 ```tsx
+const thousands = (value: number) => `$${Math.round(value / 1000)}k`;
+const percent = (value: number) => `${Number((value * 100).toFixed(1))}%`;
+
 <Chart config={config} data={rows} xKey="month">
   <Chart.Grid />
-  <Chart.YAxis formatLabel={(value) => `$${value / 1000}k`} />
-  <Chart.YAxis formatLabel={(value) => `${value * 100}%`} yAxisId="secondary" />
+  <Chart.YAxis formatLabel={thousands} />
+  <Chart.YAxis formatLabel={percent} yAxisId="secondary" />
   <Chart.Bar yKey="revenue" />
   <Chart.Line yAxisId="secondary" yKey="conversion" />
   <Chart.Tooltip />

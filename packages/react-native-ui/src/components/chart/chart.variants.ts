@@ -534,7 +534,7 @@ export function resolveSecondaryKeys(marks: readonly ChartSeriesAxisSpec[]): str
 	const both = secondary.filter((key) => marks.some((mark) => mark.yKey === key && mark.yAxisId !== "secondary"));
 	if (both.length > 0) {
 		throw new Error(
-			`[@delacour/react-native-ui] Chart: ${both.map((key) => `"${key}"`).join(", ")} is drawn against both y axes. ` +
+			`[DelacourUI.Chart] ${both.map((key) => `"${key}"`).join(", ")} is drawn against both y axes. ` +
 				'Give every mark of a series the same yAxisId="secondary", or none.'
 		);
 	}

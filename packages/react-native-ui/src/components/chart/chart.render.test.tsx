@@ -138,6 +138,22 @@ describe("Chart", () => {
 			for (const label of left) expect(label.x).toBeGreaterThanOrEqual(0);
 			for (const label of right) expect(label.x + label.font.getTextWidth(label.text)).toBeLessThanOrEqual(300);
 		});
+
+		test("an axis with no side beside a right-hand one draws one column each side, not the right twice", async () => {
+			await renderWithProviders(
+				<Chart config={CONFIG} data={DATA} xKey="month">
+					<Chart.YAxis color="#000000" />
+					<Chart.YAxis color="#000000" side="right" />
+					<Chart.Line yKey="desktop" />
+				</Chart>
+			);
+			await layOut();
+			const numeric = drawn.filter((entry) => /^[0-9.,k]+$/.test(entry.text));
+			const left = numeric.filter((entry) => entry.x < 150);
+			const right = numeric.filter((entry) => entry.x > 150);
+			expect(left.length).toBeGreaterThan(0);
+			expect(right.length).toBe(left.length);
+		});
 	});
 
 	test("the legend lists every series of the config by default", async () => {

@@ -25,7 +25,10 @@ export function ChartYAxis({ color, tickPadding, side, opacity }: ChartYAxisProp
 	const paint = color ?? axisColor;
 	if (paint === undefined) return null;
 
-	return <EngineYAxis color={paint} opacity={opacity} side={side} tickPadding={tickPadding} />;
+	// The side is always explicit here. Left to the engine, an unsided axis
+	// would follow the root's placement, and beside a right-hand axis that is
+	// `both` — it would draw the right column a second time.
+	return <EngineYAxis color={paint} opacity={opacity} side={side ?? "left"} tickPadding={tickPadding} />;
 }
 
 ChartYAxis.displayName = "DelacourUI.Chart.YAxis";

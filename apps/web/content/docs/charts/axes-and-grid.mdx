@@ -15,19 +15,31 @@ const font = useSystemFont(undefined, 12);
   data={rows}
   font={font}
   xKey="day"
-  yAxis={{ tickCount: 4, formatLabel: (value) => `$${value}k` }}
+  yAxis={{ side: "right", tickCount: 4, formatLabel: (value) => `$${value}k` }}
   yKeys={["revenue"]}
 >
   <ChartGrid axis="both" color="#E5E5EA" />
-  <ChartYAxis color="#8E8E93" side="right" />
+  <ChartYAxis color="#8E8E93" />
   <ChartXAxis color="#8E8E93" />
   <ChartLine color="#0A84FF" curve="monotone" yKey="revenue" />
 </CartesianChart>;
 ```
 
 The root decides the ticks; the marks draw them. `ChartGrid` rules the plot at every tick,
-`ChartXAxis` prints the labels below it and `ChartYAxis` beside it, on whichever `side` it is
-given. All three are ordinary marks, so they draw in the order they are placed — the grid first.
+`ChartXAxis` prints the labels below it and `ChartYAxis` beside it. All three are ordinary marks,
+so they draw in the order they are placed — the grid first.
+
+## The side
+
+`yAxis.side` on the root — `"left"` (the default), `"right"` or `"both"` — decides where the y
+labels go, and `ChartYAxis` draws there unless its own `side` says otherwise. It is a root prop
+because the root lays out the plot: it insets the plot by the labels' **measured** width on that
+side, plus `yAxis.tickPadding` (6 by default), and by nothing on the other — only the half-label
+overhang of the first or last x label, so that label is not cut by the canvas edge. Longer labels
+take more room; there is no `padding` to tune.
+
+`"both"` mirrors one column onto each side. Two axes with different labels on opposite sides are
+what `resolveAxisGutters`' `yAxes` map is for: each side reserves its own measured labels.
 
 ## The font
 
@@ -50,7 +62,8 @@ for them: two passes, with the measuring between — see
 />
 ```
 
-`xAxis` and `yAxis` take an `AxisOptions` each. `tickCount` is a suggestion the generator rounds
+`xAxis` takes an `AxisOptions`; `yAxis` takes a `YAxisOptions` — the same, plus `side` and
+`tickPadding`. `tickCount` is a suggestion the generator rounds
 to human values; `tickValues` names the exact values and generates none. `formatLabel` receives
 the domain value — epoch milliseconds on a time scale, the row's index on a categorical one — and
 the tick's index.

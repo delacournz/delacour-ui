@@ -311,6 +311,21 @@ controlled `selectedIndex`, a pie takes no gesture and scrolls with its parent l
 The grid paints with `border` and the labels with `muted-foreground`, so both follow a pasted
 palette without a chart-specific token existing at all.
 
+<Preview id="chart/parts/y-axis-side" />
+
+```tsx
+<Chart.YAxis side="right" />
+```
+
+<Preview id="chart/parts/y-axis-both" />
+
+```tsx
+<Chart.YAxis side="left" />
+<Chart.YAxis side="right" />
+```
+
+Place one on each side for a column either side. The plot gives up the labels' measured width on the side they draw and nothing on the other.
+
 <Preview id="chart/parts/tooltip" />
 
 Hold and drag. The readout follows the finger on the UI thread; its text updates only when the
@@ -559,7 +574,11 @@ a mark wrapped in your own component is not.
   type={{
     color: { type: "string" },
     tickPadding: { type: "number", default: "6" },
-    side: { type: '"left" | "right"', default: '"left"' },
+    side: {
+      type: '"left" | "right"',
+      default: '"left"',
+      description: "The side the labels draw on, and the side the plot reserves their width on.",
+    },
     opacity: { type: "number" },
   }}
 />

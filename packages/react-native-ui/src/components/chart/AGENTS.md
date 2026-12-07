@@ -206,6 +206,15 @@ knows nothing about tokens.
   accessibility blur to clear it on, and the next touch's end does. A
   sighted helper beside a screen-reader user sees the datum being read.
 
+- **A `Chart.YAxis` reserves its labels' width on its own side.** The root
+  reads each placed axis's `side` and `tickPadding` while it partitions the
+  children (`resolveYAxisPlacement`) and hands the engine `yAxis.side`, because
+  the plot rect is built before any axis renders. A right-hand axis insets the
+  right by its measured labels and leaves the left alone; one on each side
+  insets both. It used to reserve the left whatever the side, so a right-hand
+  column ran off the canvas beside an empty strip — and no `padding` could fix
+  that, because a fixed number does not follow the labels' width.
+
 - **Parts must be direct children of `<Chart>`.** The root partitions them by
   component identity to decide what goes inside the canvas, what floats over
   it and what sits under it — the technique `Spinner` uses on its own children.

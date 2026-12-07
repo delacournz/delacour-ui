@@ -154,6 +154,8 @@ import * as demo_chart_parts_grid_and_axes from "./chart/parts/grid-and-axes";
 import * as demo_chart_parts_legend from "./chart/parts/legend";
 import * as demo_chart_parts_sizes from "./chart/parts/sizes";
 import * as demo_chart_parts_tooltip from "./chart/parts/tooltip";
+import * as demo_chart_parts_y_axis_both from "./chart/parts/y-axis-both";
+import * as demo_chart_parts_y_axis_side from "./chart/parts/y-axis-side";
 import * as demo_chart_pie_donut from "./chart/pie/donut";
 import * as demo_chart_pie_pie from "./chart/pie/pie";
 import * as demo_chart_pie_pie_labels from "./chart/pie/pie-labels";
@@ -1027,6 +1029,8 @@ export const DEMOS = {
 	"chart/parts/legend": demo_chart_parts_legend,
 	"chart/parts/sizes": demo_chart_parts_sizes,
 	"chart/parts/tooltip": demo_chart_parts_tooltip,
+	"chart/parts/y-axis-both": demo_chart_parts_y_axis_both,
+	"chart/parts/y-axis-side": demo_chart_parts_y_axis_side,
 	"chart/pie/donut": demo_chart_pie_donut,
 	"chart/pie/pie": demo_chart_pie_pie,
 	"chart/pie/pie-labels": demo_chart_pie_pie_labels,

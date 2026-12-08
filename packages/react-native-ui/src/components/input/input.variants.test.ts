@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { TOKENS_CSS } from "../../styles/theme-tokens.test";
 import { ICON_SIZE_TOKENS, INPUT_SIZE_TOKENS, INPUT_TEXT_TOKENS } from "../../styles/tokens";
 import {
 	BUTTON_GROUP_ORIENTATIONS,
@@ -638,11 +639,13 @@ describe("resolveGroupButtonEdgeInset", () => {
 	});
 });
 
-test("INPUT_HEIGHTS matches tokens.css", async () => {
-	const css = await Bun.file(new URL("../../styles/tokens.css", import.meta.url)).text();
-	for (const size of INPUT_SIZES) {
-		expect(css).toContain(`--spacing-input-${size}: ${INPUT_HEIGHTS[size]}px;`);
-	}
+describe("INPUT_HEIGHTS", () => {
+	test("matches the --spacing-input-* tokens", () => {
+		for (const size of INPUT_SIZES) {
+			const px = TOKENS_CSS.match(new RegExp(`--spacing-input-${size}:\\s*(\\d+)px`))?.[1];
+			expect(Number(px)).toBe(INPUT_HEIGHTS[size]);
+		}
+	});
 });
 
 describe("resolveGroupButtonEdgeStyle", () => {

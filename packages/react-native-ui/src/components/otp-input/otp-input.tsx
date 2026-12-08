@@ -172,9 +172,15 @@ function OtpInputRoot({
 		[blurOnComplete, code, haptic, onComplete, setRaw, total]
 	);
 
+	// `editable={false}` is the platform's guard; text can still reach the handler — a paste or an
+	// autofill on some platforms — so a field that is not editable drops it here as well.
+	const isLocked = axes.isDisabled || isReadOnly;
 	const handleChangeText = useCallback(
-		(text: string) => commit(sanitizeOtp(text, { length: total, pattern, uppercase })),
-		[commit, pattern, total, uppercase]
+		(text: string) => {
+			if (isLocked) return;
+			commit(sanitizeOtp(text, { length: total, pattern, uppercase }));
+		},
+		[commit, isLocked, pattern, total, uppercase]
 	);
 
 	const focus = useCallback(() => inputRef.current?.focus(), []);

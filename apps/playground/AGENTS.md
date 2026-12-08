@@ -856,17 +856,21 @@ its height into the screen context and *both* tabs' scroll areas read it, so one
 own room in both with nothing said in either tab file. One per tab would be two writers on one
 shared value, racing across a pager swipe.
 
-**It is a later sibling than `ThemeTabsShadow`, and that is what makes it legible.** Paint order is
-source order, and an `overlay` footer draws no background of its own — so the scroll fade *is* the
-footer's backing. `Screen.ScrollShadow` anchors its bottom band at the footer's measured *content*
-height and extends `coverBottom` upward, so on its own the solid part sat above the button and the
-band beneath — the button's lower half, its padding and the safe-area strip — was never painted;
-the finish review caught rows running crisp through the home indicator. `ThemeTabsShadow` therefore
-wraps the fade in an animated view shifted down by that content height, and passes
-`coverBottom={footerOccupancy(contentHeight, bottom)}` — the footer's whole occupancy, read back
-from the screen context through `useAnimatedReaction` — so the solid band starts at the screen edge
-and the gradient dissolves the rows above the footer's top. The mirror of the bar's own `coverTop`
-at the other end.
+**It is a later sibling than the bottom `Screen.ScrollShadow`, and that is what makes it legible.**
+Paint order is source order, and an `overlay` footer draws no background of its own — so the scroll
+fade *is* the footer's backing. The library anchors the fade at the footer's top edge (content,
+padding and the safe-area inset) and paints solid beneath an overlay footer down to the screen
+edge, so `_layout.tsx` mounts a bare `<Screen.ScrollShadow edges="bottom" />`. It once took a
+playground wrapper (`ThemeTabsShadow`) that shifted the fade down by the footer's content height and
+passed `coverBottom={footerOccupancy(…)}`, because the library anchored at the content height alone
+and rows ran crisp through the home indicator; that fix now lives in the library. The mirror of the
+bar's own `coverTop` at the other end.
+
+**Each tab's scroll area passes `isActive={useIsFocused()}`.** Both pages' scroll areas sit in the
+one `Screen` and publish its `contentHeight` and `layoutHeight` at rest, so without the flag the
+page off screen overwrote the visible one whenever an axis change re-measured it — a fitting
+Preview page switched the Design page's fade off behind `Generate CSS`. Only the focused tab
+publishes, and a tab swiped to publishes what it measured at once.
 
 **Reset did not move into it.** A reset is the undo of one tab's decisions where the footer is the
 outcome of the whole screen, and an unconfirmed destructive action should not sit permanently under

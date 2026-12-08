@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import type { ReactElement } from "react";
-import { AccessibilityInfo, Platform, Text } from "react-native";
+import { AccessibilityInfo, Platform, Text, type ViewStyle } from "react-native";
+import { getAnimatedStyle as getAnimatedStyleUntyped } from "react-native-reanimated";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { resetAnnouncer } from "../../hooks/use-announce";
 import { LabelsProvider } from "../../hooks/use-labels";
-import { fireEvent, renderWithProviders, screen } from "../../test/render";
+import { fireEvent, renderWithProviders, screen, waitFor } from "../../test/render";
 import { Button } from "../button";
 import { Screen } from "./screen";
 import { type ScreenContextValue, useScreen } from "./screen.context";
+import { SCREEN_FLOATING_BOTTOM_GAP, SCREEN_FOOTER_PADDING } from "./screen.variants";
 
 const tap = (name: string) => fireEvent(screen.getByRole("button", { name }), "accessibilityTap");
 
@@ -182,6 +185,183 @@ describe("Screen", () => {
 			</Screen>
 		);
 		expect(screen.getByText("Static body")).toBeOnTheScreen();
+	});
+});
+
+/**
+ * Reanimated's own `getAnimatedStyle`, typed. Its published types resolve to the
+ * web build's stub, which takes nothing and returns `void`; the native build the
+ * jest preset loads takes the rendered node and returns its live animated style.
+ */
+const getAnimatedStyle = getAnimatedStyleUntyped as unknown as (
+	node: ReturnType<typeof screen.getByTestId>
+) => ViewStyle;
+
+describe("Screen.ScrollShadow", () => {
+	const INSETS = { bottom: 34, left: 0, right: 0, top: 0 };
+	const CONTENT = 58;
+
+	/** Lays the footer's measured content box out at `height`, as the native layout pass would. */
+	async function layoutFooterContent(height: number): Promise<void> {
+		let node = screen.getByText("Footer note").parent;
+		while (node && node.props.onLayout === undefined) node = node.parent;
+		if (!node) throw new Error("no measured footer box");
+		await fireEvent(node, "layout", { nativeEvent: { layout: { height, width: 390, x: 0, y: 0 } } });
+	}
+
+	function Shadowed({ footer }: { footer?: "overlay" | "static" }): ReactElement {
+		return (
+			<SafeAreaInsetsContext.Provider value={INSETS}>
+				<Screen>
+					<Screen.ScrollShadow color="#ffffff" testID="shadow" />
+					{footer ? (
+						<Screen.Footer placement={footer}>
+							<Text>Footer note</Text>
+						</Screen.Footer>
+					) : null}
+				</Screen>
+			</SafeAreaInsetsContext.Provider>
+		);
+	}
+
+	test("anchors the bottom fade at an overlay footer's top edge: content, padding and the inset", async () => {
+		await renderWithProviders(<Shadowed footer="overlay" />);
+		await layoutFooterContent(CONTENT);
+
+		const anchor = CONTENT + SCREEN_FOOTER_PADDING + SCREEN_FLOATING_BOTTOM_GAP + INSETS.bottom;
+		await waitFor(() => expect(getAnimatedStyle(screen.getByTestId("shadow-bottom")).bottom).toBe(anchor));
+	});
+
+	test("paints solid under an overlay footer, from the screen edge to the fade", async () => {
+		await renderWithProviders(<Shadowed footer="overlay" />);
+		await layoutFooterContent(CONTENT);
+
+		const anchor = CONTENT + SCREEN_FOOTER_PADDING + SCREEN_FLOATING_BOTTOM_GAP + INSETS.bottom;
+		await waitFor(() => {
+			const fill = getAnimatedStyle(screen.getByTestId("shadow-fill"));
+			expect(fill.bottom).toBe(0);
+			expect(fill.height).toBeGreaterThanOrEqual(anchor);
+		});
+	});
+
+	test("anchors at a static footer's top edge too, and leaves its backing unpainted", async () => {
+		await renderWithProviders(<Shadowed footer="static" />);
+		await layoutFooterContent(CONTENT);
+
+		const anchor = CONTENT + SCREEN_FOOTER_PADDING + SCREEN_FLOATING_BOTTOM_GAP + INSETS.bottom;
+		await waitFor(() => expect(getAnimatedStyle(screen.getByTestId("shadow-bottom")).bottom).toBe(anchor));
+		await waitFor(() => expect(getAnimatedStyle(screen.getByTestId("shadow-fill")).height).toBe(0));
+	});
+
+	/** A scroll area laid out at `layout` tall around `content` points of rows, with no scroll event. */
+	async function layoutScrollArea(layout: number, content: number): Promise<void> {
+		const area = screen.getByTestId("body");
+		await fireEvent(area, "layout", { nativeEvent: { layout: { height: layout, width: 390, x: 0, y: 0 } } });
+		await fireEvent(area, "contentSizeChange", 390, content);
+	}
+
+	function Bodied(): ReactElement {
+		return (
+			<SafeAreaInsetsContext.Provider value={INSETS}>
+				<Screen>
+					<Screen.ScrollArea testID="body">
+						<Text>Rows</Text>
+					</Screen.ScrollArea>
+					<Screen.ScrollShadow color="#ffffff" testID="shadow" />
+					<Screen.Footer>
+						<Text>Footer note</Text>
+					</Screen.Footer>
+				</Screen>
+			</SafeAreaInsetsContext.Provider>
+		);
+	}
+
+	test("draws the bottom fade and its fill at rest when the content overflows, before any scroll", async () => {
+		await renderWithProviders(<Bodied />);
+		await layoutFooterContent(CONTENT);
+		await layoutScrollArea(800, 2000);
+
+		await waitFor(() => expect(getAnimatedStyle(screen.getByTestId("shadow-bottom")).opacity).toBe(1));
+		await waitFor(() => expect(getAnimatedStyle(screen.getByTestId("shadow-fill")).opacity).toBe(1));
+	});
+
+	test("draws nothing at rest when the content fits", async () => {
+		await renderWithProviders(<Bodied />);
+		await layoutFooterContent(CONTENT);
+		await layoutScrollArea(800, 600);
+
+		await waitFor(() => expect(getAnimatedStyle(screen.getByTestId("shadow-bottom")).opacity).toBe(0));
+		await waitFor(() => expect(getAnimatedStyle(screen.getByTestId("shadow-fill")).opacity).toBe(0));
+	});
+
+	/** Two pages of one Screen, as a pager mounts them: only `active` is on screen. */
+	function Paged({ active }: { active: "a" | "b" }): ReactElement {
+		return (
+			<SafeAreaInsetsContext.Provider value={INSETS}>
+				<Screen>
+					<Screen.ScrollArea isActive={active === "a"} testID="page-a">
+						<Text>Page A</Text>
+					</Screen.ScrollArea>
+					<Screen.ScrollArea isActive={active === "b"} testID="page-b">
+						<Text>Page B</Text>
+					</Screen.ScrollArea>
+					<Screen.ScrollShadow color="#ffffff" testID="shadow" />
+					<Screen.Footer>
+						<Text>Footer note</Text>
+					</Screen.Footer>
+				</Screen>
+			</SafeAreaInsetsContext.Provider>
+		);
+	}
+
+	async function layoutPage(id: string, layout: number, content: number): Promise<void> {
+		const page = screen.getByTestId(id);
+		await fireEvent(page, "layout", { nativeEvent: { layout: { height: layout, width: 390, x: 0, y: 0 } } });
+		await fireEvent(page, "contentSizeChange", 390, content);
+	}
+
+	test("an inactive scrollable does not overwrite the active one's sizes", async () => {
+		await renderWithProviders(<Paged active="a" />);
+		await layoutFooterContent(CONTENT);
+		await layoutPage("page-a", 800, 2000);
+		await layoutPage("page-b", 800, 600);
+
+		await waitFor(() => expect(getAnimatedStyle(screen.getByTestId("shadow-bottom")).opacity).toBe(1));
+	});
+
+	test("a scrollable that becomes active publishes the sizes it measured while inactive", async () => {
+		const view = await renderWithProviders(<Paged active="a" />);
+		await layoutFooterContent(CONTENT);
+		await layoutPage("page-a", 800, 2000);
+		await layoutPage("page-b", 800, 600);
+
+		await view.rerender(<Paged active="b" />);
+		await waitFor(() => expect(getAnimatedStyle(screen.getByTestId("shadow-bottom")).opacity).toBe(0));
+
+		await view.rerender(<Paged active="a" />);
+		await waitFor(() => expect(getAnimatedStyle(screen.getByTestId("shadow-bottom")).opacity).toBe(1));
+	});
+
+	test("still calls the caller's own onLayout and onContentSizeChange", async () => {
+		const onLayout = jest.fn();
+		const onContentSizeChange = jest.fn();
+		await renderWithProviders(
+			<Screen>
+				<Screen.ScrollArea onContentSizeChange={onContentSizeChange} onLayout={onLayout} testID="body">
+					<Text>Rows</Text>
+				</Screen.ScrollArea>
+			</Screen>
+		);
+		await layoutScrollArea(800, 2000);
+
+		expect(onLayout).toHaveBeenCalledTimes(1);
+		expect(onContentSizeChange).toHaveBeenCalledWith(390, 2000);
+	});
+
+	test("sits on the screen edge with no footer", async () => {
+		await renderWithProviders(<Shadowed />);
+		await waitFor(() => expect(getAnimatedStyle(screen.getByTestId("shadow-bottom")).bottom).toBe(0));
+		await waitFor(() => expect(getAnimatedStyle(screen.getByTestId("shadow-fill")).height).toBe(0));
 	});
 });
 

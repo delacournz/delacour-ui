@@ -11,6 +11,7 @@ import { Screen } from "@delacour/react-native-ui/screen";
 import { Separator } from "@delacour/react-native-ui/separator";
 import { Switch } from "@delacour/react-native-ui/switch";
 import { Text } from "@delacour/react-native-ui/text";
+import { useIsFocused } from "expo-router";
 import { type ReactElement, type ReactNode, useState } from "react";
 import { View } from "react-native";
 import { ThemeTabBarSpacer } from "@/components/theme/theme-tab-bar";
@@ -71,8 +72,10 @@ PreviewSection.displayName = "Playground.Theme.PreviewSection";
  * to `primary`, so it is left alone.
  */
 export default function ThemePreviewTab(): ReactElement {
+	const isFocused = useIsFocused();
+
 	return (
-		<Screen.ScrollArea contentContainerClassName={LIST_GAP}>
+		<Screen.ScrollArea contentContainerClassName={LIST_GAP} isActive={isFocused}>
 			<ThemeTabBarSpacer />
 			<ButtonsPreview />
 			<SurfacesPreview />

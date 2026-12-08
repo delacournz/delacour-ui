@@ -102,6 +102,12 @@ jobs:
           SHA: ${{ steps.detect.outputs.sha }}
         run: |
           git fetch origin main
+          # main already past the version commit (a commit landed on main and develop on top of it):
+          # nothing to move, only the tag is missing.
+          if git merge-base --is-ancestor "$SHA" origin/main; then
+            echo "origin/main already contains $SHA: skipping the push"
+            exit 0
+          fi
           if ! git merge-base --is-ancestor origin/main "$SHA"; then
             echo "origin/main is not an ancestor of $SHA: refusing a non-fast-forward promote" >&2
             exit 1

@@ -23,6 +23,7 @@ failure mode makes a test necessary rather than a convention sufficient.
 | `ticks/linear-ticks.ts` | Linear and log tick values, with the log thinning d3 does not do |
 | `ticks/time-ticks.ts` | Calendar-correct tick values, via `scaleTime` |
 | `ticks/tick-count.ts` | Downsampling, and the shared count that aligns two axes' gridlines |
+| `ticks/align-ticks.ts` | A secondary axis' ticks on the primary's gridlines: tick fractions, and a domain niced to the primary's interval count |
 | `ticks/build-ticks.ts` | Values plus positions, through the same scale the marks use |
 | `curve/curves.ts` | The d3-shape interpolators, and which of them approximate |
 | `curve/build-line.ts` | Points to an SVG path string |
@@ -33,7 +34,8 @@ failure mode makes a test necessary rather than a convention sufficient.
 | `geometry/stack.ts` | Series stacked in data space, then scaled; the totals a stacked y domain needs |
 | `geometry/category-domain.ts` | Whether the category domain holds the outermost bars — what `ChartBar` warns about |
 | `geometry/chart-bounds.ts` | Canvas minus padding minus gutters |
-| `geometry/chart-layout.ts` | The two layout passes, and the category/value roles onto the canvas axes |
+| `geometry/chart-layout.ts` | The two layout passes, the secondary y axis' plan and side, and the category/value roles onto the canvas axes |
+| `geometry/value-axis.ts` | Which value axis each key is on, and the scale a mark measures a key against |
 | `geometry/x-values.ts` | The numeric-or-index decision, made once for the whole series |
 | `geometry/transform-input-data.ts` | Rows to plotted points, on whichever axes the orientation says |
 | `interaction/path-segments.ts` | SVG path to flat cubic runs, for the UI thread |

@@ -4,6 +4,7 @@ import type { ChartAnimation } from "../../animation/animation.types";
 import { useAnimatedPath } from "../../animation/use-animated-path";
 import type { ChartOrientation, ChartPoint } from "../../core/chart.types";
 import { type Band, groupLayout, resolveBand } from "../../core/geometry/band";
+import { valueScaleOf } from "../../core/geometry/value-axis";
 import { buildBarsPath, resolveBaseline } from "../../core/shape/build-bars";
 import type { CornerRadii } from "../../core/shape/rect-path";
 import { toSkPath } from "../../skia/build-path";
@@ -55,7 +56,6 @@ export function ChartBarGroup({
 }: ChartBarGroupProps): ReactElement {
 	const chart = useChartContext();
 	const { bounds, xPositions, orientation } = chart;
-	const valueScale = orientation === "horizontal" ? chart.xScale : chart.yScale;
 
 	const layout = useMemo(() => {
 		const band = resolveBand({ xPositions, plotWidth: categorySpan(bounds, orientation), barCount });
@@ -69,8 +69,6 @@ export function ChartBarGroup({
 		return { step: band.step, bandwidth: group.bandwidth, offsets: group.offsets };
 	}, [xPositions, bounds, orientation, barCount, yKeys.length, betweenGroupPadding, withinGroupPadding, barWidth]);
 
-	const baseline = resolveBaseline(valueScale, bounds, orientation);
-
 	useEffect(() => {
 		onBarSizeChange?.({ step: layout.step, bandwidth: layout.bandwidth });
 	}, [layout.step, layout.bandwidth, onBarSizeChange]);
@@ -81,7 +79,7 @@ export function ChartBarGroup({
 				<GroupedBarSeries
 					animation={animation ?? chart.animation}
 					bandwidth={layout.bandwidth}
-					baseline={baseline}
+					baseline={resolveBaseline(valueScaleOf(chart, key), bounds, orientation)}
 					color={colors[index % colors.length] ?? colors[0] ?? "transparent"}
 					key={key}
 					offset={layout.offsets[index] ?? 0}

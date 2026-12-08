@@ -244,6 +244,15 @@ one — that is a README line, not a component.
   labels. A map of label sets rather than a side flag is what lets a second y
   axis, with labels of its own, reserve the other side correctly.
 
+- **Two value axes share one set of gridlines.** A secondary y axis
+  (`secondaryYAxis`) measures its own series but never picks its own tick
+  positions: it ticks at the primary's fractions, so a label never floats
+  between rules and the chart does not read as two charts overlaid. With
+  `niceDomain` its domain is rounded to the primary's interval count
+  (`niceAlignedDomain`) so its labels are round as well — `0, 1, 2…` beside
+  `0, 20, 40…` — at the cost of a little headroom. That is the trade every
+  dual-axis chart makes; `normalizeTickCount` documents the same one.
+
 - **The scrub reports a point per series, not a y per series.** Each series'
   `snappedX`/`snappedY` are the nearest datum's canvas point whichever way the
   chart faces, so a cursor dot reads the pair and never asks the orientation.

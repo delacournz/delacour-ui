@@ -1,11 +1,18 @@
 import { ChartArea as EngineArea, useChartContext as useEngineChart } from "@delacour/react-native-charts";
-import type { CurveType } from "@delacour/react-native-charts/core";
+import type { CurveType, YAxisId } from "@delacour/react-native-charts/core";
 import type { ReactElement } from "react";
 import { useSeriesColor } from "./chart.context";
 import { resolveAreaFill } from "./chart.variants";
 
 export type ChartAreaProps = {
 	yKey: string;
+	/**
+	 * The value axis this series is measured against. `"secondary"` gives it
+	 * its own scale — a rate beside revenue, a count beside a total — labelled
+	 * by a `Chart.YAxis yAxisId="secondary"`, on the right. Every mark of one
+	 * series has to agree; the root throws by name when they do not.
+	 */
+	yAxisId?: YAxisId;
 	/**
 	 * Stack this area on every sibling area that names the same id.
 	 *

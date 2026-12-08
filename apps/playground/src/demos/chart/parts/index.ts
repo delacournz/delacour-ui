@@ -5,6 +5,7 @@ import * as empty from "./empty";
 import * as flat from "./flat";
 import * as gridAndAxes from "./grid-and-axes";
 import * as legend from "./legend";
+import * as secondaryAxis from "./secondary-axis";
 import * as sizes from "./sizes";
 import * as tooltip from "./tooltip";
 import * as yAxisBoth from "./y-axis-both";
@@ -21,5 +22,6 @@ export const chartPartsDemos = defineDemoGroup("chart/parts", {
 	sizes,
 	empty,
 	flat,
+	"secondary-axis": secondaryAxis,
 	dashboard,
 });

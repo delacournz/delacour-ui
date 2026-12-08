@@ -43,7 +43,7 @@ keeps the re-render boundary visible in a diff.
 | `marks/chart-candlestick.tsx` | Open-high-low-close candles: six paths, wicks under bodies |
 | `marks/chart-grid.tsx` | One path holding every rule |
 | `axes/chart-x-axis.tsx` | Tick labels below the plot |
-| `axes/chart-y-axis.tsx` | Tick labels beside the plot |
+| `axes/chart-y-axis.tsx` | Tick labels beside the plot — the primary scale, or `axis="secondary"` on the right |
 
 ## Design
 
@@ -98,6 +98,17 @@ keeps the re-render boundary visible in a diff.
   reads `chart.orientation` and hands it to its shape builder; none of them
   swaps a coordinate itself. `xScale` and `yScale` on the context are always
   the canvas axes, so a mark that wants the value scale asks by role.
+
+- **A secondary y axis is a second scale over the same pixels, not a second
+  chart.** `secondaryYAxis.keys` moves those series onto it in the model:
+  `transformInputData` plots them through `secondaryYScale`, so every mark,
+  the scrub and the cursor dot read the right positions from `points` with no
+  change. Only a mark that needs a value position of its own — a bar's
+  baseline, a scatter gap — asks `valueScaleOf(chart, key)`. The primary
+  domain measures only primary keys; the secondary measures its own and ticks
+  at the primary's fractions (`planSecondaryAxis`), so `ChartGrid` stays on
+  `yTicks` and every secondary label sits on a primary rule. Vertical only, and
+  never a stacked key — `resolveYAxisBinding` throws by name for both.
 
 - **`useChartContext` throws outside a chart.** A mark that silently rendered
   nothing would leave a blank canvas with no error, and a Skia tree has no

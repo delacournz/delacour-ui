@@ -381,6 +381,28 @@ height — expanding a zero-width domain would invent a spread the data does not
 
 <Preview id="chart/parts/dashboard" />
 
+## Secondary y axis
+
+<Preview id="chart/parts/secondary-axis" />
+
+```tsx
+const thousands = (value: number) => `$${Math.round(value / 1000)}k`;
+const percent = (value: number) => `${Number((value * 100).toFixed(1))}%`;
+
+<Chart config={config} data={rows} xKey="month">
+  <Chart.Grid />
+  <Chart.YAxis formatLabel={thousands} />
+  <Chart.YAxis formatLabel={percent} yAxisId="secondary" />
+  <Chart.Bar yKey="revenue" />
+  <Chart.Line yAxisId="secondary" yKey="conversion" />
+  <Chart.Tooltip />
+</Chart>
+```
+
+`yAxisId="secondary"` measures a series on its own scale, labelled opposite the primary; its ticks
+land on the primary's gridlines, and each axis' `formatLabel` is how the tooltip and the screen
+reader print that series.
+
 ## Sizes
 
 <Preview id="chart/parts/sizes" />
@@ -441,12 +463,12 @@ a mark wrapped in your own component is not.
       description: "How the line gets between points. Monotone cannot overshoot.",
     },
     domain: {
-      type: "{ y?: [number | undefined, number | undefined] }",
-      description: "Explicit y bounds. Either end may be omitted to keep the data's own.",
+      type: "{ y?: [number | undefined, number | undefined]; secondaryY?: [number | undefined, number | undefined] }",
+      description: "Explicit value bounds. Either end may be omitted to keep the data's own. secondaryY bounds the secondary axis; pinning it turns off its rounding.",
     },
     includeZero: {
       type: "boolean",
-      description: "Pull zero into the y domain. Defaults on when the chart holds bars.",
+      description: "Pull zero into the value domains. Defaults on for each axis that holds bars.",
     },
     orientation: {
       type: '"vertical" | "horizontal"',
@@ -472,6 +494,11 @@ a mark wrapped in your own component is not.
     strokeWidth: { type: "number", default: "2" },
     curve: { type: "CurveType", description: "Overrides the chart's curve for this mark alone." },
     connectMissingData: { type: "boolean", description: "Draw straight through a gap instead of breaking." },
+    yAxisId: {
+      type: '"primary" | "secondary"',
+      default: '"primary"',
+      description: "The value axis this series is measured against. Every mark of one series must agree.",
+    },
     opacity: { type: "number" },
   }}
 />
@@ -490,6 +517,11 @@ a mark wrapped in your own component is not.
     opacity: { type: "number", default: "0.25", description: "Opacity at the top of the fill." },
     curve: { type: "CurveType" },
     connectMissingData: { type: "boolean" },
+    yAxisId: {
+      type: '"primary" | "secondary"',
+      default: '"primary"',
+      description: "The value axis this series is measured against. Every mark of one series must agree.",
+    },
   }}
 />
 
@@ -512,6 +544,11 @@ a mark wrapped in your own component is not.
       type: "boolean | ((value: number, row: Record<string, unknown>) => string)",
       description: "Print each value against its bar. A function returns the text, or an empty string to skip that bar. Grouped and stacked charts draw none.",
     },
+    yAxisId: {
+      type: '"primary" | "secondary"',
+      default: '"primary"',
+      description: "The value axis this series is measured against. Every mark of one series must agree.",
+    },
     opacity: { type: "number" },
   }}
 />
@@ -524,6 +561,11 @@ a mark wrapped in your own component is not.
     color: { type: "string", description: "Overrides the series' colour. A literal." },
     radius: { type: "number", default: "4", description: "Every point's radius, in points." },
     shape: { type: '"circle" | "square" | "star"', default: '"circle"' },
+    yAxisId: {
+      type: '"primary" | "secondary"',
+      default: '"primary"',
+      description: "The value axis this series is measured against. Every mark of one series must agree.",
+    },
     opacity: { type: "number" },
   }}
 />
@@ -577,7 +619,16 @@ a mark wrapped in your own component is not.
     side: {
       type: '"left" | "right"',
       default: '"left"',
-      description: "The side the labels draw on, and the side the plot reserves their width on.",
+      description: "The side the labels draw on, and the side the plot reserves their width on. A secondary axis always draws opposite the primary; a side that disagrees throws.",
+    },
+    yAxisId: {
+      type: '"primary" | "secondary"',
+      default: '"primary"',
+      description: "Which value axis to label. The secondary draws opposite the primary, on its gridlines.",
+    },
+    formatLabel: {
+      type: "(value: number, index: number) => string",
+      description: "Prints a tick label, and each of this axis' series in the tooltip and the spoken summary when Chart.Tooltip has no formatValue.",
     },
     opacity: { type: "number" },
   }}

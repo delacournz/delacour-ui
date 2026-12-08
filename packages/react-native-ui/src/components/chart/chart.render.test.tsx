@@ -295,6 +295,62 @@ describe("Chart", () => {
 		).rejects.toThrow(/was placed twice/);
 	});
 
+	test("a line on a secondary y axis mounts beside bars on the primary", async () => {
+		await renderWithProviders(
+			<Chart config={CONFIG} data={DATA} testID="chart" xKey="month">
+				<Chart.Grid />
+				<Chart.YAxis />
+				<Chart.YAxis yAxisId="secondary" />
+				<Chart.XAxis />
+				<Chart.Bar yKey="desktop" />
+				<Chart.Line yAxisId="secondary" yKey="mobile" />
+				<Chart.Tooltip />
+				<Chart.Legend />
+			</Chart>
+		);
+		await fireEvent(screen.getByTestId("chart"), "layout", FRAME);
+		expect(screen.getAllByText("Mobile").length).toBeGreaterThan(0);
+		expect(screen.getByRole("adjustable").props.accessibilityLabel).toContain("Mobile: lowest 80, highest 200");
+	});
+
+	test("a series drawn against both y axes throws by name", async () => {
+		restoreConsole = silenceConsoleError();
+		await expect(
+			renderWithProviders(
+				<Chart config={CONFIG} data={DATA} xKey="month">
+					<Chart.Line yKey="mobile" />
+					<Chart.Scatter yAxisId="secondary" yKey="mobile" />
+				</Chart>
+			)
+		).rejects.toThrow(/"mobile" is drawn against both y axes/);
+	});
+
+	test("a secondary y axis on the primary's side throws by name", async () => {
+		restoreConsole = silenceConsoleError();
+		await expect(
+			renderWithProviders(
+				<Chart config={CONFIG} data={DATA} xKey="month">
+					<Chart.YAxis />
+					<Chart.YAxis side="left" yAxisId="secondary" />
+					<Chart.Line yKey="desktop" />
+					<Chart.Line yAxisId="secondary" yKey="mobile" />
+				</Chart>
+			)
+		).rejects.toThrow(/is on the primary axis' side/);
+	});
+
+	test("a stacked bar on the secondary y axis throws by name", async () => {
+		restoreConsole = silenceConsoleError();
+		await expect(
+			renderWithProviders(
+				<Chart config={CONFIG} data={DATA} xKey="month">
+					<Chart.Bar stackId="t" yKey="desktop" />
+					<Chart.Bar stackId="t" yAxisId="secondary" yKey="mobile" />
+				</Chart>
+			)
+		).rejects.toThrow(/"mobile" cannot be both stacked and on the secondary y axis/);
+	});
+
 	test("a part outside a Chart throws its documented error", async () => {
 		restoreConsole = silenceConsoleError();
 		await expect(renderWithProviders(<Chart.Line yKey="desktop" />)).rejects.toThrow(

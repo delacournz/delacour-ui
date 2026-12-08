@@ -1,5 +1,5 @@
 import { type ChartBarLabels, ChartBar as EngineBar } from "@delacour/react-native-charts";
-import type { ChartPoint, CornerRadii } from "@delacour/react-native-charts/core";
+import type { ChartPoint, CornerRadii, YAxisId } from "@delacour/react-native-charts/core";
 import type { ReactElement } from "react";
 import { useChart, useSeriesColor } from "./chart.context";
 import type { ChartDatum } from "./chart.types";
@@ -7,6 +7,14 @@ import type { ChartDatum } from "./chart.types";
 export type ChartBarProps = {
 	/** Which series to draw. Names a key of the chart's `config`. */
 	yKey: string;
+	/**
+	 * The value axis this series is measured against. `"secondary"` gives it
+	 * its own scale — a rate beside revenue, a count beside a total — labelled
+	 * by a `Chart.YAxis yAxisId="secondary"`, on the right. Every mark of one
+	 * series has to agree; the root throws by name when they do not.
+	 * A stacked bar cannot move to it — a stack's totals share one scale.
+	 */
+	yAxisId?: YAxisId;
 	/**
 	 * Stack this bar on every sibling that names the same id.
 	 *

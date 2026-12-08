@@ -62,6 +62,8 @@ capture("chart/parts/y-axis-both");
 
 capture("chart/parts/legend");
 
+capture("chart/parts/secondary-axis");
+
 capture("chart/parts/sizes");
 
 capture("chart/parts/tooltip", async (f) => {

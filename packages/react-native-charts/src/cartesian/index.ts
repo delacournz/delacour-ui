@@ -10,7 +10,9 @@ export type {
 	ChartContextValue,
 	ChartOrientation,
 	ChartStep,
+	SecondaryYAxisOptions,
 	XKeyOf,
+	YAxisId,
 	YAxisOptions,
 	YKeyOf,
 } from "./cartesian-chart.types";

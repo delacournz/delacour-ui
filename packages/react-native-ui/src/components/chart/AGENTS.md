@@ -160,6 +160,22 @@ knows nothing about tokens.
   totals; a second stack would need a group of stacks, which nothing here
   draws yet. Throwing beats drawing something that looks stacked and is not.
 
+- **A second value axis is a `yAxisId`, not a second chart.** `yAxisId="secondary"`
+  on a `Chart.Line`, `Area`, `Bar` or `Scatter` moves that series onto the
+  engine's `secondaryYAxis`; `<Chart.YAxis yAxisId="secondary" />` labels it,
+  opposite the primary, on the primary's gridlines. The root collects the
+  keys from the marks (`resolveSecondaryKeys`), so one series drawn against
+  both axes throws by name. So does a secondary `side` on the primary's side,
+  or a primary on both sides (`resolveSecondaryYAxisSide`): the engine reserves
+  the secondary's gutter opposite the primary, and a column drawn anywhere else
+  would overlap it. The engine throws for a stacked key or a
+  horizontal chart — a stack has one set of running totals, and a horizontal
+  chart has no second side for values. Each axis' `formatLabel` is also how
+  the tooltip and the spoken summary print that axis' series
+  (`resolveSeriesValueFormat`), so `$18400` and `12%` read in their own units;
+  a `Chart.Tooltip formatValue` still overrides both. `includeZero` defaults
+  on per axis, for the axis that holds bars.
+
 - **Bar corners follow `--radius`.** `--radius` × a per-size multiplier, the
   way `Checkbox`'s fill does, so a theme that squares its buttons squares its
   bars. Only `--radius` survives to runtime — the scale is `@theme inline` —

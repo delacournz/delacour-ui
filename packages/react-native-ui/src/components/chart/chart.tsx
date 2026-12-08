@@ -1,5 +1,11 @@
-import { CartesianChart, type ChartOrientation, type ScrubConfig, useChartScrub } from "@delacour/react-native-charts";
-import { type CurveType, resolveXValues } from "@delacour/react-native-charts/core";
+import {
+	type AxisLabelFormatter,
+	CartesianChart,
+	type ChartOrientation,
+	type ScrubConfig,
+	useChartScrub,
+} from "@delacour/react-native-charts";
+import { type CurveType, resolveXValues, type YAxisId, type YAxisSide } from "@delacour/react-native-charts/core";
 import { Children, isValidElement, type ReactElement, type ReactNode, useMemo, useState } from "react";
 import type { LayoutChangeEvent } from "react-native";
 import { View } from "react-native";
@@ -18,6 +24,7 @@ import type {
 } from "./chart.types";
 import {
 	CANDLE_SENTIMENT_TOKENS,
+	type ChartSeriesAxisSpec,
 	type ChartSize,
 	type ChartYAxisPlacement,
 	type ChartYAxisSpec,
@@ -30,6 +37,10 @@ import {
 	resolveChartKeys,
 	resolveChartSeries,
 	resolveDomainDefaults,
+	resolveSecondaryKeys,
+	resolveSecondaryYAxis,
+	resolveSecondaryYAxisSide,
+	resolveSeriesValueFormat,
 	resolveStackedAreaKeys,
 	resolveXValueFormat,
 	resolveYAxisPlacement,
@@ -63,9 +74,16 @@ export type ChartProps = {
 	size?: ChartSize;
 	/** The interpolator every mark uses unless it overrides it. */
 	curve?: CurveType;
-	/** Explicit y bounds. Either end may be omitted to keep the data's own. */
-	domain?: { y?: readonly [number | undefined, number | undefined] };
-	/** Pull zero into the y domain. Defaults on when the chart holds bars. */
+	/**
+	 * Explicit value bounds. Either end may be omitted to keep the data's own.
+	 * `secondaryY` bounds the axis the `yAxisId="secondary"` series share;
+	 * pinning either end turns off its rounding, so its labels may not be round.
+	 */
+	domain?: {
+		y?: readonly [number | undefined, number | undefined];
+		secondaryY?: readonly [number | undefined, number | undefined];
+	};
+	/** Pull zero into the value domains. Defaults on for each axis that holds bars. */
 	includeZero?: boolean;
 	/**
 	 * Categories along x (the default) or along y.
@@ -147,10 +165,8 @@ function ChartRoot({
 	const [frame, setFrame] = useState({ width: 0, height: 0 });
 
 	const declared = useMemo(() => resolveChartSeries(config, yKeys), [config, yKeys]);
-	const { canvas, overlay, axes, bars, stackedAreaKeys, candlestick, pointKeys, scatter, tooltip } = useMemo(
-		() => partitionChildren(children),
-		[children]
-	);
+	const { canvas, overlay, axes, bars, stackedAreaKeys, candlestick, pointKeys, scatter, tooltip, secondaryKeys } =
+		useMemo(() => partitionChildren(children), [children]);
 
 	// Every theme lookup happens here, above the canvas. Skia's renderer is a
 	// second React reconciler with no Uniwind provider in it, so a hook called
@@ -196,6 +212,41 @@ function ChartRoot({
 	const scrub = useChartScrub(keys);
 	const font = useChartFont(chartAxisFontSize(size));
 
+	// The series bound to the secondary axis, and the axis the engine builds for
+	// them. Memoised on what it reads, so a fresh `domain` literal from the caller
+	// does not re-plan the chart when its secondary bounds did not change.
+	const secondaryLo = domain?.secondaryY?.[0];
+	const secondaryHi = domain?.secondaryY?.[1];
+	const secondaryYAxis = useMemo(
+		() =>
+			resolveSecondaryYAxis({
+				keys: secondaryKeys,
+				bars,
+				includeZero,
+				domain: secondaryLo === undefined && secondaryHi === undefined ? undefined : [secondaryLo, secondaryHi],
+				axis: {
+					placed: axes.secondaryY,
+					formatLabel: axes.formats.secondary,
+					tickPadding: axes.secondaryTickPadding,
+				},
+			}),
+		[secondaryKeys, bars, includeZero, secondaryLo, secondaryHi, axes]
+	);
+	const yAxisOf = useMemo<Readonly<Record<string, YAxisId>>>(
+		() => Object.fromEntries(secondaryKeys.map((key) => [key, "secondary" as const])),
+		[secondaryKeys]
+	);
+	const formatSeriesValue = useMemo(
+		() => resolveSeriesValueFormat(undefined, yAxisOf, axes.formats, orientation),
+		[yAxisOf, axes.formats, orientation]
+	);
+	const primaryLo = domain?.y?.[0];
+	const primaryHi = domain?.y?.[1];
+	const engineDomain = useMemo(
+		() => (primaryLo === undefined && primaryHi === undefined ? undefined : { y: [primaryLo, primaryHi] as const }),
+		[primaryLo, primaryHi]
+	);
+
 	const formatXValue = useMemo(() => resolveXValueFormat(data, xKey), [data, xKey]);
 	// Only a categorical x has one label per row to protect; a numeric or a
 	// time axis is a scale, and its ticks stay a budget.
@@ -220,6 +271,7 @@ function ChartRoot({
 			candleColors,
 			pointKeys,
 			orientation,
+			formatSeriesValue,
 			labels,
 		}),
 		[
@@ -240,6 +292,7 @@ function ChartRoot({
 			candleColors,
 			pointKeys,
 			orientation,
+			formatSeriesValue,
 			labels,
 		]
 	);
@@ -254,7 +307,7 @@ function ChartRoot({
 	// data's own extent for candles, half a step of x for anything centred on
 	// its datum — is `resolveDomainDefaults`' call.
 	const hasBands = bars.mode !== "none" || candlestick !== null;
-	const domainDefaults = resolveDomainDefaults({ bars, candlestick, scatter, includeZero, domain });
+	const domainDefaults = resolveDomainDefaults({ bars, candlestick, scatter, includeZero, domain, secondaryKeys });
 
 	// The category axis labels every bar; the value axis keeps the size's
 	// budget. Which axis is which follows the orientation — the engine puts
@@ -278,7 +331,7 @@ function ChartRoot({
 					<CartesianChart
 						curve={curve}
 						data={data}
-						domain={domain}
+						domain={engineDomain}
 						domainPadding={domainDefaults.domainPadding}
 						font={font}
 						includeZero={domainDefaults.includeZero}
@@ -289,11 +342,13 @@ function ChartRoot({
 						stackKeys={stackKeys.length === 0 ? undefined : stackKeys}
 						xAxis={{ show: axes.x, tickCount: xTickCount }}
 						xKey={xKey}
+						secondaryYAxis={secondaryYAxis}
 						yAxis={{
 							show: axes.y !== null,
 							tickCount: yTickCount,
 							side: axes.y?.side,
 							tickPadding: axes.y?.tickPadding,
+							formatLabel: axes.formats.primary,
 						}}
 						yKeys={keys}
 					>
@@ -340,8 +395,9 @@ function partitionChildren(children: ReactNode): ChartPartition {
 		canvas: [],
 		canvasOverlay: [],
 		below: [],
-		axes: { x: false },
+		axes: { x: false, secondaryY: false, formats: {} },
 		yAxes: [],
+		yAxisMarks: [],
 		barProps: [],
 		areaSpecs: [],
 		pointKeys: [],
@@ -361,6 +417,7 @@ function partitionChildren(children: ReactNode): ChartPartition {
 		below,
 		axes,
 		yAxes,
+		yAxisMarks,
 		barProps,
 		areaSpecs,
 		pointKeys,
@@ -372,24 +429,41 @@ function partitionChildren(children: ReactNode): ChartPartition {
 	const bars = resolveBarLayout(barProps.map(barSpecOf));
 	if (barsAt !== -1) canvas.splice(barsAt, 0, <ChartBars bars={barProps} key="bars" />);
 
+	const y = resolveYAxisPlacement(yAxes);
+	if (axes.secondaryY) resolveSecondaryYAxisSide(y, axes.secondarySide);
+
 	return {
 		canvas,
 		overlay: { canvasOverlay, below },
-		axes: { x: axes.x, y: resolveYAxisPlacement(yAxes) },
+		axes: { ...axes, y },
 		bars,
 		stackedAreaKeys: resolveStackedAreaKeys(areaSpecs, bars),
 		candlestick,
 		pointKeys,
 		scatter,
 		tooltip,
+		secondaryKeys: resolveSecondaryKeys(yAxisMarks),
 	};
 }
+
+/** Which y axes are placed, and the formatter each was given. */
+type PlacedAxes = {
+	x: boolean;
+	/** Whether a `Chart.YAxis yAxisId="secondary"` is placed. */
+	secondaryY: boolean;
+	/** The secondary axis' tick padding, which its gutter reserves. */
+	secondaryTickPadding?: number;
+	/** The secondary axis' own `side`, checked against the primary's. */
+	secondarySide?: YAxisSide;
+	/** The `formatLabel` each placed y axis was given. */
+	formats: Partial<Record<YAxisId, AxisLabelFormatter>>;
+};
 
 type ChartPartition = {
 	canvas: ReactNode[];
 	overlay: { canvasOverlay: ReactNode[]; below: ReactNode[] };
-	/** `y` is where the placed `Chart.YAxis` parts draw, or `null` for none. */
-	axes: { x: boolean; y: ChartYAxisPlacement | null };
+	/** `y` is where the placed primary `Chart.YAxis` parts draw, or `null` for none. */
+	axes: PlacedAxes & { y: ChartYAxisPlacement | null };
 	bars: ChartBarLayout;
 	stackedAreaKeys: readonly string[];
 	candlestick: ChartCandlestickKeys | null;
@@ -398,14 +472,19 @@ type ChartPartition = {
 	scatter: boolean;
 	/** The placed `Chart.Tooltip`'s formatters, or `null` when there is none — what makes the frame adjustable. */
 	tooltip: ChartFrameTooltip | null;
+	/** Keys some mark binds to the secondary y axis. */
+	secondaryKeys: readonly string[];
 };
 
 type PartitionState = {
 	canvas: ReactNode[];
 	canvasOverlay: ReactNode[];
 	below: ReactNode[];
-	axes: { x: boolean };
+	axes: PlacedAxes;
+	/** The primary `Chart.YAxis` parts' sides and padding. */
 	yAxes: ChartYAxisSpec[];
+	/** Every series mark's key and axis, for `resolveSecondaryKeys`. */
+	yAxisMarks: ChartSeriesAxisSpec[];
 	barProps: ChartBarProps[];
 	areaSpecs: ChartAreaSpec[];
 	pointKeys: string[];
@@ -418,13 +497,12 @@ type PartitionState = {
 /** Files one child by identity. A bar is recorded and not placed — `ChartBars` stands in for all of them. */
 function collectChild(child: ReactElement, state: PartitionState): void {
 	if (child.type === ChartXAxis) state.axes.x = true;
-	if (child.type === ChartYAxis) {
-		const { side, tickPadding } = child.props as ChartYAxisProps;
-		state.yAxes.push({ side, tickPadding });
-	}
+	if (child.type === ChartYAxis) collectYAxis(child.props as ChartYAxisProps, state);
 
 	if (child.type === ChartBar) {
-		state.barProps.push(child.props as ChartBarProps);
+		const props = child.props as ChartBarProps;
+		state.barProps.push(props);
+		state.yAxisMarks.push({ yKey: props.yKey, yAxisId: props.yAxisId });
 		if (state.barsAt === -1) state.barsAt = state.canvas.length;
 		return;
 	}
@@ -434,7 +512,9 @@ function collectChild(child: ReactElement, state: PartitionState): void {
 	}
 	if (child.type === ChartScatter) state.scatter = true;
 	if (child.type === ChartLine || child.type === ChartArea || child.type === ChartScatter) {
-		state.pointKeys.push((child.props as ChartLineProps | ChartAreaProps | ChartScatterProps).yKey);
+		const { yKey, yAxisId } = child.props as ChartLineProps | ChartAreaProps | ChartScatterProps;
+		state.pointKeys.push(yKey);
+		state.yAxisMarks.push({ yKey, yAxisId });
 	}
 
 	if (CANVAS_PARTS.has(child.type)) state.canvas.push(child);
@@ -443,6 +523,17 @@ function collectChild(child: ReactElement, state: PartitionState): void {
 		state.tooltip = { formatHeading, formatValue };
 		state.canvasOverlay.push(child);
 	} else state.below.push(child);
+}
+
+/** Records a placed `Chart.YAxis` — which axis it labels, and how. */
+function collectYAxis(props: ChartYAxisProps, state: PartitionState): void {
+	const id = props.yAxisId ?? "primary";
+	if (id === "secondary") {
+		state.axes.secondaryY = true;
+		state.axes.secondaryTickPadding = props.tickPadding;
+		state.axes.secondarySide = props.side;
+	} else state.yAxes.push({ side: props.side, tickPadding: props.tickPadding });
+	if (props.formatLabel !== undefined) state.axes.formats[id] = props.formatLabel;
 }
 
 /** The part of a bar's props the layout reads. */

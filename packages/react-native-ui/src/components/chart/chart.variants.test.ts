@@ -32,6 +32,10 @@ import {
 	resolveChartSeries,
 	resolveDomainDefaults,
 	resolvePieSeries,
+	resolveSecondaryKeys,
+	resolveSecondaryYAxis,
+	resolveSecondaryYAxisSide,
+	resolveSeriesValueFormat,
 	resolveStackedAreaKeys,
 	resolveTooltipRows,
 	resolveXValueFormat,
@@ -950,5 +954,147 @@ describe("resolveYAxisPlacement", () => {
 
 	test("reserves the widest tick padding any placed axis asks for", () => {
 		expect(resolveYAxisPlacement([{ tickPadding: 4 }, { side: "left", tickPadding: 12 }])?.tickPadding).toBe(12);
+	});
+});
+
+describe("resolveSecondaryKeys", () => {
+	test("is empty when every mark is on the primary axis", () => {
+		expect(resolveSecondaryKeys([{ yKey: "a" }, { yKey: "b", yAxisId: "primary" }])).toEqual([]);
+	});
+
+	test("collects each key a mark binds to the secondary axis, once", () => {
+		expect(
+			resolveSecondaryKeys([
+				{ yKey: "revenue" },
+				{ yKey: "rate", yAxisId: "secondary" },
+				{ yKey: "rate", yAxisId: "secondary" },
+			])
+		).toEqual(["rate"]);
+	});
+
+	test("throws, by name, for a key drawn against both axes", () => {
+		// One series cannot have two heights; which mark is wrong is the caller's call.
+		expect(() => resolveSecondaryKeys([{ yKey: "rate" }, { yKey: "rate", yAxisId: "secondary" }])).toThrow(/"rate"/);
+	});
+});
+
+describe("resolveSecondaryYAxis", () => {
+	const none = resolveBarLayout([]);
+	const bars = resolveBarLayout([{ yKey: "revenue" }, { yKey: "units" }]);
+
+	test("is undefined when nothing is bound to it", () => {
+		expect(resolveSecondaryYAxis({ keys: [], bars: none, axis: { placed: true } })).toBeUndefined();
+	});
+
+	test("names its keys and shows labels only when a secondary Chart.YAxis is placed", () => {
+		expect(resolveSecondaryYAxis({ keys: ["rate"], bars: none, axis: { placed: true } })).toEqual({
+			keys: ["rate"],
+			show: true,
+		});
+		expect(resolveSecondaryYAxis({ keys: ["rate"], bars: none, axis: { placed: false } })?.show).toBe(false);
+	});
+
+	test("pulls zero in when it holds a bar, as the primary does", () => {
+		expect(resolveSecondaryYAxis({ keys: ["units"], bars, axis: { placed: true } })?.includeZero).toBe(true);
+		expect(resolveSecondaryYAxis({ keys: ["rate"], bars, axis: { placed: true } })?.includeZero).toBeUndefined();
+		expect(
+			resolveSecondaryYAxis({ keys: ["units"], bars, includeZero: false, axis: { placed: true } })?.includeZero
+		).toBe(false);
+	});
+
+	test("carries the domain and the axis' formatter", () => {
+		const formatLabel = (value: number) => `${value}%`;
+		expect(
+			resolveSecondaryYAxis({ keys: ["rate"], bars: none, domain: [0, 100], axis: { placed: true, formatLabel } })
+		).toEqual({ keys: ["rate"], show: true, domain: [0, 100], formatLabel });
+	});
+});
+
+describe("resolveDomainDefaults with a secondary axis", () => {
+	test("does not pull zero into the primary for bars that live on the secondary", () => {
+		const bars = resolveBarLayout([{ yKey: "units" }]);
+		const defaults = resolveDomainDefaults({ bars, candlestick: null, scatter: false, secondaryKeys: ["units"] });
+		expect(defaults.includeZero).toBeUndefined();
+		// Still bars, so x still pads by half a step.
+		expect(defaults.domainPadding).toEqual({ x: 0.5 });
+	});
+});
+
+describe("resolveSeriesValueFormat", () => {
+	const yAxisOf = { revenue: "primary", rate: "secondary" } as const;
+
+	test("is undefined with nothing to format by", () => {
+		expect(resolveSeriesValueFormat(undefined, yAxisOf, {}, "vertical")).toBeUndefined();
+	});
+
+	test("prints each series through its own axis' formatter", () => {
+		const format = resolveSeriesValueFormat(
+			undefined,
+			yAxisOf,
+			{
+				primary: (value) => `$${value}`,
+				secondary: (value) => `${value}%`,
+			},
+			"vertical"
+		);
+		expect(format?.(1200, "revenue")).toBe("$1200");
+		expect(format?.(4.5, "rate")).toBe("4.5%");
+	});
+
+	test("prints a series whose axis has no formatter as written", () => {
+		const format = resolveSeriesValueFormat(undefined, yAxisOf, { secondary: (value) => `${value}%` }, "vertical");
+		expect(format?.(1200, "revenue")).toBe("1200");
+	});
+
+	test("prints a missing value as nothing, not as NaN%", () => {
+		const format = resolveSeriesValueFormat(undefined, yAxisOf, { secondary: (value) => `${value}%` }, "vertical");
+		expect(format?.(null, "rate")).toBe("");
+		expect(format?.(undefined, "rate")).toBe("");
+	});
+
+	test("the tooltip's own formatValue wins", () => {
+		const formatValue = (value: unknown, key: string) => `${key}=${String(value)}`;
+		expect(resolveSeriesValueFormat(formatValue, yAxisOf, { secondary: (value) => `${value}%` }, "vertical")).toBe(
+			formatValue
+		);
+	});
+
+	test("leaves a horizontal chart's values as written, since its y axis labels the categories", () => {
+		// `Chart.YAxis formatLabel` there is fed row indices; a value through it would read as a category.
+		expect(
+			resolveSeriesValueFormat(undefined, yAxisOf, { primary: (index) => `row ${index}` }, "horizontal")
+		).toBeUndefined();
+	});
+
+	test("a horizontal chart still takes the tooltip's own formatValue", () => {
+		const formatValue = (value: unknown) => `${String(value)} units`;
+		expect(resolveSeriesValueFormat(formatValue, yAxisOf, { primary: (index) => `row ${index}` }, "horizontal")).toBe(
+			formatValue
+		);
+	});
+});
+
+describe("resolveSecondaryYAxisSide", () => {
+	test("is opposite a left-hand primary, and opposite the default when there is none", () => {
+		expect(resolveSecondaryYAxisSide({ side: "left", tickPadding: undefined }, undefined)).toBe("right");
+		expect(resolveSecondaryYAxisSide(null, undefined)).toBe("right");
+	});
+
+	test("is on the left beside a right-hand primary", () => {
+		expect(resolveSecondaryYAxisSide({ side: "right", tickPadding: undefined }, undefined)).toBe("left");
+	});
+
+	test("accepts an explicit side that agrees", () => {
+		expect(resolveSecondaryYAxisSide({ side: "right", tickPadding: undefined }, "left")).toBe("left");
+	});
+
+	test("throws, by name, for a side the primary already draws on", () => {
+		// The engine reserves the secondary's gutter opposite the primary; two columns on one side would overlap.
+		expect(() => resolveSecondaryYAxisSide({ side: "left", tickPadding: undefined }, "left")).toThrow(/side="left"/);
+		expect(() => resolveSecondaryYAxisSide(null, "left")).toThrow(/side="left"/);
+	});
+
+	test("throws, by name, beside a primary drawn on both sides", () => {
+		expect(() => resolveSecondaryYAxisSide({ side: "both", tickPadding: undefined }, undefined)).toThrow(/both sides/);
 	});
 });

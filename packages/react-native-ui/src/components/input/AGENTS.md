@@ -167,6 +167,17 @@ or drops its focus.
   (`resolveGroupButtonClass` adds `opacity-100`): the box already faded once.
   Its press is its own and does not focus the field. Icon-only without an
   `accessibilityLabel` warns in development.
+- **A group button against the border sits as far from the side as from the
+  top and bottom.** The box's gutter (`px-2.5/3/3.5`) is a text inset; a button
+  left there sat 10–14pt from the side but 3pt from the top. The group tells
+  each direct row child which row edge it touches (`resolveRowEdges`,
+  `InputGroupRowEdgeProvider`), and a button at an edge pulls into the gutter by
+  `resolveGroupButtonEdgeInset`, from the theme's resolved `--spacing-input-*`,
+  `--spacing-button-*` and `--spacing` so a denser style stays square. The
+  margin sits on a plain `View` around the `Button` (no runtime number can be a
+  compiled class, and `Button` takes no `style`), always rendered so the button
+  never remounts when its edge changes. A decorator resets the edge to `none`,
+  and a multiline box skips it — its row is top-aligned.
 - **A `Textarea` can be the group's field.** It reads the group context like an
   `Input`, takes the group's size, and its height counts only its lines because
   the box draws the padding and border. A multiline field reports itself through

@@ -428,6 +428,69 @@ export function resolveGroupButtonSize(size: InputSize, isIconOnly: boolean): Bu
 const GROUP_BUTTON_STEP: Record<InputSize, InputSize> = { sm: "sm", md: "sm", lg: "md" };
 
 /**
+ * The box's horizontal padding per size, in `--spacing` steps — the `px-*` on
+ * the `root` slot. A test pins the two together.
+ */
+export const INPUT_GROUP_GUTTER_STEPS = { sm: "2.5", md: "3", lg: "3.5" } as const satisfies Record<InputSize, string>;
+
+/** The default `--spacing-input-*` tokens, in points: the fallback when the theme holds none. */
+export const INPUT_HEIGHTS: Record<InputSize, number> = { sm: 36, md: 44, lg: 52 };
+
+/** The box's border, in points — the `border` on the `root` slot. */
+const INPUT_BORDER_WIDTH = 1;
+
+/**
+ * The margin that pulls a `Button` sitting at the row's edge into the box's
+ * gutter, so it sits as far from the border beside it as from the border above
+ * and below it.
+ *
+ * The gutter is the field's text inset, sized for a caret rather than a control.
+ * A button one step below the box clears the top and bottom by a few points, and
+ * left at the gutter it reads as pushed off the side. The heights come from the
+ * resolved theme, so a denser style keeps the button square in its corner. A
+ * button that fills the box sits flush rather than past the border.
+ *
+ * Pure, so it is unit-testable. See AGENTS.md.
+ */
+export function resolveGroupButtonEdgeInset({
+	boxHeight,
+	buttonHeight,
+	gutter,
+}: {
+	boxHeight: number;
+	buttonHeight: number;
+	gutter: number;
+}): number {
+	const vertical = Math.max(0, (boxHeight - 2 * INPUT_BORDER_WIDTH - buttonHeight) / 2);
+	return vertical - gutter;
+}
+
+/** Which side of the field's row a direct child of it touches. */
+export type InputGroupRowEdge = "start" | "end" | "only" | "none";
+
+/**
+ * The margin a group button takes on the side its row edge says, or nothing in
+ * the middle of the row.
+ *
+ * Pure, so it is unit-testable. See AGENTS.md.
+ */
+export function resolveGroupButtonEdgeStyle(
+	edge: InputGroupRowEdge,
+	inset: number
+): { marginStart?: number; marginEnd?: number } | undefined {
+	switch (edge) {
+		case "start":
+			return { marginStart: inset };
+		case "end":
+			return { marginEnd: inset };
+		case "only":
+			return { marginEnd: inset, marginStart: inset };
+		case "none":
+			return undefined;
+	}
+}
+
+/**
  * The extra class a `Button` inside a group takes.
  *
  * A disabled group fades its whole box once. The button inside it is disabled
@@ -480,6 +543,24 @@ export function resolveGroupSegments(kinds: readonly InputGroupChildKind[]): Inp
 		if (index < first) return "start";
 		if (index > last) return "end";
 		return "row";
+	});
+}
+
+/**
+ * Which of the row's children touch its start and end — the first and the last
+ * child sorted into the row. Everything above, below or between is `none`.
+ *
+ * Pure, so it is unit-testable. See AGENTS.md.
+ */
+export function resolveRowEdges(segments: readonly InputGroupSegment[]): InputGroupRowEdge[] {
+	const first = segments.indexOf("row");
+	const last = segments.lastIndexOf("row");
+	return segments.map((segment, index) => {
+		if (segment !== "row") return "none";
+		if (index === first && index === last) return "only";
+		if (index === first) return "start";
+		if (index === last) return "end";
+		return "none";
 	});
 }
 

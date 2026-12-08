@@ -517,6 +517,11 @@ a mark wrapped in your own component is not.
     opacity: { type: "number", default: "0.25", description: "Opacity at the top of the fill." },
     curve: { type: "CurveType" },
     connectMissingData: { type: "boolean" },
+    yAxisId: {
+      type: '"primary" | "secondary"',
+      default: '"primary"',
+      description: "The value axis this series is measured against. Every mark of one series must agree.",
+    },
   }}
 />
 
@@ -538,11 +543,6 @@ a mark wrapped in your own component is not.
     labels: {
       type: "boolean | ((value: number, row: Record<string, unknown>) => string)",
       description: "Print each value against its bar. A function returns the text, or an empty string to skip that bar. Grouped and stacked charts draw none.",
-    },
-    yAxisId: {
-      type: '"primary" | "secondary"',
-      default: '"primary"',
-      description: "The value axis this series is measured against. Every mark of one series must agree.",
     },
     yAxisId: {
       type: '"primary" | "secondary"',

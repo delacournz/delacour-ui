@@ -706,6 +706,8 @@ import * as demo_sortable_pinned from "./sortable/pinned";
 import * as demo_sortable_variable_heights from "./sortable/variable-heights";
 import * as demo_spinner_colours from "./spinner/colours";
 import * as demo_spinner_custom_glyph from "./spinner/custom-glyph";
+import * as demo_spinner_hidden_in_place from "./spinner/hidden-in-place";
+import * as demo_spinner_removed_with_its_card from "./spinner/removed-with-its-card";
 import * as demo_spinner_sizes from "./spinner/sizes";
 import * as demo_split_view_accessible_names from "./split-view/accessible-names";
 import * as demo_split_view_anatomy from "./split-view/anatomy";
@@ -1582,6 +1584,8 @@ export const DEMOS = {
 	"sortable/variable-heights": demo_sortable_variable_heights,
 	"spinner/colours": demo_spinner_colours,
 	"spinner/custom-glyph": demo_spinner_custom_glyph,
+	"spinner/hidden-in-place": demo_spinner_hidden_in_place,
+	"spinner/removed-with-its-card": demo_spinner_removed_with_its_card,
 	"spinner/sizes": demo_spinner_sizes,
 	"split-view/accessible-names": demo_split_view_accessible_names,
 	"split-view/anatomy": demo_split_view_anatomy,

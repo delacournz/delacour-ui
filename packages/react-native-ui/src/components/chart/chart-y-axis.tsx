@@ -9,7 +9,8 @@ export type ChartYAxisProps = {
 	/**
 	 * The side the labels draw on, and the side the plot reserves their width
 	 * on. Place one on each side for a column either side of the plot. The
-	 * secondary axis draws opposite the primary unless this says otherwise.
+	 * secondary axis always draws opposite the primary; a `side` that disagrees,
+	 * or a primary on both sides, throws.
 	 */
 	side?: "left" | "right";
 	opacity?: number;

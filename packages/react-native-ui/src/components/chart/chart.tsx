@@ -5,7 +5,7 @@ import {
 	type ScrubConfig,
 	useChartScrub,
 } from "@delacour/react-native-charts";
-import { type CurveType, resolveXValues, type YAxisId } from "@delacour/react-native-charts/core";
+import { type CurveType, resolveXValues, type YAxisId, type YAxisSide } from "@delacour/react-native-charts/core";
 import { Children, isValidElement, type ReactElement, type ReactNode, useMemo, useState } from "react";
 import type { LayoutChangeEvent } from "react-native";
 import { View } from "react-native";
@@ -39,6 +39,7 @@ import {
 	resolveDomainDefaults,
 	resolveSecondaryKeys,
 	resolveSecondaryYAxis,
+	resolveSecondaryYAxisSide,
 	resolveSeriesValueFormat,
 	resolveStackedAreaKeys,
 	resolveXValueFormat,
@@ -428,10 +429,13 @@ function partitionChildren(children: ReactNode): ChartPartition {
 	const bars = resolveBarLayout(barProps.map(barSpecOf));
 	if (barsAt !== -1) canvas.splice(barsAt, 0, <ChartBars bars={barProps} key="bars" />);
 
+	const y = resolveYAxisPlacement(yAxes);
+	if (axes.secondaryY) resolveSecondaryYAxisSide(y, axes.secondarySide);
+
 	return {
 		canvas,
 		overlay: { canvasOverlay, below },
-		axes: { ...axes, y: resolveYAxisPlacement(yAxes) },
+		axes: { ...axes, y },
 		bars,
 		stackedAreaKeys: resolveStackedAreaKeys(areaSpecs, bars),
 		candlestick,
@@ -449,6 +453,8 @@ type PlacedAxes = {
 	secondaryY: boolean;
 	/** The secondary axis' tick padding, which its gutter reserves. */
 	secondaryTickPadding?: number;
+	/** The secondary axis' own `side`, checked against the primary's. */
+	secondarySide?: YAxisSide;
 	/** The `formatLabel` each placed y axis was given. */
 	formats: Partial<Record<YAxisId, AxisLabelFormatter>>;
 };
@@ -525,6 +531,7 @@ function collectYAxis(props: ChartYAxisProps, state: PartitionState): void {
 	if (id === "secondary") {
 		state.axes.secondaryY = true;
 		state.axes.secondaryTickPadding = props.tickPadding;
+		state.axes.secondarySide = props.side;
 	} else state.yAxes.push({ side: props.side, tickPadding: props.tickPadding });
 	if (props.formatLabel !== undefined) state.axes.formats[id] = props.formatLabel;
 }

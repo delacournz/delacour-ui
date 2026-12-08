@@ -325,6 +325,20 @@ describe("Chart", () => {
 		).rejects.toThrow(/"mobile" is drawn against both y axes/);
 	});
 
+	test("a secondary y axis on the primary's side throws by name", async () => {
+		restoreConsole = silenceConsoleError();
+		await expect(
+			renderWithProviders(
+				<Chart config={CONFIG} data={DATA} xKey="month">
+					<Chart.YAxis />
+					<Chart.YAxis side="left" yAxisId="secondary" />
+					<Chart.Line yKey="desktop" />
+					<Chart.Line yAxisId="secondary" yKey="mobile" />
+				</Chart>
+			)
+		).rejects.toThrow(/is on the primary axis' side/);
+	});
+
 	test("a stacked bar on the secondary y axis throws by name", async () => {
 		restoreConsole = silenceConsoleError();
 		await expect(

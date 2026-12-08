@@ -165,7 +165,10 @@ knows nothing about tokens.
   engine's `secondaryYAxis`; `<Chart.YAxis yAxisId="secondary" />` labels it,
   opposite the primary, on the primary's gridlines. The root collects the
   keys from the marks (`resolveSecondaryKeys`), so one series drawn against
-  both axes throws by name, and the engine throws for a stacked key or a
+  both axes throws by name. So does a secondary `side` on the primary's side,
+  or a primary on both sides (`resolveSecondaryYAxisSide`): the engine reserves
+  the secondary's gutter opposite the primary, and a column drawn anywhere else
+  would overlap it. The engine throws for a stacked key or a
   horizontal chart — a stack has one set of running totals, and a horizontal
   chart has no second side for values. Each axis' `formatLabel` is also how
   the tooltip and the spoken summary print that axis' series

@@ -34,6 +34,7 @@ import {
 	resolvePieSeries,
 	resolveSecondaryKeys,
 	resolveSecondaryYAxis,
+	resolveSecondaryYAxisSide,
 	resolveSeriesValueFormat,
 	resolveStackedAreaKeys,
 	resolveTooltipRows,
@@ -1070,5 +1071,30 @@ describe("resolveSeriesValueFormat", () => {
 		expect(resolveSeriesValueFormat(formatValue, yAxisOf, { primary: (index) => `row ${index}` }, "horizontal")).toBe(
 			formatValue
 		);
+	});
+});
+
+describe("resolveSecondaryYAxisSide", () => {
+	test("is opposite a left-hand primary, and opposite the default when there is none", () => {
+		expect(resolveSecondaryYAxisSide({ side: "left", tickPadding: undefined }, undefined)).toBe("right");
+		expect(resolveSecondaryYAxisSide(null, undefined)).toBe("right");
+	});
+
+	test("is on the left beside a right-hand primary", () => {
+		expect(resolveSecondaryYAxisSide({ side: "right", tickPadding: undefined }, undefined)).toBe("left");
+	});
+
+	test("accepts an explicit side that agrees", () => {
+		expect(resolveSecondaryYAxisSide({ side: "right", tickPadding: undefined }, "left")).toBe("left");
+	});
+
+	test("throws, by name, for a side the primary already draws on", () => {
+		// The engine reserves the secondary's gutter opposite the primary; two columns on one side would overlap.
+		expect(() => resolveSecondaryYAxisSide({ side: "left", tickPadding: undefined }, "left")).toThrow(/side="left"/);
+		expect(() => resolveSecondaryYAxisSide(null, "left")).toThrow(/side="left"/);
+	});
+
+	test("throws, by name, beside a primary drawn on both sides", () => {
+		expect(() => resolveSecondaryYAxisSide({ side: "both", tickPadding: undefined }, undefined)).toThrow(/both sides/);
 	});
 });

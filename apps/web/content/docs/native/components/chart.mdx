@@ -619,7 +619,7 @@ a mark wrapped in your own component is not.
     side: {
       type: '"left" | "right"',
       default: '"left"',
-      description: "The side the labels draw on, and the side the plot reserves their width on. A secondary axis defaults to the side opposite the primary.",
+      description: "The side the labels draw on, and the side the plot reserves their width on. A secondary axis always draws opposite the primary; a side that disagrees throws.",
     },
     yAxisId: {
       type: '"primary" | "secondary"',

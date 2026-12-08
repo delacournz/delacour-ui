@@ -414,6 +414,32 @@ export function resolveYAxisPlacement(axes: readonly ChartYAxisSpec[]): ChartYAx
 	return { side, tickPadding };
 }
 
+/**
+ * The side a `Chart.YAxis yAxisId="secondary"` draws on: opposite the primary.
+ *
+ * The engine reserves the secondary's gutter opposite the primary's, so a
+ * secondary drawn anywhere else would sit in the primary's column with no
+ * room of its own — and a primary drawn on both sides leaves no side free.
+ * Both throw by name rather than draw two columns of labels over each other.
+ */
+export function resolveSecondaryYAxisSide(primary: ChartYAxisPlacement | null, side: YAxisSide | undefined): YAxisSide {
+	const primarySide = primary?.side ?? "left";
+	if (primarySide === "both") {
+		throw new Error(
+			"[DelacourUI.Chart] A secondary Chart.YAxis needs a free side, but the primary axis draws on both sides. " +
+				"Place one primary Chart.YAxis."
+		);
+	}
+	const opposite: YAxisSide = primarySide === "right" ? "left" : "right";
+	if (side !== undefined && side !== opposite) {
+		throw new Error(
+			`[DelacourUI.Chart] <Chart.YAxis yAxisId="secondary" side="${side}"> is on the primary axis' side. ` +
+				`It draws opposite the primary, on the ${opposite}; drop side or set side="${opposite}".`
+		);
+	}
+	return opposite;
+}
+
 /** How many ticks an axis aims for, by chart size. */
 export function chartTickCount(size: ChartSize): number {
 	switch (size) {

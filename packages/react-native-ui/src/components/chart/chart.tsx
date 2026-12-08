@@ -236,8 +236,8 @@ function ChartRoot({
 		[secondaryKeys]
 	);
 	const formatSeriesValue = useMemo(
-		() => resolveSeriesValueFormat(undefined, yAxisOf, axes.formats),
-		[yAxisOf, axes.formats]
+		() => resolveSeriesValueFormat(undefined, yAxisOf, axes.formats, orientation),
+		[yAxisOf, axes.formats, orientation]
 	);
 	const primaryLo = domain?.y?.[0];
 	const primaryHi = domain?.y?.[1];

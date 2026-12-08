@@ -1,4 +1,4 @@
-import type { AxisLabelFormatter, SecondaryYAxisOptions } from "@delacour/react-native-charts";
+import type { AxisLabelFormatter, ChartOrientation, SecondaryYAxisOptions } from "@delacour/react-native-charts";
 import {
 	asNumber,
 	candleSentiment,
@@ -586,13 +586,19 @@ export function resolveSecondaryYAxis(input: SecondaryYAxisInput): SecondaryYAxi
  * through the `formatLabel` of the `Chart.YAxis` it is measured against, and
  * as written when that axis has none. The tooltip's own formatter wins, and
  * with neither this is `undefined`, which keeps the old behaviour exactly.
+ *
+ * A horizontal chart is vertical-only's exception: its `Chart.YAxis` labels
+ * the categories, so its `formatLabel` is fed row indices, and a value printed
+ * through it would read as a category. There the values print as written.
  */
 export function resolveSeriesValueFormat(
 	formatValue: ((value: unknown, key: string) => string) | undefined,
 	yAxisOf: Readonly<Record<string, YAxisId>>,
-	formats: Readonly<Partial<Record<YAxisId, AxisLabelFormatter>>>
+	formats: Readonly<Partial<Record<YAxisId, AxisLabelFormatter>>>,
+	orientation: ChartOrientation
 ): ((value: unknown, key: string) => string) | undefined {
 	if (formatValue !== undefined) return formatValue;
+	if (orientation === "horizontal") return undefined;
 	if (formats.primary === undefined && formats.secondary === undefined) return undefined;
 	return (value, key) => {
 		if (value === null || value === undefined) return "";

@@ -22,7 +22,8 @@ export type ChartYAxisProps = {
 	/**
 	 * Prints a tick label. Also how the tooltip and the screen reader print a
 	 * value on this axis when `Chart.Tooltip` has no `formatValue` — so a
-	 * percentage axis reads `4.5%` everywhere. Read by the root, so a new
+	 * percentage axis reads `4.5%` everywhere. A horizontal chart's y axis labels
+	 * the categories, so there it formats the category labels only. Read by the root, so a new
 	 * function each render re-plans the chart: hoist it.
 	 */
 	formatLabel?: AxisLabelFormatter;

@@ -1023,31 +1023,52 @@ describe("resolveSeriesValueFormat", () => {
 	const yAxisOf = { revenue: "primary", rate: "secondary" } as const;
 
 	test("is undefined with nothing to format by", () => {
-		expect(resolveSeriesValueFormat(undefined, yAxisOf, {})).toBeUndefined();
+		expect(resolveSeriesValueFormat(undefined, yAxisOf, {}, "vertical")).toBeUndefined();
 	});
 
 	test("prints each series through its own axis' formatter", () => {
-		const format = resolveSeriesValueFormat(undefined, yAxisOf, {
-			primary: (value) => `$${value}`,
-			secondary: (value) => `${value}%`,
-		});
+		const format = resolveSeriesValueFormat(
+			undefined,
+			yAxisOf,
+			{
+				primary: (value) => `$${value}`,
+				secondary: (value) => `${value}%`,
+			},
+			"vertical"
+		);
 		expect(format?.(1200, "revenue")).toBe("$1200");
 		expect(format?.(4.5, "rate")).toBe("4.5%");
 	});
 
 	test("prints a series whose axis has no formatter as written", () => {
-		const format = resolveSeriesValueFormat(undefined, yAxisOf, { secondary: (value) => `${value}%` });
+		const format = resolveSeriesValueFormat(undefined, yAxisOf, { secondary: (value) => `${value}%` }, "vertical");
 		expect(format?.(1200, "revenue")).toBe("1200");
 	});
 
 	test("prints a missing value as nothing, not as NaN%", () => {
-		const format = resolveSeriesValueFormat(undefined, yAxisOf, { secondary: (value) => `${value}%` });
+		const format = resolveSeriesValueFormat(undefined, yAxisOf, { secondary: (value) => `${value}%` }, "vertical");
 		expect(format?.(null, "rate")).toBe("");
 		expect(format?.(undefined, "rate")).toBe("");
 	});
 
 	test("the tooltip's own formatValue wins", () => {
 		const formatValue = (value: unknown, key: string) => `${key}=${String(value)}`;
-		expect(resolveSeriesValueFormat(formatValue, yAxisOf, { secondary: (value) => `${value}%` })).toBe(formatValue);
+		expect(resolveSeriesValueFormat(formatValue, yAxisOf, { secondary: (value) => `${value}%` }, "vertical")).toBe(
+			formatValue
+		);
+	});
+
+	test("leaves a horizontal chart's values as written, since its y axis labels the categories", () => {
+		// `Chart.YAxis formatLabel` there is fed row indices; a value through it would read as a category.
+		expect(
+			resolveSeriesValueFormat(undefined, yAxisOf, { primary: (index) => `row ${index}` }, "horizontal")
+		).toBeUndefined();
+	});
+
+	test("a horizontal chart still takes the tooltip's own formatValue", () => {
+		const formatValue = (value: unknown) => `${String(value)} units`;
+		expect(resolveSeriesValueFormat(formatValue, yAxisOf, { primary: (index) => `row ${index}` }, "horizontal")).toBe(
+			formatValue
+		);
 	});
 });

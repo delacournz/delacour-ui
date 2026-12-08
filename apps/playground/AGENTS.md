@@ -580,6 +580,13 @@ and relaunches once, because a simulator typed into over HID before — by an ol
 remembers it (`HardwareKeyboardLastSeen`). A field that focuses with no keyboard on screen fails the
 spec by name instead of recording.
 
+**A key is tapped at its centre (`pressKey`), never with `locator.tap()`.** Before it taps, a locator
+checks that the keyboard is not covering its target, and warden-e2e 0.20 exempts only the keyboard
+element itself, not the keys inside it. So every key read as covered, the locator dismissed the
+keyboard with a hardware key event, and the tap found nothing: every typing demo failed on its first
+key with `matched no elements within 30000 ms`. `screen.tapAt` makes no such check. Go back to
+`locator.tap()` once warden's `coverOf` exempts the keyboard's descendants.
+
 **Rules for a body.** Target `testID`s, not coordinates — a tap that finds nothing now fails the spec
 rather than passing with a warning. End where you began: the media loops, so a body that toggles a
 switch on and stops jump-cuts at the seam. Keep it under about three seconds. `demos.test.ts` holds a

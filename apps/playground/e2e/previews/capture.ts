@@ -241,30 +241,42 @@ async function openKeyboard(screen: Screen, id: string): Promise<Locator> {
 	return keyboard;
 }
 
-/** A key on whichever plane shows it: the letters first, then the numbers plane and back. */
-async function tapSymbol(keyboard: Locator, label: string): Promise<void> {
-	const key = keyboard.getByRole("button", { exact: true, name: label });
-	if (await key.isVisible()) {
-		await key.tap();
-		return;
-	}
-	await keyboard.getByTestId("more").tap();
-	await key.tap();
-	await keyboard.getByTestId("more").tap();
+/**
+ * Taps a key at its centre, never through `locator.tap()`. A locator tap first checks the keyboard is not covering its
+ * target, and warden-e2e 0.20 counts only the keyboard element itself as uncovered, so a key inside it reads as covered
+ * and the locator dismisses the keyboard with a hardware key event before tapping, leaving nothing to tap. A raw tap at
+ * the key's frame has no such check.
+ */
+async function pressKey(screen: Screen, key: Locator): Promise<void> {
+	await key.waitFor({ state: "visible", timeout: KEYBOARD_TIMEOUT_MS });
+	const box = await key.boundingBox();
+	await screen.tapAt({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
 }
 
-async function tapKeystroke(keyboard: Locator, stroke: Keystroke): Promise<void> {
-	if (stroke.kind === "space") return keyboard.getByTestId("space").tap();
-	if (stroke.kind === "symbol") return tapSymbol(keyboard, stroke.label);
+/** A key on whichever plane shows it: the letters first, then the numbers plane and back. */
+async function tapSymbol(screen: Screen, keyboard: Locator, label: string): Promise<void> {
+	const key = keyboard.getByRole("button", { exact: true, name: label });
+	if (await key.isVisible()) {
+		await pressKey(screen, key);
+		return;
+	}
+	await pressKey(screen, keyboard.getByTestId("more"));
+	await pressKey(screen, key);
+	await pressKey(screen, keyboard.getByTestId("more"));
+}
+
+async function tapKeystroke(screen: Screen, keyboard: Locator, stroke: Keystroke): Promise<void> {
+	if (stroke.kind === "space") return pressKey(screen, keyboard.getByTestId("space"));
+	if (stroke.kind === "symbol") return tapSymbol(screen, keyboard, stroke.label);
 	// Shift relabels the keys in capitals, a beat after the tap, so the key is matched in either case.
-	if (stroke.shifted) await keyboard.getByTestId("shift").tap();
-	return keyboard.getByRole("button", { name: new RegExp(`^${stroke.label}$`, "i") }).tap();
+	if (stroke.shifted) await pressKey(screen, keyboard.getByTestId("shift"));
+	return pressKey(screen, keyboard.getByRole("button", { name: new RegExp(`^${stroke.label}$`, "i") }));
 }
 
 /** Types by tapping the on-screen keys, never through warden's HID keyboard — see `keystrokes.ts`. */
 async function softType(screen: Screen, id: string, text: string): Promise<void> {
 	const keyboard = await openKeyboard(screen, id);
-	for (const stroke of planKeystrokes(text)) await tapKeystroke(keyboard, stroke);
+	for (const stroke of planKeystrokes(text)) await tapKeystroke(screen, keyboard, stroke);
 }
 
 async function softPress(screen: Screen, id: string, key: KeyName, times: number): Promise<void> {
@@ -274,7 +286,7 @@ async function softPress(screen: Screen, id: string, key: KeyName, times: number
 	}
 	const keyboard = await openKeyboard(screen, id);
 	const target = soft.kind === "id" ? keyboard.getByTestId(soft.id) : keyboard.getByRole("button", { name: soft.name });
-	for (let press = 0; press < times; press += 1) await target.tap();
+	for (let press = 0; press < times; press += 1) await pressKey(screen, target);
 }
 
 function makeFlow(fixtures: { screen: Screen; device: Device; app: App }, window: Window): Flow {

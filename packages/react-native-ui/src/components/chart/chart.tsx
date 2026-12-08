@@ -19,6 +19,8 @@ import type {
 import {
 	CANDLE_SENTIMENT_TOKENS,
 	type ChartSize,
+	type ChartYAxisPlacement,
+	type ChartYAxisSpec,
 	chartAxisFontSize,
 	chartTickCount,
 	chartVariants,
@@ -30,6 +32,7 @@ import {
 	resolveDomainDefaults,
 	resolveStackedAreaKeys,
 	resolveXValueFormat,
+	resolveYAxisPlacement,
 } from "./chart.variants";
 import { ChartArea, type ChartAreaProps } from "./chart-area";
 import { ChartBar, type ChartBarProps } from "./chart-bar";
@@ -45,7 +48,7 @@ import { ChartTooltipDot } from "./chart-tooltip-dot";
 import { ChartTooltipX } from "./chart-tooltip-x";
 import { ChartTooltipY } from "./chart-tooltip-y";
 import { ChartXAxis } from "./chart-x-axis";
-import { ChartYAxis } from "./chart-y-axis";
+import { ChartYAxis, type ChartYAxisProps } from "./chart-y-axis";
 import { useChartFont } from "./use-chart-font";
 import { useChartPalette } from "./use-chart-palette";
 
@@ -286,7 +289,12 @@ function ChartRoot({
 						stackKeys={stackKeys.length === 0 ? undefined : stackKeys}
 						xAxis={{ show: axes.x, tickCount: xTickCount }}
 						xKey={xKey}
-						yAxis={{ show: axes.y, tickCount: yTickCount }}
+						yAxis={{
+							show: axes.y !== null,
+							tickCount: yTickCount,
+							side: axes.y?.side,
+							tickPadding: axes.y?.tickPadding,
+						}}
 						yKeys={keys}
 					>
 						<ChartProvider value={value}>{canvas}</ChartProvider>
@@ -310,7 +318,9 @@ function ChartRoot({
  * gutter is reserved from the *measured width of its labels*, so a chart with
  * no `Chart.YAxis` would otherwise inset its plot by the width of labels it
  * never draws. On a chart inside a card that reads as the plot failing to line
- * up with the text above it, with nothing on screen to explain the gap.
+ * up with the text above it, with nothing on screen to explain the gap. The
+ * side is read too: the gutter is reserved on the side each `Chart.YAxis`
+ * draws on, so a right-hand axis insets the right and leaves the left alone.
  *
  * The bars are the other thing it has to see whole. A `Chart.Bar` cannot
  * know how many siblings share its step, so every bar's props are collected,
@@ -330,7 +340,8 @@ function partitionChildren(children: ReactNode): ChartPartition {
 		canvas: [],
 		canvasOverlay: [],
 		below: [],
-		axes: { x: false, y: false },
+		axes: { x: false },
+		yAxes: [],
 		barProps: [],
 		areaSpecs: [],
 		pointKeys: [],
@@ -344,15 +355,27 @@ function partitionChildren(children: ReactNode): ChartPartition {
 		if (isValidElement(child)) collectChild(child, collected);
 	}
 
-	const { canvas, canvasOverlay, below, axes, barProps, areaSpecs, pointKeys, candlestick, barsAt, scatter, tooltip } =
-		collected;
+	const {
+		canvas,
+		canvasOverlay,
+		below,
+		axes,
+		yAxes,
+		barProps,
+		areaSpecs,
+		pointKeys,
+		candlestick,
+		barsAt,
+		scatter,
+		tooltip,
+	} = collected;
 	const bars = resolveBarLayout(barProps.map(barSpecOf));
 	if (barsAt !== -1) canvas.splice(barsAt, 0, <ChartBars bars={barProps} key="bars" />);
 
 	return {
 		canvas,
 		overlay: { canvasOverlay, below },
-		axes,
+		axes: { x: axes.x, y: resolveYAxisPlacement(yAxes) },
 		bars,
 		stackedAreaKeys: resolveStackedAreaKeys(areaSpecs, bars),
 		candlestick,
@@ -365,7 +388,8 @@ function partitionChildren(children: ReactNode): ChartPartition {
 type ChartPartition = {
 	canvas: ReactNode[];
 	overlay: { canvasOverlay: ReactNode[]; below: ReactNode[] };
-	axes: { x: boolean; y: boolean };
+	/** `y` is where the placed `Chart.YAxis` parts draw, or `null` for none. */
+	axes: { x: boolean; y: ChartYAxisPlacement | null };
 	bars: ChartBarLayout;
 	stackedAreaKeys: readonly string[];
 	candlestick: ChartCandlestickKeys | null;
@@ -380,7 +404,8 @@ type PartitionState = {
 	canvas: ReactNode[];
 	canvasOverlay: ReactNode[];
 	below: ReactNode[];
-	axes: { x: boolean; y: boolean };
+	axes: { x: boolean };
+	yAxes: ChartYAxisSpec[];
 	barProps: ChartBarProps[];
 	areaSpecs: ChartAreaSpec[];
 	pointKeys: string[];
@@ -393,7 +418,10 @@ type PartitionState = {
 /** Files one child by identity. A bar is recorded and not placed — `ChartBars` stands in for all of them. */
 function collectChild(child: ReactElement, state: PartitionState): void {
 	if (child.type === ChartXAxis) state.axes.x = true;
-	if (child.type === ChartYAxis) state.axes.y = true;
+	if (child.type === ChartYAxis) {
+		const { side, tickPadding } = child.props as ChartYAxisProps;
+		state.yAxes.push({ side, tickPadding });
+	}
 
 	if (child.type === ChartBar) {
 		state.barProps.push(child.props as ChartBarProps);

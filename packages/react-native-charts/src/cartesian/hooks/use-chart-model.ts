@@ -20,12 +20,19 @@ import { collectYValues, transformInputData } from "../../core/geometry/transfor
 import { resolveXValues } from "../../core/geometry/x-values";
 import { scaleValue } from "../../core/scale/scale";
 import type { DomainTuple, RangeTuple, ScaleType } from "../../core/scale/scale.types";
+import { yAxesOnSides } from "../../core/text/axis-gutters";
 import { categoricalTickFormat, defaultTickFormat } from "../../core/text/format-tick";
 import { DEFAULT_TICK_COUNT } from "../../core/ticks/tick-count";
 import type { SidedNumber } from "../../core/util/sided-number";
 import type { ChartScrubState } from "../../gesture/gesture.types";
 import { fontMetrics, measureLabelWidths } from "../../skia/font";
-import type { AxisLabelFormatter, AxisOptions, ChartContextValue, ChartOrientation } from "../cartesian-chart.types";
+import type {
+	AxisLabelFormatter,
+	AxisOptions,
+	ChartContextValue,
+	ChartOrientation,
+	YAxisOptions,
+} from "../cartesian-chart.types";
 
 export type UseChartModelOptions = {
 	readonly data: readonly ChartRow[];
@@ -47,7 +54,7 @@ export type UseChartModelOptions = {
 	readonly curve?: CurveType;
 	readonly animation?: ChartAnimation;
 	readonly xAxis?: AxisOptions;
-	readonly yAxis?: AxisOptions;
+	readonly yAxis?: YAxisOptions;
 	readonly font?: SkFont | null;
 	readonly scrub?: ChartScrubState;
 };
@@ -87,6 +94,7 @@ export function useChartModel(options: UseChartModelOptions): ChartContextValue 
 		scrub,
 	} = options;
 
+	const yAxisSide = yAxis?.side ?? "left";
 	const yKeySignature = yKeys.join(" ");
 	const stackSignature = (stackKeys ?? []).join(" ");
 
@@ -145,15 +153,23 @@ export function useChartModel(options: UseChartModelOptions): ChartContextValue 
 
 		const metrics = fontMetrics(font);
 		const lineHeight = metrics.ascent + metrics.descent;
+		const yLabelWidths = measureLabelWidths(font, plan.y.labels);
+		const showYAxis = yAxis?.show ?? true;
+		// The y labels reserve their width on the side they draw on, and only there.
+		const yAxes = yAxesOnSides(showYAxis ? yAxisSide : null, {
+			labelWidths: yLabelWidths,
+			tickPadding: yAxis?.tickPadding,
+		});
 		const frame = resolveChartFrame({
 			canvas,
 			padding,
 			plan,
 			xLabelWidths: measureLabelWidths(font, plan.x.labels),
-			yLabelWidths: measureLabelWidths(font, plan.y.labels),
+			yLabelWidths,
+			yAxes,
 			lineHeight,
 			showXAxis: xAxis?.show ?? true,
-			showYAxis: yAxis?.show ?? true,
+			showYAxis,
 			orientation,
 		});
 
@@ -189,6 +205,7 @@ export function useChartModel(options: UseChartModelOptions): ChartContextValue 
 			yTicks: frame.yTicks,
 			xLabels: plan.x.labels,
 			yLabels: plan.y.labels,
+			yAxisSide,
 			yKeys: keys,
 			font,
 			lineHeight,
@@ -217,6 +234,7 @@ export function useChartModel(options: UseChartModelOptions): ChartContextValue 
 		animation,
 		xAxis,
 		yAxis,
+		yAxisSide,
 		font,
 		scrub,
 	]);

@@ -225,13 +225,24 @@ one — that is a README line, not a component.
   `useChartModel` plans the two by role and `placeAxisRoles` decides which
   canvas axis each lands on — horizontal puts the categories down y, top row
   first, and the values along x. From the frame onward `x` and `y` name
-  canvas axes only: `yTicks` carry the category labels, the left gutter is
+  canvas axes only: `yTicks` carry the category labels, the y gutter is
   measured for them, `transformInputData` emits `{ x: value, y: category }`,
   and every shape builder takes the same `orientation` flag to read a point
   the right way round. Names that predate the swap — `xPositions`, `xStep`,
   `xValue`, `ChartSegment.y0` — keep their vertical meaning by role: the
   category positions, the category step, the category value, the base along
   the value axis. Renaming them would have broken every consumer for a word.
+
+- **A y gutter is reserved on the side its axis draws, and only there.**
+  `resolveAxisGutters` takes `yAxes`, a map of label sets keyed `left` /
+  `right`; each side reserves its own widest label plus padding, and a side
+  with no entry reserves nothing but the x labels' overhang. The root reads the
+  side from `yAxis.side`, not from `ChartYAxis`, because the plot rect is built
+  before any axis renders. It used to reserve the left whatever the side, so a
+  right-hand axis drew past the canvas edge beside an empty strip and a demo
+  papered over it with a fixed `padding={{ right }}` that did not follow the
+  labels. A map of label sets rather than a side flag is what lets a second y
+  axis, with labels of its own, reserve the other side correctly.
 
 - **The scrub reports a point per series, not a y per series.** Each series'
   `snappedX`/`snappedY` are the nearest datum's canvas point whichever way the

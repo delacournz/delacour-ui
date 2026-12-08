@@ -35,6 +35,7 @@ import {
 	resolveStackedAreaKeys,
 	resolveTooltipRows,
 	resolveXValueFormat,
+	resolveYAxisPlacement,
 } from "./chart.variants";
 
 /** Slots that may carry a text colour. Rule 1: colour goes on the Text. */
@@ -927,5 +928,27 @@ describe("chart variants with custom labels", () => {
 		expect(pieLabelText(undefined, slice, labels)).toBe("42 Prozent");
 		expect(pieLabelText("value", slice, labels)).toBe("275.5");
 		expect(pieLabelText(() => "x", slice, labels)).toBe("x");
+	});
+});
+
+describe("resolveYAxisPlacement", () => {
+	test("is null when no Chart.YAxis is placed, so no gutter is reserved", () => {
+		expect(resolveYAxisPlacement([])).toBeNull();
+	});
+
+	test("defaults a placed axis with no side to the left", () => {
+		expect(resolveYAxisPlacement([{}])).toEqual({ side: "left", tickPadding: undefined });
+	});
+
+	test("follows a right-hand axis to the right", () => {
+		expect(resolveYAxisPlacement([{ side: "right", tickPadding: 10 }])).toEqual({ side: "right", tickPadding: 10 });
+	});
+
+	test("reserves both sides for one axis on each", () => {
+		expect(resolveYAxisPlacement([{ side: "left" }, { side: "right" }])?.side).toBe("both");
+	});
+
+	test("reserves the widest tick padding any placed axis asks for", () => {
+		expect(resolveYAxisPlacement([{ tickPadding: 4 }, { side: "left", tickPadding: 12 }])?.tickPadding).toBe(12);
 	});
 });

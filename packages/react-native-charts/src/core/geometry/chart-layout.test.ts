@@ -109,6 +109,30 @@ describe("resolveChartFrame", () => {
 		expect(hidden.bounds.bottom).toBeGreaterThan(shown.bounds.bottom);
 	});
 
+	test("moves the y gutter to the right when the axis draws there", () => {
+		const left = frame();
+		const right = frame({ yAxes: { right: { labelWidths: [8, 16, 24] } } });
+		expect(canvas.width - right.bounds.right).toBe(30);
+		// The left keeps only half the first x label.
+		expect(right.bounds.left).toBe(5);
+		expect(right.bounds.left).toBeLessThan(left.bounds.left);
+	});
+
+	test("follows the labels' width on the right, rather than a fixed number", () => {
+		const short = frame({ yAxes: { right: { labelWidths: [10] } } });
+		const long = frame({ yAxes: { right: { labelWidths: [90] } } });
+		expect(short.bounds.right - long.bounds.right).toBe(80);
+	});
+
+	test("reserves both sides for two axes on opposite sides", () => {
+		const resolved = frame({
+			xLabelWidths: [],
+			yAxes: { left: { labelWidths: [20] }, right: { labelWidths: [40] } },
+		});
+		expect(resolved.bounds.left).toBe(26);
+		expect(canvas.width - resolved.bounds.right).toBe(46);
+	});
+
 	test("is stable: measuring the same labels twice gives the same rect", () => {
 		// If this ever failed the layout would oscillate on every render.
 		expect(frame().bounds).toEqual(frame().bounds);

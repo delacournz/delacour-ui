@@ -55,9 +55,9 @@ describe("surfaceVariants root slot", () => {
 		}
 	});
 
-	test("is card-shaped, with a continuous corner, at every variant and padding", () => {
+	test("takes the list group's corner, continuous, at every variant and padding", () => {
 		for (const cls of everyRoot()) {
-			expect(cls).toContain("rounded-lg");
+			expect(cls).toContain("rounded-md");
 			expect(cls).toContain("border-continuous");
 		}
 	});
@@ -203,7 +203,7 @@ describe("surface materials", () => {
 
 	test("a panel in a tray takes the xl corner", () => {
 		expect(surfaceVariants({ inTray: true }).root()).toContain("rounded-xl");
-		expect(surfaceVariants({ inTray: true }).root()).not.toContain("rounded-lg");
+		expect(surfaceVariants({ inTray: true }).root()).not.toContain("rounded-md");
 	});
 
 	test("lists every material", () => {

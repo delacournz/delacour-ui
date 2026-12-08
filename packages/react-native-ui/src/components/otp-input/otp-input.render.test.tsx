@@ -257,10 +257,31 @@ describe("OtpInput", () => {
 			expect(screen.getByTestId("otp")).toHaveDisplayValue("");
 		});
 
+		// `editable={false}` is the platform's guard, not the component's. Text that reaches
+		// `onChangeText` regardless — a paste, an autofill, a test library that no longer checks
+		// `editable` — must not change the value.
+		test.each([
+			["disabled", { isDisabled: true }],
+			["read-only", { isReadOnly: true }],
+		])("a %s field drops text that reaches its handler anyway", async (_name, props) => {
+			const onValueChange = jest.fn();
+			const onComplete = jest.fn();
+			await renderWithProviders(
+				<OtpInput {...props} length={2} onComplete={onComplete} onValueChange={onValueChange} testID="otp" />
+			);
+			const field = screen.getByTestId("otp");
+			await act(async () => field.props.onChangeText("12"));
+			expect(onValueChange).not.toHaveBeenCalled();
+			expect(onComplete).not.toHaveBeenCalled();
+			expect(screen.getByTestId("otp")).toHaveDisplayValue("");
+		});
+
 		test("isReadOnly keeps it readable but not editable", async () => {
 			const onValueChange = jest.fn();
 			await renderWithProviders(<OtpInput defaultValue="12" isReadOnly onValueChange={onValueChange} testID="otp" />);
 			const field = screen.getByTestId("otp");
+			// Announced as enabled. Not `toBeDisabled`: from RNTL 14.1.1 that matcher counts a
+			// read-only TextInput as disabled, which is not what a screen reader hears.
 			expect(field.props.accessibilityState).toEqual(expect.objectContaining({ disabled: false }));
 			expect(field.props.readOnly).toBe(true);
 

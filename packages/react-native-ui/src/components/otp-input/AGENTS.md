@@ -137,4 +137,9 @@ keeps a type with one consumer in that consumer's file.
 - **Neither can be exercised on a simulator.** A paste can: the iOS Simulator's pasteboard follows
   the Mac's.
 
+**A disabled or read-only field drops text in its own handler, not only through `editable`.**
+`editable={false}` and `readOnly` are the platform's guard, and text can still reach `onChangeText`
+past them — a paste or an autofill on some platforms. The handler returns early while the field is
+locked, so neither `onValueChange` nor `onComplete` fires and the value does not move.
+
 **A disabled field ignores a press on its `Field` row.** The handler registered through `Field`'s `registerPress` is gated on the field's own resolved `isDisabled` (the `Field` row only knows `Field`'s prop, so `<OtpInput isDisabled>` inside an enabled `Field` would otherwise still be focused by a label press).

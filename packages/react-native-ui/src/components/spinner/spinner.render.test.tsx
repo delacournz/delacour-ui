@@ -1,9 +1,28 @@
 import { describe, expect, jest, test } from "@jest/globals";
 import type { ReactElement } from "react";
-import { Text } from "react-native";
+import { Text, View } from "react-native";
+import { LayoutAnimationConfig } from "react-native-reanimated";
 import { renderWithProviders, screen } from "../../test/render";
 import { Spinner } from "./spinner";
 import { useSpinner } from "./spinner.context";
+
+type ConfigUnmount = { skipExiting: boolean | undefined; tracksChild: boolean };
+
+/**
+ * Records each `LayoutAnimationConfig` unmount as it happens, then runs the real
+ * one. The child ref is read at call time: React clears it straight after.
+ */
+function spyOnConfigUnmounts(): { calls: ConfigUnmount[]; restore: () => void } {
+	const calls: ConfigUnmount[] = [];
+	const original = LayoutAnimationConfig.prototype.componentWillUnmount;
+	const spy = jest.spyOn(LayoutAnimationConfig.prototype, "componentWillUnmount").mockImplementation(function (
+		this: LayoutAnimationConfig
+	) {
+		calls.push({ skipExiting: this.props.skipExiting, tracksChild: this._childInstance !== null });
+		original.call(this);
+	});
+	return { calls, restore: () => spy.mockRestore() };
+}
 
 function ContextProbe(): ReactElement {
 	const { speed, isLoading } = useSpinner();
@@ -34,6 +53,41 @@ describe("Spinner", () => {
 
 		await view.rerender(<Spinner accessibilityLabel="Saving" isLoading />);
 		expect(screen.getByRole("progressbar", { name: "Saving" })).toBeOnTheScreen();
+	});
+
+	// Jest runs no layout animations, so these pin the signal Reanimated acts on: a
+	// `LayoutAnimationConfig skipExiting` unmounting tells native to drop its child's
+	// exiting animation. Hiding must leave that config mounted, so the fade plays;
+	// unmounting must take it down, tracking the root view, so nothing lingers.
+	test("hiding while mounted keeps the exiting fade", async () => {
+		const unmounts = spyOnConfigUnmounts();
+		try {
+			const view = await renderWithProviders(<Spinner accessibilityLabel="Saving" />);
+			expect(screen.getByRole("progressbar").props.exiting).toBeDefined();
+
+			await view.rerender(<Spinner accessibilityLabel="Saving" isLoading={false} />);
+			expect(screen.queryByRole("progressbar")).not.toBeOnTheScreen();
+			expect(unmounts.calls).toEqual([]);
+		} finally {
+			unmounts.restore();
+		}
+	});
+
+	test("unmounting with its parent skips the exiting fade", async () => {
+		const unmounts = spyOnConfigUnmounts();
+		try {
+			const view = await renderWithProviders(
+				<View testID="card">
+					<Spinner accessibilityLabel="Saving" />
+				</View>
+			);
+			await view.rerender(<Text>Loaded</Text>);
+			expect(screen.queryByRole("progressbar")).not.toBeOnTheScreen();
+
+			expect(unmounts.calls).toEqual([{ skipExiting: true, tracksChild: true }]);
+		} finally {
+			unmounts.restore();
+		}
 	});
 
 	test("a custom child is rendered as the glyph", async () => {

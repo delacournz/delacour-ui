@@ -1,5 +1,5 @@
 import { Children, type ComponentProps, isValidElement, type ReactElement, type ReactNode, useMemo } from "react";
-import Animated, { Easing, FadeIn, FadeOut } from "react-native-reanimated";
+import Animated, { Easing, FadeIn, FadeOut, LayoutAnimationConfig } from "react-native-reanimated";
 import { useThemeColor } from "../../hooks/use-theme-color";
 import { IconDefaultsProvider, useIconDefaults } from "../icon";
 import { type SpinnerContextValue, SpinnerProvider } from "./spinner.context";
@@ -25,7 +25,10 @@ export type SpinnerProps = Omit<ComponentProps<typeof Animated.View>, "children"
 	 * Defaults to the enclosing component's icon colour.
 	 */
 	color?: SpinnerColor | (string & {});
-	/** Whether the spinner is shown. Fades out when flipped off. */
+	/**
+	 * Whether the spinner is shown. Fades out when flipped off while the spinner
+	 * stays mounted; unmounting it, or anything above it, removes it at once.
+	 */
 	isLoading?: boolean;
 	/** Rotation speed multiplier. 1 is one full turn per 900ms. */
 	speed?: number;
@@ -42,7 +45,7 @@ function SpinnerRoot({
 	children,
 	accessibilityLabel,
 	...props
-}: SpinnerProps): ReactElement | null {
+}: SpinnerProps): ReactElement {
 	// One inheritance path, not two. A Button wraps its whole subtree — the
 	// spinner it composes in included — in an `IconDefaultsProvider` carrying
 	// that button's icon class and its variant's foreground, so reading the
@@ -68,23 +71,31 @@ function SpinnerRoot({
 
 	const content = useMemo(() => wrapSpinnerChildren(children), [children]);
 
-	if (!isLoading) return null;
-
+	// The exit fade belongs to `isLoading` alone. Reanimated also runs a view's
+	// `exiting` when an ancestor unmounts, which left a removed card's spinner
+	// fading over whatever replaced it. `skipExiting` drops it on exactly that
+	// path: the config stays mounted while `isLoading` hides the view, so the
+	// fade plays, and only unmounts with the spinner itself. The view must be its
+	// only direct child — the config tracks that child's ref for the native tag.
 	return (
 		<SpinnerProvider value={context}>
-			<Animated.View
-				accessibilityLabel={resolveSpinnerLabel(accessibilityLabel)}
-				accessible
-				accessibilityRole="progressbar"
-				accessibilityState={{ busy: true }}
-				className={rootClassName}
-				entering={ENTERING}
-				exiting={EXITING}
-				style={numericSize === undefined ? undefined : { height: numericSize, width: numericSize }}
-				{...props}
-			>
-				<IconDefaultsProvider value={iconContext}>{content}</IconDefaultsProvider>
-			</Animated.View>
+			<LayoutAnimationConfig skipExiting>
+				{isLoading ? (
+					<Animated.View
+						accessibilityLabel={resolveSpinnerLabel(accessibilityLabel)}
+						accessible
+						accessibilityRole="progressbar"
+						accessibilityState={{ busy: true }}
+						className={rootClassName}
+						entering={ENTERING}
+						exiting={EXITING}
+						style={numericSize === undefined ? undefined : { height: numericSize, width: numericSize }}
+						{...props}
+					>
+						<IconDefaultsProvider value={iconContext}>{content}</IconDefaultsProvider>
+					</Animated.View>
+				) : null}
+			</LayoutAnimationConfig>
 		</SpinnerProvider>
 	);
 }

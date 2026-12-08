@@ -5,7 +5,7 @@ import { getAnimatedStyle as getAnimatedStyleUntyped } from "react-native-reanim
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { resetAnnouncer } from "../../hooks/use-announce";
 import { LabelsProvider } from "../../hooks/use-labels";
-import { fireEvent, renderWithProviders, screen } from "../../test/render";
+import { fireEvent, renderWithProviders, screen, waitFor } from "../../test/render";
 import { Button } from "../button";
 import { Screen } from "./screen";
 import { type ScreenContextValue, useScreen } from "./screen.context";
@@ -229,17 +229,19 @@ describe("Screen.ScrollShadow", () => {
 		await layoutFooterContent(CONTENT);
 
 		const anchor = CONTENT + SCREEN_FOOTER_PADDING + SCREEN_FLOATING_BOTTOM_GAP + INSETS.bottom;
-		expect(getAnimatedStyle(screen.getByTestId("shadow-bottom")).bottom).toBe(anchor);
+		await waitFor(() => expect(getAnimatedStyle(screen.getByTestId("shadow-bottom")).bottom).toBe(anchor));
 	});
 
 	test("paints solid under an overlay footer, from the screen edge to the fade", async () => {
 		await renderWithProviders(<Shadowed footer="overlay" />);
 		await layoutFooterContent(CONTENT);
 
-		const fill = getAnimatedStyle(screen.getByTestId("shadow-fill"));
 		const anchor = CONTENT + SCREEN_FOOTER_PADDING + SCREEN_FLOATING_BOTTOM_GAP + INSETS.bottom;
-		expect(fill.bottom).toBe(0);
-		expect(fill.height).toBeGreaterThanOrEqual(anchor);
+		await waitFor(() => {
+			const fill = getAnimatedStyle(screen.getByTestId("shadow-fill"));
+			expect(fill.bottom).toBe(0);
+			expect(fill.height).toBeGreaterThanOrEqual(anchor);
+		});
 	});
 
 	test("anchors at a static footer's top edge too, and leaves its backing unpainted", async () => {
@@ -247,8 +249,8 @@ describe("Screen.ScrollShadow", () => {
 		await layoutFooterContent(CONTENT);
 
 		const anchor = CONTENT + SCREEN_FOOTER_PADDING + SCREEN_FLOATING_BOTTOM_GAP + INSETS.bottom;
-		expect(getAnimatedStyle(screen.getByTestId("shadow-bottom")).bottom).toBe(anchor);
-		expect(getAnimatedStyle(screen.getByTestId("shadow-fill")).height).toBe(0);
+		await waitFor(() => expect(getAnimatedStyle(screen.getByTestId("shadow-bottom")).bottom).toBe(anchor));
+		await waitFor(() => expect(getAnimatedStyle(screen.getByTestId("shadow-fill")).height).toBe(0));
 	});
 
 	/** A scroll area laid out at `layout` tall around `content` points of rows, with no scroll event. */
@@ -279,8 +281,8 @@ describe("Screen.ScrollShadow", () => {
 		await layoutFooterContent(CONTENT);
 		await layoutScrollArea(800, 2000);
 
-		expect(getAnimatedStyle(screen.getByTestId("shadow-bottom")).opacity).toBe(1);
-		expect(getAnimatedStyle(screen.getByTestId("shadow-fill")).opacity).toBe(1);
+		await waitFor(() => expect(getAnimatedStyle(screen.getByTestId("shadow-bottom")).opacity).toBe(1));
+		await waitFor(() => expect(getAnimatedStyle(screen.getByTestId("shadow-fill")).opacity).toBe(1));
 	});
 
 	test("draws nothing at rest when the content fits", async () => {
@@ -288,8 +290,8 @@ describe("Screen.ScrollShadow", () => {
 		await layoutFooterContent(CONTENT);
 		await layoutScrollArea(800, 600);
 
-		expect(getAnimatedStyle(screen.getByTestId("shadow-bottom")).opacity).toBe(0);
-		expect(getAnimatedStyle(screen.getByTestId("shadow-fill")).opacity).toBe(0);
+		await waitFor(() => expect(getAnimatedStyle(screen.getByTestId("shadow-bottom")).opacity).toBe(0));
+		await waitFor(() => expect(getAnimatedStyle(screen.getByTestId("shadow-fill")).opacity).toBe(0));
 	});
 
 	test("still calls the caller's own onLayout and onContentSizeChange", async () => {
@@ -310,8 +312,8 @@ describe("Screen.ScrollShadow", () => {
 
 	test("sits on the screen edge with no footer", async () => {
 		await renderWithProviders(<Shadowed />);
-		expect(getAnimatedStyle(screen.getByTestId("shadow-bottom")).bottom).toBe(0);
-		expect(getAnimatedStyle(screen.getByTestId("shadow-fill")).height).toBe(0);
+		await waitFor(() => expect(getAnimatedStyle(screen.getByTestId("shadow-bottom")).bottom).toBe(0));
+		await waitFor(() => expect(getAnimatedStyle(screen.getByTestId("shadow-fill")).height).toBe(0));
 	});
 });
 

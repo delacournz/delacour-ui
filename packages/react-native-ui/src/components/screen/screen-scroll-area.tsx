@@ -56,6 +56,7 @@ export const ScreenScrollArea = forwardRef<ScreenScrollViewRef, ScreenScrollArea
 		onScroll,
 		onLayout,
 		onContentSizeChange,
+		isActive,
 		children,
 		...props
 	},
@@ -64,7 +65,7 @@ export const ScreenScrollArea = forwardRef<ScreenScrollViewRef, ScreenScrollArea
 	const { scrollHandler, insetTopAnimatedStyle, insetBottomAnimatedStyle, measureProps } = useScreenScrollInsets(
 		keyboardAware ? "keyboard-aware" : "standard",
 		onScroll,
-		{ onContentSizeChange, onLayout }
+		{ isActive, onContentSizeChange, onLayout }
 	);
 	// A sticky footer rides the keyboard, so the focused field has to clear the
 	// footer too — not just the keyboard. Deliberately not the chat list's

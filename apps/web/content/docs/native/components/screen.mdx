@@ -82,6 +82,12 @@ navbar's brightens as you leave the top, the footer's fades out as the content r
 </Screen>
 ```
 
+When a pager or tab navigator mounts several scrollables in one `Screen`, pass `isActive` from the page's focus state, so only the page on screen drives the fades:
+
+```tsx
+<Screen.ScrollArea isActive={useIsFocused()}>…</Screen.ScrollArea>
+```
+
 ## Keyboard toolbars
 
 Pass how far a keyboard toolbar's top edge stands above the keyboard as `keyboardOffset` and a sticky footer sits on top of the bar, with a `keyboardAware` scroll area clearing both.

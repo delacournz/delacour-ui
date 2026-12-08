@@ -45,6 +45,7 @@ export const ScreenSectionList = forwardRef(function ScreenSectionListRender<Ite
 		onScroll,
 		onLayout,
 		onContentSizeChange,
+		isActive,
 		...props
 	}: ScreenSectionListProps<ItemT, SectionT>,
 	ref: ForwardedRef<SectionList<ItemT, SectionT>>
@@ -52,7 +53,7 @@ export const ScreenSectionList = forwardRef(function ScreenSectionListRender<Ite
 	const { scrollHandler, insetTopAnimatedStyle, insetBottomAnimatedStyle, measureProps } = useScreenScrollInsets(
 		"standard",
 		onScroll,
-		{ onContentSizeChange, onLayout }
+		{ isActive, onContentSizeChange, onLayout }
 	);
 
 	const ListHeaderComponent = useMemo<ReactElement>(

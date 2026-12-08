@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import {
@@ -9,6 +9,7 @@ import {
 	useAnimatedStyle,
 	useComposedEventHandler,
 	useDerivedValue,
+	useSharedValue,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
@@ -198,6 +199,14 @@ export function useScreenFooterKeyboardClearance(): number {
  * once reported 0 for both, so everything reading them — `Screen.ScrollShadow`'s
  * bottom fade above all — treated an overflowing list as empty until the first
  * drag, and rows ran crisp behind an overlay footer on every first paint.
+ *
+ * **Only an active scrollable publishes.** Two scrollables in one `Screen` — the
+ * pages of a pager or a tab navigator — are two writers on one set of shared
+ * values, and at rest the page off screen would overwrite the one on it
+ * whenever it re-measured. `isActive: false` keeps a scrollable measuring into
+ * its own values without publishing them; when it turns active it publishes
+ * its offset and sizes at once, so the page that just arrived is described
+ * before its first scroll.
  */
 export function useScreenScrollInsets(
 	mode: ScreenScrollInsetMode,
@@ -205,6 +214,19 @@ export function useScreenScrollInsets(
 	measure: ScreenScrollMeasureCallbacks = {}
 ) {
 	const { navbar, footer, scrollY, contentHeight, layoutHeight } = useScreenPart("a Screen scrollable");
+	const { isActive = true, onLayout: callerOnLayout, onContentSizeChange: callerOnContentSizeChange } = measure;
+	const active = useSharedValue(isActive);
+	const ownOffset = useSharedValue(0);
+	const ownContent = useSharedValue(0);
+	const ownLayout = useSharedValue(0);
+
+	useEffect(() => {
+		active.value = isActive;
+		if (!isActive) return;
+		scrollY.value = ownOffset.value;
+		if (ownContent.value > 0) contentHeight.value = ownContent.value;
+		if (ownLayout.value > 0) layoutHeight.value = ownLayout.value;
+	}, [isActive, active, ownOffset, ownContent, ownLayout, scrollY, contentHeight, layoutHeight]);
 	const { bottom, top } = useSafeAreaInsets();
 	const keyboard = useReanimatedKeyboardAnimation();
 	const caller = classifyScrollHandler(onScroll);
@@ -212,14 +234,20 @@ export function useScreenScrollInsets(
 
 	const trackingHandler = useAnimatedScrollHandler({
 		onScroll: (event) => {
-			scrollY.value = event.contentOffset.y;
+			ownOffset.value = event.contentOffset.y;
+			ownContent.value = event.contentSize.height;
+			ownLayout.value = event.layoutMeasurement.height;
 
-			if (event.contentSize.height !== contentHeight.value) {
-				contentHeight.value = event.contentSize.height;
-			}
+			if (active.value) {
+				scrollY.value = event.contentOffset.y;
 
-			if (event.layoutMeasurement.height !== layoutHeight.value) {
-				layoutHeight.value = event.layoutMeasurement.height;
+				if (event.contentSize.height !== contentHeight.value) {
+					contentHeight.value = event.contentSize.height;
+				}
+
+				if (event.layoutMeasurement.height !== layoutHeight.value) {
+					layoutHeight.value = event.layoutMeasurement.height;
+				}
 			}
 
 			// Only `nativeEvent` is real: a worklet sees the native payload, not
@@ -261,14 +289,16 @@ export function useScreenScrollInsets(
 		};
 	});
 
-	const { onLayout: callerOnLayout, onContentSizeChange: callerOnContentSizeChange } = measure;
 	const measureProps = {
 		onContentSizeChange: (width: number, height: number) => {
-			contentHeight.value = height;
+			ownContent.value = height;
+			if (isActive) contentHeight.value = height;
 			callerOnContentSizeChange?.(width, height);
 		},
 		onLayout: (event: LayoutChangeEvent) => {
-			layoutHeight.value = event.nativeEvent.layout.height;
+			const { height } = event.nativeEvent.layout;
+			ownLayout.value = height;
+			if (isActive) layoutHeight.value = height;
 			callerOnLayout?.(event);
 		},
 	};
@@ -276,8 +306,13 @@ export function useScreenScrollInsets(
 	return { insetBottomAnimatedStyle, insetTopAnimatedStyle, measureProps, scrollHandler };
 }
 
-/** A caller's own size callbacks, which a Screen scrollable composes with its own. */
+/**
+ * A caller's own size callbacks, which a Screen scrollable composes with its own,
+ * and whether the scrollable is the one on screen.
+ */
 export type ScreenScrollMeasureCallbacks = {
+	/** Whether this scrollable publishes its offset and sizes to the screen. Defaults to `true`. */
+	isActive?: boolean;
 	onLayout?: ((event: LayoutChangeEvent) => void) | null;
 	onContentSizeChange?: ((width: number, height: number) => void) | null;
 };

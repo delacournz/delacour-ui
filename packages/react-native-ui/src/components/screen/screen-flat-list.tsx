@@ -49,6 +49,7 @@ export const ScreenFlatList = forwardRef(function ScreenFlatListRender<ItemT>(
 		onScroll,
 		onLayout,
 		onContentSizeChange,
+		isActive,
 		...props
 	}: ScreenFlatListProps<ItemT>,
 	ref: ForwardedRef<FlatList<ItemT>>
@@ -56,7 +57,7 @@ export const ScreenFlatList = forwardRef(function ScreenFlatListRender<ItemT>(
 	const { scrollHandler, insetTopAnimatedStyle, insetBottomAnimatedStyle, measureProps } = useScreenScrollInsets(
 		"standard",
 		onScroll,
-		{ onContentSizeChange, onLayout }
+		{ isActive, onContentSizeChange, onLayout }
 	);
 
 	const ListHeaderComponent = useMemo<ReactElement>(

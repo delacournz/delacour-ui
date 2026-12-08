@@ -866,6 +866,12 @@ passed `coverBottom={footerOccupancy(…)}`, because the library anchored at the
 and rows ran crisp through the home indicator; that fix now lives in the library. The mirror of the
 bar's own `coverTop` at the other end.
 
+**Each tab's scroll area passes `isActive={useIsFocused()}`.** Both pages' scroll areas sit in the
+one `Screen` and publish its `contentHeight` and `layoutHeight` at rest, so without the flag the
+page off screen overwrote the visible one whenever an axis change re-measured it — a fitting
+Preview page switched the Design page's fade off behind `Generate CSS`. Only the focused tab
+publishes, and a tab swiped to publishes what it measured at once.
+
 **Reset did not move into it.** A reset is the undo of one tab's decisions where the footer is the
 outcome of the whole screen, and an unconfirmed destructive action should not sit permanently under
 the thumb beside the one people came for — least of all on the Preview tab, where it would act on

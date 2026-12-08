@@ -287,6 +287,17 @@ first paint and rows ran crisp behind an overlay footer. `ChatList` still learns
 its sizes from scroll events only: it runs its own layout choreography around the
 footer and the keyboard.
 
+**Only the scrollable on screen publishes — `isActive`.** A pager or tab navigator
+that mounts several scrollables in one `Screen` makes them all writers on one
+`scrollY`, `contentHeight` and `layoutHeight`, and at rest the page off screen
+overwrote the one on it whenever it re-measured: a fitting Preview tab hid the
+Design tab's fade, a taller one left it on at the end of the page. Every Screen
+scrollable takes `isActive` (default `true`). An inactive one keeps measuring into
+its own values and publishes nothing; when it turns active it publishes its offset
+and sizes at once, so the page that arrived is described before its first scroll.
+The library imports no navigator, so the app passes the focus state — `/theme`'s
+tabs pass `useIsFocused()`.
+
 **Each end fades only when there is something past it.** The top is out at rest
 and arrives over the first `size` points; the bottom is there from the start and
 leaves over the last. Content shorter than its viewport never scrolls, so

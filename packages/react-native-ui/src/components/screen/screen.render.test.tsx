@@ -294,6 +294,54 @@ describe("Screen.ScrollShadow", () => {
 		await waitFor(() => expect(getAnimatedStyle(screen.getByTestId("shadow-fill")).opacity).toBe(0));
 	});
 
+	/** Two pages of one Screen, as a pager mounts them: only `active` is on screen. */
+	function Paged({ active }: { active: "a" | "b" }): ReactElement {
+		return (
+			<SafeAreaInsetsContext.Provider value={INSETS}>
+				<Screen>
+					<Screen.ScrollArea isActive={active === "a"} testID="page-a">
+						<Text>Page A</Text>
+					</Screen.ScrollArea>
+					<Screen.ScrollArea isActive={active === "b"} testID="page-b">
+						<Text>Page B</Text>
+					</Screen.ScrollArea>
+					<Screen.ScrollShadow color="#ffffff" testID="shadow" />
+					<Screen.Footer>
+						<Text>Footer note</Text>
+					</Screen.Footer>
+				</Screen>
+			</SafeAreaInsetsContext.Provider>
+		);
+	}
+
+	async function layoutPage(id: string, layout: number, content: number): Promise<void> {
+		const page = screen.getByTestId(id);
+		await fireEvent(page, "layout", { nativeEvent: { layout: { height: layout, width: 390, x: 0, y: 0 } } });
+		await fireEvent(page, "contentSizeChange", 390, content);
+	}
+
+	test("an inactive scrollable does not overwrite the active one's sizes", async () => {
+		await renderWithProviders(<Paged active="a" />);
+		await layoutFooterContent(CONTENT);
+		await layoutPage("page-a", 800, 2000);
+		await layoutPage("page-b", 800, 600);
+
+		await waitFor(() => expect(getAnimatedStyle(screen.getByTestId("shadow-bottom")).opacity).toBe(1));
+	});
+
+	test("a scrollable that becomes active publishes the sizes it measured while inactive", async () => {
+		const view = await renderWithProviders(<Paged active="a" />);
+		await layoutFooterContent(CONTENT);
+		await layoutPage("page-a", 800, 2000);
+		await layoutPage("page-b", 800, 600);
+
+		await view.rerender(<Paged active="b" />);
+		await waitFor(() => expect(getAnimatedStyle(screen.getByTestId("shadow-bottom")).opacity).toBe(0));
+
+		await view.rerender(<Paged active="a" />);
+		await waitFor(() => expect(getAnimatedStyle(screen.getByTestId("shadow-bottom")).opacity).toBe(1));
+	});
+
 	test("still calls the caller's own onLayout and onContentSizeChange", async () => {
 		const onLayout = jest.fn();
 		const onContentSizeChange = jest.fn();

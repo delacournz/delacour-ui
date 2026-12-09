@@ -34,9 +34,10 @@ a list of rows.
   type scale, the indicator's glyph step, the panel's padding *and* the divider
   inset. Six numbers on one axis rather than in six places that can drift, and
   the tests pin the inset against the trigger's own padding as a **pair**.
-- **The corner is `rounded-md`, the 0.8 step of the shared ramp.** shadcn puts a
-  grouped surface a step or two below a card, so a group reads as a control
-  surface rather than as one. Size does not move it, and neither does a button's
+- **The corner is `rounded-md`, the 0.8 step of the shared ramp, and the
+  same corner as a `Surface`** — so a card or an `Alert` stacked above a group
+  shares its curve rather than showing two radii one above the other. Size does
+  not move it, and neither does a button's
   own corner — `--radius-button-*` is a capsule at half its height and outside
   this ramp. See the corner-scale note in
   [the package AGENTS.md](../../../AGENTS.md).

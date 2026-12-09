@@ -59,9 +59,11 @@ const NEXT_PLANE = {
 /**
  * Styling for a surface.
  *
- * The root is card-shaped — `rounded-lg`, the corner `--radius` names, see the
- * corner-scale note in the package AGENTS.md — with `border-continuous`, which
- * gives iOS's continuous corner rather than a circular arc. Android ignores it.
+ * The root takes `rounded-md`, the same corner as a `ListGroup` or `Accordion`
+ * root, so a card, an alert and a grouped list stacked on one screen share one
+ * curve — see the corner-scale note in the package AGENTS.md. It carries
+ * `border-continuous`, which gives iOS's continuous corner rather than a
+ * circular arc. Android ignores it.
  *
  * Every variant reserves the same one-point `border`, transparent unless the
  * variant colours it, so changing variant never moves the content. Only
@@ -85,7 +87,7 @@ const NEXT_PLANE = {
  */
 export const surfaceVariants = tv({
 	slots: {
-		root: "rounded-lg border border-continuous border-transparent",
+		root: "rounded-md border border-continuous border-transparent",
 	},
 	variants: {
 		variant: {

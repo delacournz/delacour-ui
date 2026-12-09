@@ -19,10 +19,14 @@ export {
 	axisRanges,
 	type ChartFrame,
 	type ChartPlan,
+	type PlaceYAxesInput,
 	type PlanAxisOptions,
+	type PlanSecondaryAxisOptions,
 	pickAxisRoles,
 	placeAxisRoles,
+	placeYAxes,
 	planAxis,
+	planSecondaryAxis,
 	type ResolveChartFrameOptions,
 	resolveChartFrame,
 } from "./geometry/chart-layout";
@@ -42,6 +46,13 @@ export {
 	type TransformInputOptions,
 	transformInputData,
 } from "./geometry/transform-input-data";
+export {
+	type ResolveYAxisBindingOptions,
+	resolveYAxisBinding,
+	type ValueScales,
+	valueScaleOf,
+	type YAxisId,
+} from "./geometry/value-axis";
 export { type ResolvedXValues, resolveXValues } from "./geometry/x-values";
 export { closestIndex } from "./interaction/closest-index";
 export { type CurvePath, type CurveRun, RUN_STRIDE, runSegmentCount, toCurvePath } from "./interaction/path-segments";
@@ -82,7 +93,17 @@ export {
 export { buildScatterPath, type ScatterPathOptions, type ScatterShape } from "./shape/build-scatter";
 export { dashIntervals } from "./shape/dash-intervals";
 export { type CornerRadii, KAPPA, rectPath } from "./shape/rect-path";
-export { type AxisGutterInput, resolveAxisGutters } from "./text/axis-gutters";
+export {
+	type AxisGutterInput,
+	resolveAxisGutters,
+	resolveYAxisReservation,
+	type YAxisLabelSet,
+	type YAxisPlacement,
+	type YAxisReservation,
+	type YAxisReservations,
+	type YAxisSide,
+	yAxesOnSides,
+} from "./text/axis-gutters";
 export { type BarLabelAnchorOptions, type BarLabelPosition, barLabelAnchor } from "./text/bar-label";
 export {
 	categoricalTickFormat,
@@ -98,6 +119,13 @@ export {
 	type LabelPosition,
 	labelHeight,
 } from "./text/label-anchor";
+export {
+	type AxisSpan,
+	alignTickValues,
+	isEvenlySpanned,
+	niceAlignedDomain,
+	tickFractions,
+} from "./ticks/align-ticks";
 export { type BuildTicksOptions, buildTicks } from "./ticks/build-ticks";
 export { linearTicks, logTicks } from "./ticks/linear-ticks";
 export type { ChartTick } from "./ticks/tick.types";

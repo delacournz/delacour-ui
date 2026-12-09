@@ -18,6 +18,7 @@ import {
 	InputGroupOuterBlockProvider,
 	InputGroupPlacementProvider,
 	InputGroupProvider,
+	InputGroupRowEdgeProvider,
 } from "./input.context";
 import {
 	type InputGroupChildKind,
@@ -28,6 +29,7 @@ import {
 	resolveInputGroupClass,
 	resolveInputGroupRowClass,
 	resolveOuterBlocks,
+	resolveRowEdges,
 } from "./input.variants";
 import { InputGroupBlock, type InputGroupBlockProps } from "./input-group-block";
 import { InputGroupButton } from "./input-group-button";
@@ -105,7 +107,7 @@ function InputGroupRoot({
 	// decorator have to hand the press on rather than swallow it.
 	const focusField = useCallback(() => fieldRef.current?.focus(), []);
 
-	const sections = useMemo(() => sortIntoSections(children), [children]);
+	const sections = useMemo(() => sortIntoSections(children, isMultiline), [children, isMultiline]);
 	const hasBlocks = sections.start.length > 0 || sections.end.length > 0;
 
 	const box = {
@@ -152,28 +154,41 @@ function InputGroupRoot({
  * Sorts a group's direct children into the box's three sections — above the
  * row, in it, and below it. `resolveGroupSegments` holds the rule; this only
  * names what each child is. The outermost block of each section is marked, so
- * only it cancels the box's padding (`resolveOuterBlocks`).
+ * only it cancels the box's padding (`resolveOuterBlocks`). Each row child is
+ * told which edge of the row it touches (`resolveRowEdges`), so a button there
+ * can pull into the gutter — except in a multiline box, whose row is
+ * top-aligned and has no single-line height to match.
  */
-function sortIntoSections(children: ReactNode): Record<InputGroupSegment, ReactNode[]> {
+function sortIntoSections(children: ReactNode, isMultiline: boolean): Record<InputGroupSegment, ReactNode[]> {
 	const items = Children.toArray(children);
 	const kinds = items.map(classifyGroupChild);
 	const segments = resolveGroupSegments(kinds);
 	const outer = resolveOuterBlocks(kinds);
+	const edges = resolveRowEdges(segments);
 	const sections: Record<InputGroupSegment, ReactNode[]> = { end: [], row: [], start: [] };
 
-	// Every block gets the provider, outermost or not. Only its value changes,
-	// so a block that stops being outermost keeps its subtree mounted.
+	// Every block gets the provider, outermost or not, and so does every row
+	// child, edge or not. Only the value changes, so a child that stops being
+	// outermost — a clear button appearing after the field — keeps its subtree
+	// mounted.
 	for (const [index, child] of items.entries()) {
+		const segment = segments[index] ?? "row";
 		const isBlock = kinds[index] === "block-start" || kinds[index] === "block-end";
-		const placed =
-			isBlock && isValidElement(child) ? (
+		let placed: ReactNode = child;
+		if (isBlock && isValidElement(child)) {
+			placed = (
 				<InputGroupOuterBlockProvider key={child.key} value={outer[index] ?? false}>
 					{child}
 				</InputGroupOuterBlockProvider>
-			) : (
-				child
 			);
-		sections[segments[index] ?? "row"].push(placed);
+		} else if (segment === "row" && isValidElement(child)) {
+			placed = (
+				<InputGroupRowEdgeProvider key={child.key} value={isMultiline ? "none" : (edges[index] ?? "none")}>
+					{child}
+				</InputGroupRowEdgeProvider>
+			);
+		}
+		sections[segment].push(placed);
 	}
 
 	return sections;

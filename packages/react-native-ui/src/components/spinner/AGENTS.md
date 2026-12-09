@@ -16,7 +16,7 @@ that rotates.
 | `spinner.context.tsx` | `SpinnerContext`, `useSpinner()`, `useSpinnerContext()` |
 | `spinner.variants.ts` | Pure `tv()` slots + resolvers, no RN imports |
 | `spinner.variants.test.ts` | |
-| `spinner.render.test.tsx` | Mounted under Jest — busy progressbar semantics, `isLoading`, glyph wrapping, context, `useSpinner` outside root |
+| `spinner.render.test.tsx` | Mounted under Jest — busy progressbar semantics, `isLoading`, glyph wrapping, context, `useSpinner` outside root, exit fade on hide but not on unmount |
 
 ## Design
 
@@ -68,6 +68,19 @@ that rotates.
   `gradientUnits="userSpaceOnUse"` then keeps the endpoints exact, where an
   object bounding box would leave open whether a given renderer includes the
   stroke — which shifts both ends off 0 and 1 and clips the head and the tail.
+- **The exit fade belongs to `isLoading` alone.** Reanimated runs a view's
+  `exiting` whenever it leaves the tree, an ancestor's unmount included, so a
+  card removed with its spinner left the spinner fading over whatever replaced
+  it. The root wraps the conditional `Animated.View` in an always-mounted
+  `LayoutAnimationConfig skipExiting`: `isLoading={false}` removes only the
+  view, and the fade plays; unmounting the spinner unmounts the config, which
+  tells native to skip the view's exit. The view must stay the config's **only
+  direct child** — it clones a ref onto it to find the native tag — and the
+  config must stay **outside** the `isLoading` conditional, or hiding takes it
+  down too and the fade is lost. Call sites that swap a spinner for other
+  content by conditional render (`Button`, `Steps.Indicator`, `AnimatedBadge`,
+  `Toast`) therefore swap instantly; one that wants the fade passes
+  `isLoading`, as `SlideButton` does. The render test pins both paths.
 - **The rotation sets `ReduceMotion.Never` deliberately.** Under the default
   `System` policy `withTiming` completes instantly while the OS reduce-motion
   setting is on, so `withRepeat(-1)` would spin a zero-length animation forever.

@@ -160,6 +160,22 @@ knows nothing about tokens.
   totals; a second stack would need a group of stacks, which nothing here
   draws yet. Throwing beats drawing something that looks stacked and is not.
 
+- **A second value axis is a `yAxisId`, not a second chart.** `yAxisId="secondary"`
+  on a `Chart.Line`, `Area`, `Bar` or `Scatter` moves that series onto the
+  engine's `secondaryYAxis`; `<Chart.YAxis yAxisId="secondary" />` labels it,
+  opposite the primary, on the primary's gridlines. The root collects the
+  keys from the marks (`resolveSecondaryKeys`), so one series drawn against
+  both axes throws by name. So does a secondary `side` on the primary's side,
+  or a primary on both sides (`resolveSecondaryYAxisSide`): the engine reserves
+  the secondary's gutter opposite the primary, and a column drawn anywhere else
+  would overlap it. The engine throws for a stacked key or a
+  horizontal chart — a stack has one set of running totals, and a horizontal
+  chart has no second side for values. Each axis' `formatLabel` is also how
+  the tooltip and the spoken summary print that axis' series
+  (`resolveSeriesValueFormat`), so `$18400` and `12%` read in their own units;
+  a `Chart.Tooltip formatValue` still overrides both. `includeZero` defaults
+  on per axis, for the axis that holds bars.
+
 - **Bar corners follow `--radius`.** `--radius` × a per-size multiplier, the
   way `Checkbox`'s fill does, so a theme that squares its buttons squares its
   bars. Only `--radius` survives to runtime — the scale is `@theme inline` —
@@ -205,6 +221,15 @@ knows nothing about tokens.
 - **The scrub stays up after a step.** Nothing clears it: there is no
   accessibility blur to clear it on, and the next touch's end does. A
   sighted helper beside a screen-reader user sees the datum being read.
+
+- **A `Chart.YAxis` reserves its labels' width on its own side.** The root
+  reads each placed axis's `side` and `tickPadding` while it partitions the
+  children (`resolveYAxisPlacement`) and hands the engine `yAxis.side`, because
+  the plot rect is built before any axis renders. A right-hand axis insets the
+  right by its measured labels and leaves the left alone; one on each side
+  insets both. It used to reserve the left whatever the side, so a right-hand
+  column ran off the canvas beside an empty strip — and no `padding` could fix
+  that, because a fixed number does not follow the labels' width.
 
 - **Parts must be direct children of `<Chart>`.** The root partitions them by
   component identity to decide what goes inside the canvas, what floats over

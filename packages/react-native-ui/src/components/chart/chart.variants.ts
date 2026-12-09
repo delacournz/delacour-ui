@@ -1,4 +1,13 @@
-import { asNumber, candleSentiment, formatDateTick, formatNumberTick } from "@delacour/react-native-charts/core";
+import type { AxisLabelFormatter, ChartOrientation, SecondaryYAxisOptions } from "@delacour/react-native-charts";
+import {
+	asNumber,
+	candleSentiment,
+	formatDateTick,
+	formatNumberTick,
+	type YAxisId,
+	type YAxisPlacement,
+	type YAxisSide,
+} from "@delacour/react-native-charts/core";
 import { isLiteralColor } from "../../lib/color";
 import { type ChartLabels, DELACOUR_DEFAULT_LABELS } from "../../lib/labels";
 import { tv } from "../../lib/tv";
@@ -375,6 +384,62 @@ export function chartAxisFontSize(size: ChartSize): number {
 	}
 }
 
+/** What the root reads off one placed `Chart.YAxis`. */
+export type ChartYAxisSpec = { readonly side?: YAxisSide; readonly tickPadding?: number };
+
+/** Where the placed y axes draw, and the padding their gutter reserves. */
+export type ChartYAxisPlacement = { readonly side: YAxisPlacement; readonly tickPadding: number | undefined };
+
+/**
+ * The engine's `yAxis.side` from the `Chart.YAxis` parts placed.
+ *
+ * The gutter is reserved on the side the labels draw on, so the root has to
+ * know the side before the canvas lays out — an axis on the right that the
+ * root thought was on the left drew its labels off the canvas edge beside an
+ * empty strip. `null` is no axis placed, which reserves nothing.
+ */
+export function resolveYAxisPlacement(axes: readonly ChartYAxisSpec[]): ChartYAxisPlacement | null {
+	if (axes.length === 0) return null;
+	let left = false;
+	let right = false;
+	let tickPadding: number | undefined;
+	for (const axis of axes) {
+		if ((axis.side ?? "left") === "left") left = true;
+		else right = true;
+		if (axis.tickPadding !== undefined && (tickPadding === undefined || axis.tickPadding > tickPadding)) {
+			tickPadding = axis.tickPadding;
+		}
+	}
+	const side: YAxisPlacement = left && right ? "both" : right ? "right" : "left";
+	return { side, tickPadding };
+}
+
+/**
+ * The side a `Chart.YAxis yAxisId="secondary"` draws on: opposite the primary.
+ *
+ * The engine reserves the secondary's gutter opposite the primary's, so a
+ * secondary drawn anywhere else would sit in the primary's column with no
+ * room of its own — and a primary drawn on both sides leaves no side free.
+ * Both throw by name rather than draw two columns of labels over each other.
+ */
+export function resolveSecondaryYAxisSide(primary: ChartYAxisPlacement | null, side: YAxisSide | undefined): YAxisSide {
+	const primarySide = primary?.side ?? "left";
+	if (primarySide === "both") {
+		throw new Error(
+			"[DelacourUI.Chart] A secondary Chart.YAxis needs a free side, but the primary axis draws on both sides. " +
+				"Place one primary Chart.YAxis."
+		);
+	}
+	const opposite: YAxisSide = primarySide === "right" ? "left" : "right";
+	if (side !== undefined && side !== opposite) {
+		throw new Error(
+			`[DelacourUI.Chart] <Chart.YAxis yAxisId="secondary" side="${side}"> is on the primary axis' side. ` +
+				`It draws opposite the primary, on the ${opposite}; drop side or set side="${opposite}".`
+		);
+	}
+	return opposite;
+}
+
 /** How many ticks an axis aims for, by chart size. */
 export function chartTickCount(size: ChartSize): number {
 	switch (size) {
@@ -434,6 +499,8 @@ export type DomainDefaultsInput = {
 	readonly scatter: boolean;
 	readonly includeZero?: boolean;
 	readonly domain?: { readonly y?: readonly [number | undefined, number | undefined] };
+	/** Keys on the secondary y axis. Their bars pull zero into that axis, not the primary. */
+	readonly secondaryKeys?: readonly string[];
 };
 
 export type DomainDefaults = {
@@ -458,15 +525,112 @@ export function resolveDomainDefaults({
 	scatter,
 	includeZero,
 	domain,
+	secondaryKeys = [],
 }: DomainDefaultsInput): DomainDefaults {
 	const hasBars = bars.mode !== "none";
+	const primaryBars = bars.keys.some((key) => !secondaryKeys.includes(key));
 	const hasCandles = candlestick !== null;
 	const x = hasBars || hasCandles || scatter ? EDGE_X_PADDING : undefined;
 	const y = hasCandles && domain?.y === undefined ? CANDLE_Y_PADDING : undefined;
 	const domainPadding = x === undefined ? undefined : y === undefined ? { x } : { x, y };
 	return {
-		includeZero: includeZero ?? (hasBars ? true : undefined),
+		includeZero: includeZero ?? (primaryBars ? true : undefined),
 		domainPadding,
+	};
+}
+
+/** What one mark says about the axis it is measured against. */
+export type ChartSeriesAxisSpec = {
+	readonly yKey: string;
+	readonly yAxisId?: YAxisId;
+};
+
+/**
+ * The keys some mark binds to the secondary y axis, in placement order.
+ *
+ * A series has one height per datum, so a key drawn against both axes — a
+ * line on the left and a bar of the same key on the right — throws by name
+ * rather than drawing one of them at a height that means nothing.
+ */
+export function resolveSecondaryKeys(marks: readonly ChartSeriesAxisSpec[]): string[] {
+	const secondary: string[] = [];
+	for (const mark of marks) {
+		if (mark.yAxisId === "secondary" && !secondary.includes(mark.yKey)) secondary.push(mark.yKey);
+	}
+	const both = secondary.filter((key) => marks.some((mark) => mark.yKey === key && mark.yAxisId !== "secondary"));
+	if (both.length > 0) {
+		throw new Error(
+			`[DelacourUI.Chart] ${both.map((key) => `"${key}"`).join(", ")} is drawn against both y axes. ` +
+				'Give every mark of a series the same yAxisId="secondary", or none.'
+		);
+	}
+	return secondary;
+}
+
+export type SecondaryYAxisInput = {
+	readonly keys: readonly string[];
+	readonly bars: ChartBarLayout;
+	/** The root's `includeZero`, which applies to both axes when set. */
+	readonly includeZero?: boolean;
+	readonly domain?: readonly [number | undefined, number | undefined];
+	/** Whether a `Chart.YAxis yAxisId="secondary"` is placed, and its formatter. */
+	readonly axis: {
+		readonly placed: boolean;
+		readonly formatLabel?: AxisLabelFormatter;
+		readonly tickPadding?: number;
+	};
+};
+
+/**
+ * The engine's `secondaryYAxis`, or `undefined` when no mark is bound to it.
+ *
+ * Its labels are measured — and its gutter reserved — only when a secondary
+ * `Chart.YAxis` is placed, for the reason the primary's are: a gutter for
+ * labels nobody draws reads as the plot failing to line up. It pulls zero in
+ * when it holds a bar, as the primary does; the root's `includeZero` wins.
+ */
+export function resolveSecondaryYAxis(input: SecondaryYAxisInput): SecondaryYAxisOptions | undefined {
+	const { keys, bars, includeZero, domain, axis } = input;
+	if (keys.length === 0) return undefined;
+	const zero = includeZero ?? (bars.keys.some((key) => keys.includes(key)) ? true : undefined);
+	return {
+		keys,
+		show: axis.placed,
+		...(zero === undefined ? {} : { includeZero: zero }),
+		...(domain === undefined ? {} : { domain }),
+		...(axis.formatLabel === undefined ? {} : { formatLabel: axis.formatLabel }),
+		...(axis.tickPadding === undefined ? {} : { tickPadding: axis.tickPadding }),
+	};
+}
+
+/**
+ * How the readout prints one series' value, in that series' own units.
+ *
+ * Two value axes usually mean two units — dollars on the left, a percentage
+ * on the right — and the tooltip and the screen reader should say each the
+ * way its axis does. So without a tooltip `formatValue`, a series prints
+ * through the `formatLabel` of the `Chart.YAxis` it is measured against, and
+ * as written when that axis has none. The tooltip's own formatter wins, and
+ * with neither this is `undefined`, which keeps the old behaviour exactly.
+ *
+ * A horizontal chart is vertical-only's exception: its `Chart.YAxis` labels
+ * the categories, so its `formatLabel` is fed row indices, and a value printed
+ * through it would read as a category. There the values print as written.
+ */
+export function resolveSeriesValueFormat(
+	formatValue: ((value: unknown, key: string) => string) | undefined,
+	yAxisOf: Readonly<Record<string, YAxisId>>,
+	formats: Readonly<Partial<Record<YAxisId, AxisLabelFormatter>>>,
+	orientation: ChartOrientation
+): ((value: unknown, key: string) => string) | undefined {
+	if (formatValue !== undefined) return formatValue;
+	if (orientation === "horizontal") return undefined;
+	if (formats.primary === undefined && formats.secondary === undefined) return undefined;
+	return (value, key) => {
+		if (value === null || value === undefined) return "";
+		const format = formats[yAxisOf[key] ?? "primary"];
+		const number = asNumber(value);
+		return format === undefined || !Number.isFinite(number) ? String(value) : format(number, -1);
 	};
 }
 

@@ -96,6 +96,7 @@ Every builder returns an **SVG path string**. This module cannot import Skia's p
 | `transformInputData({ data, yKeys, xValues, xScale, yScale, orientation })` | Rows to plotted points |
 | `gridSegments({ bounds, xTicks, yTicks, axis })` | One line segment per rule |
 | `resolveAxisGutters`, `anchorX`, `anchorY`, `labelHeight`, `barLabelAnchor` | Measured label widths to the space an axis needs, and text placed against a point |
+| `resolveYAxisReservation(yAxes)`, `yAxesOnSides(placement, labels)` | The y labels' room per side — `{ left, right }` from a map of each side's measured labels. A side with no axis reserves nothing |
 | `defaultTickFormat`, `formatNumberTick`, `formatDateTick`, `categoricalTickFormat` | The label formats the root falls back to |
 
 ## Interaction

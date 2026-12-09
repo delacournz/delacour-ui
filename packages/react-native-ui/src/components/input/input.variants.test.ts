@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { TOKENS_CSS } from "../../styles/theme-tokens.test";
 import { ICON_SIZE_TOKENS, INPUT_SIZE_TOKENS, INPUT_TEXT_TOKENS } from "../../styles/tokens";
 import {
 	BUTTON_GROUP_ORIENTATIONS,
@@ -8,7 +9,9 @@ import {
 	resolveButtonSizeStep,
 } from "../button/button.variants";
 import {
+	INPUT_GROUP_GUTTER_STEPS,
 	INPUT_GROUP_PLACEMENTS,
+	INPUT_HEIGHTS,
 	INPUT_INVALID_SELECTION_ACCENT_CLASS,
 	INPUT_PLACEHOLDER_ACCENT_CLASS,
 	INPUT_SELECTION_ACCENT_CLASS,
@@ -17,6 +20,8 @@ import {
 	type InputBoxState,
 	inputVariants,
 	resolveGroupButtonClass,
+	resolveGroupButtonEdgeInset,
+	resolveGroupButtonEdgeStyle,
 	resolveGroupButtonSize,
 	resolveGroupSegments,
 	resolveInputFieldClass,
@@ -25,6 +30,7 @@ import {
 	resolveIsDecorative,
 	resolveOuterBlocks,
 	resolvePlaceholderAccentClass,
+	resolveRowEdges,
 	resolveSelectionAccentClass,
 } from "./input.variants";
 
@@ -604,6 +610,64 @@ describe("resolveGroupButtonSize", () => {
 				expect(INPUT_SIZES.indexOf(step)).toBeLessThanOrEqual(INPUT_SIZES.indexOf(size));
 			}
 		}
+	});
+});
+
+// A button against the box's border sits as far from its side as from its top
+// and bottom, rather than at the field's text gutter.
+describe("resolveGroupButtonEdgeInset", () => {
+	test("pulls a trailing button in to its own vertical inset", () => {
+		// md box (44) with an sm button (36): 3pt inside the 1pt border on every side.
+		expect(resolveGroupButtonEdgeInset({ boxHeight: 44, buttonHeight: 36, gutter: 12 })).toBe(-9);
+		// lg box (52) with an md button (44): the Coupon demo.
+		expect(resolveGroupButtonEdgeInset({ boxHeight: 52, buttonHeight: 44, gutter: 14 })).toBe(-11);
+	});
+
+	test("follows a denser theme rather than the default tokens", () => {
+		expect(resolveGroupButtonEdgeInset({ boxHeight: 44, buttonHeight: 32, gutter: 12 })).toBe(-7);
+	});
+
+	test("sits flush rather than past the border when the button fills the box", () => {
+		expect(resolveGroupButtonEdgeInset({ boxHeight: 36, buttonHeight: 36, gutter: 10 })).toBe(-10);
+	});
+
+	test("matches each size's gutter class", () => {
+		for (const size of INPUT_SIZES) {
+			const step = INPUT_GROUP_GUTTER_STEPS[size];
+			expect(inputVariants({ size }).root()).toContain(`px-${step}`);
+		}
+	});
+});
+
+describe("INPUT_HEIGHTS", () => {
+	test("matches the --spacing-input-* tokens", () => {
+		for (const size of INPUT_SIZES) {
+			const px = TOKENS_CSS.match(new RegExp(`--spacing-input-${size}:\\s*(\\d+)px`))?.[1];
+			expect(Number(px)).toBe(INPUT_HEIGHTS[size]);
+		}
+	});
+});
+
+describe("resolveGroupButtonEdgeStyle", () => {
+	test("pulls only the side that meets the border", () => {
+		expect(resolveGroupButtonEdgeStyle("end", -9)).toEqual({ marginEnd: -9 });
+		expect(resolveGroupButtonEdgeStyle("start", -9)).toEqual({ marginStart: -9 });
+		expect(resolveGroupButtonEdgeStyle("only", -9)).toEqual({ marginEnd: -9, marginStart: -9 });
+		expect(resolveGroupButtonEdgeStyle("none", -9)).toBeUndefined();
+	});
+});
+
+describe("resolveRowEdges", () => {
+	test("marks the first and last row content", () => {
+		expect(resolveRowEdges(["row", "row", "row"])).toEqual(["start", "none", "end"]);
+	});
+
+	test("skips what renders outside the row", () => {
+		expect(resolveRowEdges(["start", "row", "row", "end"])).toEqual(["none", "start", "end", "none"]);
+	});
+
+	test("marks a lone row child on both sides", () => {
+		expect(resolveRowEdges(["start", "row"])).toEqual(["none", "only"]);
 	});
 });
 

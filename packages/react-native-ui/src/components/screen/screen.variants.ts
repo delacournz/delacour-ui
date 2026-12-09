@@ -214,9 +214,9 @@ export function resolveNavbarBorderOpacity(scrollY: number, fadeOnScroll: boolea
 export function resolveFooterBorderOpacity(state: {
 	/** Live scroll offset. */
 	scrollY: number;
-	/** Total scrollable content height, or 0 before the first scroll event. */
+	/** Total scrollable content height, or 0 before the scrollable has measured. */
 	contentHeight: number;
-	/** Viewport height, or 0 before the first scroll event. */
+	/** Viewport height, or 0 before the scrollable has measured. */
 	layoutHeight: number;
 	fadeOnScroll: boolean;
 }): number {
@@ -347,6 +347,43 @@ export const CHAT_COMPOSER_GAP = 16;
 export function footerOccupancy(measuredContentHeight: number, safeAreaBottom: number): number {
 	"worklet";
 	return measuredContentHeight + SCREEN_FOOTER_PADDING + SCREEN_FLOATING_BOTTOM_GAP + safeAreaBottom;
+}
+
+/**
+ * Where `Screen.ScrollShadow`'s bottom fade sits, and whether it paints below.
+ *
+ * `anchor` is the footer's top edge, in points above the screen bottom — its
+ * measured content plus its own padding, its floating gap and the safe-area band,
+ * which is {@link footerOccupancy}, plus any visual overlay its content draws
+ * above that box. Anchoring at the content height alone, as this once did, put
+ * the band behind the footer: under an overlay tab bar it peeked out at the
+ * pill's rounded ends and was hidden everywhere else.
+ *
+ * `fill` paints solid from the screen edge up to the anchor. Only for an
+ * `overlay` footer, which draws no backing: without it the fade ends at the
+ * footer's top edge and rows reappear crisp behind the footer and through the
+ * home indicator. A `static` footer is opaque chrome, and a fill mounted after
+ * it would paint over it.
+ *
+ * A footer height of 0 means no footer is mounted, so the fade sits on the
+ * screen edge — `footerOccupancy(0, b)` would float it by a footer's chrome.
+ */
+export function resolveScrollShadowBottom(state: {
+	/** `footer.height` — the measured content, 0 with no footer mounted. */
+	footerHeight: number;
+	/** `footer.overlayHeight`. */
+	footerOverlayHeight: number;
+	footerPlacement: ScreenPlacement;
+	/** `useSafeAreaInsets().bottom`. */
+	safeAreaBottom: number;
+}): { anchor: number; fill: boolean } {
+	"worklet";
+	if (state.footerHeight <= 0) return { anchor: 0, fill: false };
+
+	return {
+		anchor: footerOccupancy(state.footerHeight, state.safeAreaBottom) + state.footerOverlayHeight,
+		fill: state.footerPlacement === "overlay",
+	};
 }
 
 /**

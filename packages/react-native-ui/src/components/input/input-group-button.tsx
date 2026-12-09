@@ -1,8 +1,18 @@
 import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
+import { View } from "react-native";
+import { useThemeLength } from "../../hooks/use-minimum-hit-target";
 import { Button, type ButtonProps } from "../button";
+import { BUTTON_HEIGHTS, buttonHeightVariable, resolveButtonSizeStep } from "../button/button.variants";
 import { Icon } from "../icon";
-import { useInputGroupPart } from "./input.context";
-import { resolveGroupButtonClass, resolveGroupButtonSize } from "./input.variants";
+import { useInputGroupPart, useInputGroupRowEdge } from "./input.context";
+import {
+	INPUT_GROUP_GUTTER_STEPS,
+	INPUT_HEIGHTS,
+	resolveGroupButtonClass,
+	resolveGroupButtonEdgeInset,
+	resolveGroupButtonEdgeStyle,
+	resolveGroupButtonSize,
+} from "./input.variants";
 
 export type InputGroupButtonProps = Omit<ButtonProps, "size" | "variant" | "isDisabled"> & {
 	/** Default `ghost`, which sits inside the box without a fill. `secondary` suits a trailing Apply or Go. */
@@ -17,6 +27,11 @@ export type InputGroupButtonProps = Omit<ButtonProps, "size" | "variant" | "isDi
  * with the group, but does not fade on its own: the group has already faded
  * the whole box once, so a second fade would leave it darker than anything else
  * that is disabled.
+ *
+ * Straight in the row and against the border, it pulls into the box's gutter so
+ * it sits as far from that side as from the top and bottom
+ * (`resolveGroupButtonEdgeInset`). Inside a decorator it keeps the decorator's
+ * spacing.
  *
  * A press on it is its own — it does not focus the field the way a press on the
  * rest of the box does. Put it straight in the group's row, or inside a
@@ -42,6 +57,25 @@ export function InputGroupButton({
 }: InputGroupButtonProps): ReactElement {
 	const { isDisabled, size } = useInputGroupPart("Input.Group.Button");
 	const isIconOnly = isIconOnlyContent(children);
+	const buttonSize = resolveGroupButtonSize(size, isIconOnly);
+	const edge = useInputGroupRowEdge();
+
+	// Heights and the spacing step under the resolved theme, so a denser style
+	// keeps the button as close to the side as to the top and bottom.
+	const boxHeight = useThemeLength(`--spacing-input-${size}`, INPUT_HEIGHTS[size]);
+	const buttonHeight = useThemeLength(
+		buttonHeightVariable(buttonSize),
+		BUTTON_HEIGHTS[resolveButtonSizeStep(buttonSize)]
+	);
+	const spacing = useThemeLength("--spacing", 4);
+	const edgeStyle = resolveGroupButtonEdgeStyle(
+		edge,
+		resolveGroupButtonEdgeInset({
+			boxHeight,
+			buttonHeight,
+			gutter: Number(INPUT_GROUP_GUTTER_STEPS[size]) * spacing,
+		})
+	);
 
 	if (process.env.NODE_ENV !== "production" && isIconOnly && !accessibilityLabel) {
 		console.warn(
@@ -49,17 +83,22 @@ export function InputGroupButton({
 		);
 	}
 
+	// The margin is a runtime number from the theme, which no compiled class can
+	// carry and `Button` takes no `style`, so a plain view holds it. It is always
+	// there, so the button is never remounted when its edge changes.
 	return (
-		<Button
-			{...props}
-			accessibilityLabel={accessibilityLabel}
-			className={resolveGroupButtonClass({ className, isDisabled })}
-			isDisabled={isDisabled}
-			size={resolveGroupButtonSize(size, isIconOnly)}
-			variant={variant}
-		>
-			{children}
-		</Button>
+		<View style={edgeStyle}>
+			<Button
+				{...props}
+				accessibilityLabel={accessibilityLabel}
+				className={resolveGroupButtonClass({ className, isDisabled })}
+				isDisabled={isDisabled}
+				size={buttonSize}
+				variant={variant}
+			>
+				{children}
+			</Button>
+		</View>
 	);
 }
 InputGroupButton.displayName = "DelacourUI.Input.Group.Button";

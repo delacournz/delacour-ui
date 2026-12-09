@@ -66,6 +66,96 @@ describe("Chart", () => {
 		expect(screen.getByText("Desktop")).toBeOnTheScreen();
 	});
 
+	describe("the y axis' gutter", () => {
+		type DrawnText = { text: string; x: number; font: { getTextWidth: (text: string) => number } };
+		const skia = jest.requireMock("react-native-skia") as Record<string, unknown>;
+		const originalText = skia.Text;
+		let drawn: DrawnText[] = [];
+		beforeEach(() => {
+			drawn = [];
+			skia.Text = (props: DrawnText) => {
+				drawn.push(props);
+				return null;
+			};
+		});
+		afterEach(() => {
+			skia.Text = originalText;
+		});
+
+		/**
+		 * Lays out the chart frame and the engine's own measured view at 300 × 200,
+		 * keeping only what is drawn once a size is known — a frame drawn at zero
+		 * width puts every label at the origin.
+		 */
+		async function layOut(): Promise<void> {
+			const views = screen.container.queryAll(
+				(node) => typeof node.type === "string" && typeof node.props.onLayout === "function"
+			);
+			for (const view of views) await fireEvent(view, "layout", FRAME);
+			drawn = [];
+			for (const view of views)
+				await fireEvent(view, "layout", { nativeEvent: { layout: { ...FRAME.nativeEvent.layout, width: 301 } } });
+			for (const view of views) await fireEvent(view, "layout", FRAME);
+		}
+
+		/** The last frame's y labels — the ones that are numbers, not months — keyed by text and side. */
+		function yLabels(): DrawnText[] {
+			const last = new Map<string, DrawnText>();
+			for (const entry of drawn) if (/^[0-9.,k]+$/.test(entry.text)) last.set(`${entry.text}@${entry.x > 150}`, entry);
+			return [...last.values()];
+		}
+
+		test("a right-hand axis draws its labels inside the canvas, on the right", async () => {
+			await renderWithProviders(
+				<Chart config={CONFIG} data={DATA} xKey="month">
+					<Chart.YAxis color="#000000" side="right" />
+					<Chart.Line yKey="desktop" />
+				</Chart>
+			);
+			await layOut();
+			const labels = yLabels();
+			expect(labels.length).toBeGreaterThan(0);
+			for (const label of labels) {
+				expect(label.x).toBeGreaterThan(150);
+				expect(label.x + label.font.getTextWidth(label.text)).toBeLessThanOrEqual(300);
+			}
+		});
+
+		test("one axis on each side draws a column on each, both inside the canvas", async () => {
+			await renderWithProviders(
+				<Chart config={CONFIG} data={DATA} xKey="month">
+					<Chart.YAxis color="#000000" side="left" />
+					<Chart.YAxis color="#000000" side="right" />
+					<Chart.Line yKey="desktop" />
+				</Chart>
+			);
+			await layOut();
+			const labels = yLabels();
+			const left = labels.filter((label) => label.x < 150);
+			const right = labels.filter((label) => label.x > 150);
+			expect(left.length).toBeGreaterThan(0);
+			expect(right.length).toBe(left.length);
+			for (const label of left) expect(label.x).toBeGreaterThanOrEqual(0);
+			for (const label of right) expect(label.x + label.font.getTextWidth(label.text)).toBeLessThanOrEqual(300);
+		});
+
+		test("an axis with no side beside a right-hand one draws one column each side, not the right twice", async () => {
+			await renderWithProviders(
+				<Chart config={CONFIG} data={DATA} xKey="month">
+					<Chart.YAxis color="#000000" />
+					<Chart.YAxis color="#000000" side="right" />
+					<Chart.Line yKey="desktop" />
+				</Chart>
+			);
+			await layOut();
+			const numeric = drawn.filter((entry) => /^[0-9.,k]+$/.test(entry.text));
+			const left = numeric.filter((entry) => entry.x < 150);
+			const right = numeric.filter((entry) => entry.x > 150);
+			expect(left.length).toBeGreaterThan(0);
+			expect(right.length).toBe(left.length);
+		});
+	});
+
 	test("the legend lists every series of the config by default", async () => {
 		await renderWithProviders(
 			<Chart config={CONFIG} data={DATA} xKey="month">
@@ -203,6 +293,62 @@ describe("Chart", () => {
 				</Chart>
 			)
 		).rejects.toThrow(/was placed twice/);
+	});
+
+	test("a line on a secondary y axis mounts beside bars on the primary", async () => {
+		await renderWithProviders(
+			<Chart config={CONFIG} data={DATA} testID="chart" xKey="month">
+				<Chart.Grid />
+				<Chart.YAxis />
+				<Chart.YAxis yAxisId="secondary" />
+				<Chart.XAxis />
+				<Chart.Bar yKey="desktop" />
+				<Chart.Line yAxisId="secondary" yKey="mobile" />
+				<Chart.Tooltip />
+				<Chart.Legend />
+			</Chart>
+		);
+		await fireEvent(screen.getByTestId("chart"), "layout", FRAME);
+		expect(screen.getAllByText("Mobile").length).toBeGreaterThan(0);
+		expect(screen.getByRole("adjustable").props.accessibilityLabel).toContain("Mobile: lowest 80, highest 200");
+	});
+
+	test("a series drawn against both y axes throws by name", async () => {
+		restoreConsole = silenceConsoleError();
+		await expect(
+			renderWithProviders(
+				<Chart config={CONFIG} data={DATA} xKey="month">
+					<Chart.Line yKey="mobile" />
+					<Chart.Scatter yAxisId="secondary" yKey="mobile" />
+				</Chart>
+			)
+		).rejects.toThrow(/"mobile" is drawn against both y axes/);
+	});
+
+	test("a secondary y axis on the primary's side throws by name", async () => {
+		restoreConsole = silenceConsoleError();
+		await expect(
+			renderWithProviders(
+				<Chart config={CONFIG} data={DATA} xKey="month">
+					<Chart.YAxis />
+					<Chart.YAxis side="left" yAxisId="secondary" />
+					<Chart.Line yKey="desktop" />
+					<Chart.Line yAxisId="secondary" yKey="mobile" />
+				</Chart>
+			)
+		).rejects.toThrow(/is on the primary axis' side/);
+	});
+
+	test("a stacked bar on the secondary y axis throws by name", async () => {
+		restoreConsole = silenceConsoleError();
+		await expect(
+			renderWithProviders(
+				<Chart config={CONFIG} data={DATA} xKey="month">
+					<Chart.Bar stackId="t" yKey="desktop" />
+					<Chart.Bar stackId="t" yAxisId="secondary" yKey="mobile" />
+				</Chart>
+			)
+		).rejects.toThrow(/"mobile" cannot be both stacked and on the secondary y axis/);
 	});
 
 	test("a part outside a Chart throws its documented error", async () => {

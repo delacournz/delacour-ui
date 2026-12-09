@@ -4,7 +4,9 @@ import type { ChartAnimation } from "../animation/animation.types";
 import type { ChartBounds, ChartOrientation, ChartPoint, ChartRow, ChartSegment, ChartSize } from "../core/chart.types";
 import type { CurveType } from "../core/curve/curves";
 import type { DomainPadding } from "../core/geometry/domain";
+import type { YAxisId } from "../core/geometry/value-axis";
 import type { ScaleDescriptor, ScaleType } from "../core/scale/scale.types";
+import type { YAxisPlacement, YAxisSide } from "../core/text/axis-gutters";
 import type { LabelMetrics } from "../core/text/label-anchor";
 import type { ChartTick } from "../core/ticks/tick.types";
 import type { SidedNumber } from "../core/util/sided-number";
@@ -47,7 +49,42 @@ export type AxisOptions = {
 	readonly formatLabel?: AxisLabelFormatter;
 };
 
-export type { ChartOrientation };
+/**
+ * The y axis' options, plus where it draws.
+ *
+ * The side is the root's to know, not only the axis component's: the plot
+ * rect is inset by the labels' measured width on the side they draw on, and
+ * the root builds the plot rect before any axis renders.
+ */
+export type YAxisOptions = AxisOptions & {
+	/** The side the labels draw on — `both` mirrors them. Defaults to `left`. */
+	readonly side?: YAxisPlacement;
+	/** Space between the labels and the plot rect, reserved in the gutter. Defaults to 6. */
+	readonly tickPadding?: number;
+};
+
+export type { ChartOrientation, YAxisId };
+
+/**
+ * A second value scale up the right of the plot, for series of a different
+ * magnitude — bars in thousands, a rate in percent.
+ *
+ * It measures only `keys`, and it ticks where the primary does: the gridlines
+ * stay the primary's, and every secondary label sits on one. With
+ * `niceDomain` its own domain is rounded out so those labels are round too.
+ * `tickCount` is therefore ignored; `tickValues` overrides the alignment.
+ * Vertical charts only, and never a stacked key — both throw.
+ */
+export type SecondaryYAxisOptions = AxisOptions & {
+	/** The keys of `yKeys` measured against this axis. */
+	readonly keys: readonly string[];
+	/** Explicit bounds. Either end may be omitted to keep the data's own. */
+	readonly domain?: readonly [number | undefined, number | undefined];
+	/** Pull zero into this axis' domain. */
+	readonly includeZero?: boolean;
+	/** Space between its labels and the plot rect, reserved in the gutter. Defaults to 6. */
+	readonly tickPadding?: number;
+};
 
 /**
  * The width one datum owns along the category axis.
@@ -93,6 +130,17 @@ export type ChartContextValue = {
 	readonly yTicks: readonly ChartTick[];
 	readonly xLabels: readonly string[];
 	readonly yLabels: readonly string[];
+	/** Where the y labels draw, from `yAxis.side` — what `ChartYAxis` falls back to. */
+	readonly yAxisSide: YAxisPlacement;
+	/** Where the secondary y labels draw: opposite the primary, the right by default. */
+	readonly secondaryYAxisSide: YAxisSide;
+	/** The secondary value scale, over the same pixels as `yScale`; `null` without a secondary axis. */
+	readonly secondaryYScale: ScaleDescriptor | null;
+	/** Positioned on the primary's gridlines. Empty without a secondary axis. */
+	readonly secondaryYTicks: readonly ChartTick[];
+	readonly secondaryYLabels: readonly string[];
+	/** Each key's value axis. A key absent here is on the primary. */
+	readonly yAxisOf: Readonly<Record<string, YAxisId>>;
 	readonly yKeys: readonly string[];
 	/** `null` until the font resolves; an axis then draws ticks and no labels. */
 	readonly font: SkFont | null;
@@ -150,7 +198,7 @@ export type CartesianChartProps<Row extends ChartRow, XK extends XKeyOf<Row>, YK
 	 *
 	 * Horizontal swaps the axis roles at the model: categories are planned into
 	 * the y range and values into the x range, so `yTicks` and `yLabels` carry
-	 * the categories and the left gutter is measured for them. Every mark reads
+	 * the categories and the y gutter — on `yAxis.side` — is measured for them. Every mark reads
 	 * the same flag.
 	 */
 	readonly orientation?: ChartOrientation;
@@ -167,7 +215,10 @@ export type CartesianChartProps<Row extends ChartRow, XK extends XKeyOf<Row>, YK
 	readonly animation?: ChartAnimation;
 
 	readonly xAxis?: AxisOptions;
-	readonly yAxis?: AxisOptions;
+	/** The y axis' options; `side` decides which gutter its labels reserve. */
+	readonly yAxis?: YAxisOptions;
+	/** A second value axis, for the keys it names. See `SecondaryYAxisOptions`. */
+	readonly secondaryYAxis?: SecondaryYAxisOptions;
 	readonly font?: SkFont | null;
 
 	/** From `useChartScrub`. Without it the chart takes no touches. */

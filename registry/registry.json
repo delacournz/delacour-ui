@@ -2162,7 +2162,8 @@
 				"icon",
 				"pressable",
 				"text",
-				"tv"
+				"tv",
+				"use-minimum-hit-target"
 			],
 			"dependencies": [
 				"tailwind-variants"

@@ -3,6 +3,7 @@ import { Path } from "react-native-skia";
 import type { ChartAnimation } from "../../animation/animation.types";
 import { useAnimatedPath } from "../../animation/use-animated-path";
 import type { ChartPoint } from "../../core/chart.types";
+import { valueScaleOf } from "../../core/geometry/value-axis";
 import { resolveBaseline } from "../../core/shape/build-bars";
 import { buildScatterPath, type ScatterShape } from "../../core/shape/build-scatter";
 import { toSkPath } from "../../skia/build-path";
@@ -45,11 +46,7 @@ export function ChartScatter({
 	const chart = useChartContext();
 	const series = points ?? (yKey === undefined ? [] : (chart.points[yKey] ?? []));
 	const { orientation } = chart;
-	const baseline = resolveBaseline(
-		orientation === "horizontal" ? chart.xScale : chart.yScale,
-		chart.bounds,
-		orientation
-	);
+	const baseline = resolveBaseline(valueScaleOf(chart, yKey), chart.bounds, orientation);
 
 	const path = useMemo(
 		() => toSkPath(buildScatterPath(series, { radius, shape, baseline, orientation })),

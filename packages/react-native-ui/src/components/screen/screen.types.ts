@@ -63,4 +63,10 @@ export type ScreenScrollableProps = {
 	header?: ReactNode;
 	className?: string;
 	contentContainerClassName?: string;
+	/**
+	 * Whether this scrollable is the one on screen, and so the one whose offset and sizes the
+	 * screen's chrome reads. Defaults to `true`. Pass `false` for every page but the visible one
+	 * when a pager or tab navigator mounts several scrollables in one `Screen`.
+	 */
+	isActive?: boolean;
 };

@@ -1,6 +1,6 @@
 import { createContext, type ReactElement, type ReactNode, type RefObject, use } from "react";
 import type { TextInputInstance } from "react-native";
-import type { InputGroupPlacement, InputSize, InputVariant } from "./input.variants";
+import type { InputGroupPlacement, InputGroupRowEdge, InputSize, InputVariant } from "./input.variants";
 
 export type InputGroupContextValue = {
 	/** Visual variant of the box every part of the group sits in. */
@@ -138,4 +138,28 @@ InputGroupOuterBlockProvider.displayName = "DelacourUI.Input.Group.OuterBlockPro
 /** Whether this block is the outermost one in its section. False outside a group. */
 export function useIsOuterInputGroupBlock(): boolean {
 	return use(InputGroupOuterBlockContext);
+}
+
+const InputGroupRowEdgeContext = createContext<InputGroupRowEdge>("none");
+
+/**
+ * Tells a direct child of the field's row which side of the row it touches, so
+ * an `Input.Group.Button` there can pull into the box's gutter. `Input.Group`
+ * sets it while it sorts its children, and a decorator resets it: a button
+ * inside a `Prefix` or `Suffix` keeps the decorator's spacing.
+ */
+export function InputGroupRowEdgeProvider({
+	value,
+	children,
+}: {
+	value: InputGroupRowEdge;
+	children: ReactNode;
+}): ReactElement {
+	return <InputGroupRowEdgeContext value={value}>{children}</InputGroupRowEdgeContext>;
+}
+InputGroupRowEdgeProvider.displayName = "DelacourUI.Input.Group.RowEdgeProvider";
+
+/** Which side of the field's row this part touches. `none` outside a group's row. */
+export function useInputGroupRowEdge(): InputGroupRowEdge {
+	return use(InputGroupRowEdgeContext);
 }

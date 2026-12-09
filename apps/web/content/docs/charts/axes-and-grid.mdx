@@ -15,19 +15,31 @@ const font = useSystemFont(undefined, 12);
   data={rows}
   font={font}
   xKey="day"
-  yAxis={{ tickCount: 4, formatLabel: (value) => `$${value}k` }}
+  yAxis={{ side: "right", tickCount: 4, formatLabel: (value) => `$${value}k` }}
   yKeys={["revenue"]}
 >
   <ChartGrid axis="both" color="#E5E5EA" />
-  <ChartYAxis color="#8E8E93" side="right" />
+  <ChartYAxis color="#8E8E93" />
   <ChartXAxis color="#8E8E93" />
   <ChartLine color="#0A84FF" curve="monotone" yKey="revenue" />
 </CartesianChart>;
 ```
 
 The root decides the ticks; the marks draw them. `ChartGrid` rules the plot at every tick,
-`ChartXAxis` prints the labels below it and `ChartYAxis` beside it, on whichever `side` it is
-given. All three are ordinary marks, so they draw in the order they are placed — the grid first.
+`ChartXAxis` prints the labels below it and `ChartYAxis` beside it. All three are ordinary marks,
+so they draw in the order they are placed — the grid first.
+
+## The side
+
+`yAxis.side` on the root — `"left"` (the default), `"right"` or `"both"` — decides where the y
+labels go, and `ChartYAxis` draws there unless its own `side` says otherwise. It is a root prop
+because the root lays out the plot: it insets the plot by the labels' **measured** width on that
+side, plus `yAxis.tickPadding` (6 by default), and by nothing on the other — only the half-label
+overhang of the first or last x label, so that label is not cut by the canvas edge. Longer labels
+take more room; there is no `padding` to tune.
+
+`"both"` mirrors one column onto each side. Two axes with different labels on opposite sides are
+what `resolveAxisGutters`' `yAxes` map is for: each side reserves its own measured labels.
 
 ## The font
 
@@ -50,7 +62,8 @@ for them: two passes, with the measuring between — see
 />
 ```
 
-`xAxis` and `yAxis` take an `AxisOptions` each. `tickCount` is a suggestion the generator rounds
+`xAxis` takes an `AxisOptions`; `yAxis` takes a `YAxisOptions` — the same, plus `side` and
+`tickPadding`. `tickCount` is a suggestion the generator rounds
 to human values; `tickValues` names the exact values and generates none. `formatLabel` receives
 the domain value — epoch milliseconds on a time scale, the row's index on a categorical one — and
 the tick's index.
@@ -77,6 +90,33 @@ than `tickCount` are evenly downsampled, both ends kept.
 A constant series comes back with a zero-width domain and draws flat through the middle rather
 than being stretched to fill the height; an empty series falls back to `[0, 1]`, so the axis still
 has something to say.
+
+## A secondary y axis
+
+```tsx
+const percent = (value: number) => `${Number((value * 100).toFixed(1))}%`;
+
+<CartesianChart
+  data={rows}
+  font={font}
+  niceDomain
+  secondaryYAxis={{ keys: ["conversion"], formatLabel: percent }}
+  xKey="month"
+  yKeys={["revenue", "conversion"]}
+>
+  <ChartGrid color="#e4e4e7" />
+  <ChartBar color="#2563eb" yKey="revenue" />
+  <ChartLine color="#f97316" yKey="conversion" />
+  <ChartYAxis color="#71717a" />
+  <ChartYAxis axis="secondary" color="#71717a" />
+</CartesianChart>;
+```
+
+`secondaryYAxis.keys` plots those series through a second scale over the same pixels, published as
+`secondaryYScale`, `secondaryYTicks` and `secondaryYLabels`. Its ticks sit at the primary's
+fractions, so `ChartGrid` stays one set of rules; with `niceDomain` its domain is rounded to the
+primary's interval count so its labels come out round too. It draws and reserves its gutter
+opposite `yAxis.side`. Vertical charts only, and a stacked key cannot move to it — both throw.
 
 ## Log scale
 
@@ -129,6 +169,11 @@ because d3 returns `-Infinity` for the whole range otherwise.
     color: { type: "string" },
     tickPadding: { type: "number", default: "6", description: "Space between the labels and the plot rect." },
     side: { type: '"left" | "right"', default: '"left"' },
+    axis: {
+      type: '"primary" | "secondary"',
+      default: '"primary"',
+      description: "Which value scale to label. The secondary defaults to the side opposite the primary.",
+    },
     opacity: { type: "number" },
   }}
 />
@@ -152,6 +197,10 @@ The root's props, in full. Those above are the ones that shape the axes.
       description: "A bare number pads y as a fraction of the extent. x is measured in steps.",
     },
     stackKeys: { type: "readonly string[]", description: "Which of yKeys stack on one another, bottom first." },
+    secondaryYAxis: {
+      type: "AxisOptions & { keys: readonly string[]; domain?: [number | undefined, number | undefined]; includeZero?: boolean; tickPadding?: number }",
+      description: "A second value scale for the keys it names, ticking on the primary's gridlines. tickCount is ignored.",
+    },
     orientation: { type: '"vertical" | "horizontal"', default: '"vertical"', description: "Categories along x, or along y." },
     includeZero: { type: "boolean", description: "Pull zero into the y domain." },
     niceDomain: { type: "boolean", description: "Round the y domain out to tick values." },

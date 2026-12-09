@@ -2,6 +2,7 @@ import { fontByName } from "@delacour/design-system/fonts";
 import { ListGroup } from "@delacour/react-native-ui/list-group";
 import { Screen } from "@delacour/react-native-ui/screen";
 import { Text } from "@delacour/react-native-ui/text";
+import { useIsFocused } from "expo-router";
 import { type ReactElement, type ReactNode, useState } from "react";
 import type { AxisSheetControlProps } from "@/components/theme/axis-sheet";
 import { BaseColorStrip } from "@/components/theme/base-color-strip";
@@ -63,10 +64,13 @@ type AxisKey = "font" | "fontHeading" | "iconLibrary";
  *
  * The tab bar, the navbar and the `Screen` around them live in `_layout.tsx`,
  * because they are chrome both tabs share and neither should move when a page
- * slides under them. This owns one scroll area and the sheets it opens.
+ * slides under them. This owns one scroll area and the sheets it opens. The
+ * area is active only while this tab is focused, so the Preview page beside
+ * it never overwrites the sizes the shared footer fade reads.
  */
 export default function ThemeDesignTab(): ReactElement {
 	const [open, setOpen] = useState<AxisKey | null>(null);
+	const isFocused = useIsFocused();
 
 	const sheet = (key: AxisKey): AxisSheetControlProps => ({
 		isOpen: open === key,
@@ -75,7 +79,7 @@ export default function ThemeDesignTab(): ReactElement {
 
 	return (
 		<>
-			<Screen.ScrollArea contentContainerClassName={LIST_GAP}>
+			<Screen.ScrollArea contentContainerClassName={LIST_GAP} isActive={isFocused}>
 				<ThemeTabBarSpacer />
 				<Text.Paragraph color="muted">
 					Every axis repaints the same tokens, so nothing below is restyled by hand.

@@ -81,10 +81,11 @@ Three rules hold them together:
 - **A `<Screen>` is a source with no wiring.** `ScreenRoot` mounts an internal
   bridge (`screen/screen-scroll-source.tsx`) that republishes the screen's own
   `scrollY` / `contentHeight` / `layoutHeight`. The import points screen → hook,
-  never back, so installing the hook never drags `Screen` in. A Screen's source
-  learns its sizes only from scroll events; `useScrollSource` also measures on
-  layout. `scrollEdgeOpacity`'s unmeasured policy — start follows the offset,
-  end draws — covers the gap.
+  never back, so installing the hook never drags `Screen` in. A Screen's
+  scrollables (`ChatList` aside) publish their sizes on layout and content-size
+  change as well as on scroll, as `useScrollSource` does; `scrollEdgeOpacity`'s
+  unmeasured policy — start follows the offset, end draws — covers the first
+  frame, and a `ChatList` until it scrolls.
 - **Every function in `scroll-maths.ts` and `scroll-edges.ts` is a
   self-contained `"worklet"`.** A module-scope helper called from inside a worklet
   can be missing from its closure on the UI thread — `undefined is not a
@@ -508,14 +509,15 @@ every rounded edge in the package at once. `--radius-button-*` is deliberately
 outside it: a button's corner is half its own height, a shape rather than a step,
 and it must not move when a consumer retunes `--radius`.
 
-**`--radius` is the card corner, so a card-shaped surface is `rounded-lg`.**
-The step is 1.0 on the ramp, which is what makes the number a consumer copies out
-of a web theme land on the thing they were looking at when they picked it.
-`ListGroup` and `Accordion` are the two surfaces this governs — they are cards
-that happen to hold rows — and a hand-rolled `border border-border bg-card` block
-takes the same step, so a group and a card sitting in one screen read as one kind
-of thing. Both components step their `sm` down to `rounded-md`, which is the only
-place size moves a corner at all.
+**`Surface`, `ListGroup` and `Accordion` share one root corner: `rounded-md`.**
+That is the 0.8 step of the ramp, at every size. A card or an `Alert` (both
+drawn on a `Surface`) stacked above a grouped list is the most common screen in
+the library, and two different radii one above the other read as two design
+languages. Before they were pinned together the corner was set in two places
+that had drifted apart — the surface at `rounded-lg`, the groups at `rounded-md`.
+Change one and change all three. The tray rules sit outside this: a
+`material="tray"` surface is `rounded-2xl` and a panel in it `rounded-xl`.
+`--radius` itself is the 1.0 step, `rounded-lg`.
 
 The pair used to sit two steps up the ramp, at `rounded-2xl`, which is roughly
 twice the corner shadcn gives a card in the styles this library ports: measured

@@ -152,8 +152,11 @@ import * as demo_chart_parts_empty from "./chart/parts/empty";
 import * as demo_chart_parts_flat from "./chart/parts/flat";
 import * as demo_chart_parts_grid_and_axes from "./chart/parts/grid-and-axes";
 import * as demo_chart_parts_legend from "./chart/parts/legend";
+import * as demo_chart_parts_secondary_axis from "./chart/parts/secondary-axis";
 import * as demo_chart_parts_sizes from "./chart/parts/sizes";
 import * as demo_chart_parts_tooltip from "./chart/parts/tooltip";
+import * as demo_chart_parts_y_axis_both from "./chart/parts/y-axis-both";
+import * as demo_chart_parts_y_axis_side from "./chart/parts/y-axis-side";
 import * as demo_chart_pie_donut from "./chart/pie/donut";
 import * as demo_chart_pie_pie from "./chart/pie/pie";
 import * as demo_chart_pie_pie_labels from "./chart/pie/pie-labels";
@@ -592,6 +595,7 @@ import * as demo_rating_half_stars from "./rating/half-stars";
 import * as demo_rating_more_stars from "./rating/more-stars";
 import * as demo_rating_read_only from "./rating/read-only";
 import * as demo_rating_sizes from "./rating/sizes";
+import * as demo_screen_a_floating_tab_bar from "./screen/a-floating-tab-bar";
 import * as demo_screen_a_pushed_screen from "./screen/a-pushed-screen";
 import * as demo_screen_inbox from "./screen/inbox";
 import * as demo_screen_loading_and_error from "./screen/loading-and-error";
@@ -703,6 +707,8 @@ import * as demo_sortable_pinned from "./sortable/pinned";
 import * as demo_sortable_variable_heights from "./sortable/variable-heights";
 import * as demo_spinner_colours from "./spinner/colours";
 import * as demo_spinner_custom_glyph from "./spinner/custom-glyph";
+import * as demo_spinner_hidden_in_place from "./spinner/hidden-in-place";
+import * as demo_spinner_removed_with_its_card from "./spinner/removed-with-its-card";
 import * as demo_spinner_sizes from "./spinner/sizes";
 import * as demo_split_view_accessible_names from "./split-view/accessible-names";
 import * as demo_split_view_anatomy from "./split-view/anatomy";
@@ -1025,8 +1031,11 @@ export const DEMOS = {
 	"chart/parts/flat": demo_chart_parts_flat,
 	"chart/parts/grid-and-axes": demo_chart_parts_grid_and_axes,
 	"chart/parts/legend": demo_chart_parts_legend,
+	"chart/parts/secondary-axis": demo_chart_parts_secondary_axis,
 	"chart/parts/sizes": demo_chart_parts_sizes,
 	"chart/parts/tooltip": demo_chart_parts_tooltip,
+	"chart/parts/y-axis-both": demo_chart_parts_y_axis_both,
+	"chart/parts/y-axis-side": demo_chart_parts_y_axis_side,
 	"chart/pie/donut": demo_chart_pie_donut,
 	"chart/pie/pie": demo_chart_pie_pie,
 	"chart/pie/pie-labels": demo_chart_pie_pie_labels,
@@ -1465,6 +1474,7 @@ export const DEMOS = {
 	"rating/more-stars": demo_rating_more_stars,
 	"rating/read-only": demo_rating_read_only,
 	"rating/sizes": demo_rating_sizes,
+	"screen/a-floating-tab-bar": demo_screen_a_floating_tab_bar,
 	"screen/a-pushed-screen": demo_screen_a_pushed_screen,
 	"screen/inbox": demo_screen_inbox,
 	"screen/loading-and-error": demo_screen_loading_and_error,
@@ -1576,6 +1586,8 @@ export const DEMOS = {
 	"sortable/variable-heights": demo_sortable_variable_heights,
 	"spinner/colours": demo_spinner_colours,
 	"spinner/custom-glyph": demo_spinner_custom_glyph,
+	"spinner/hidden-in-place": demo_spinner_hidden_in_place,
+	"spinner/removed-with-its-card": demo_spinner_removed_with_its_card,
 	"spinner/sizes": demo_spinner_sizes,
 	"split-view/accessible-names": demo_split_view_accessible_names,
 	"split-view/anatomy": demo_split_view_anatomy,

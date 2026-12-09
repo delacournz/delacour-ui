@@ -56,7 +56,13 @@ capture("chart/parts/flat");
 
 capture("chart/parts/grid-and-axes");
 
+capture("chart/parts/y-axis-side");
+
+capture("chart/parts/y-axis-both");
+
 capture("chart/parts/legend");
+
+capture("chart/parts/secondary-axis");
 
 capture("chart/parts/sizes");
 

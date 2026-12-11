@@ -19,8 +19,18 @@ export type SortableContextValue = {
 	dragY: SharedValue<number>;
 	/** 0 at rest, 1 fully lifted. Drives the lifted row's scale. */
 	lift: SharedValue<number>;
-	/** Where every resting row should sit, relative to its own layout, for the current target slot. */
+	/** Where every resting row should sit, relative to its rest position, for the current target slot. */
 	shifts: SharedValue<Record<string, number>>;
+	/**
+	 * Each row's rest offset on the UI thread: the part of its translateY that its `top` cancels.
+	 * Every landing folds its shifts in here instead of zeroing them.
+	 */
+	rest: SharedValue<Record<string, number>>;
+	/**
+	 * The same offsets as React lays them out — a row's `top` is minus its entry. In the render that
+	 * lays a landed order out, they already include the landing.
+	 */
+	restOffsets: Readonly<Record<string, number>>;
 	/** 0 idle, 1 dragging, 2 landing. A row snaps rather than springs when this reads 0. */
 	phase: SharedValue<number>;
 	isReducedMotion: boolean;

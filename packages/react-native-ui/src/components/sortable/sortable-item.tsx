@@ -50,9 +50,20 @@ export type SortableItemProps = ViewProps & {
  * row's own, at lift and at landing, to add `itemActive` and `activeClassName` — the raised, opaque
  * surface that keeps the rows it passes from showing through.
  *
- * **A shift snaps when the list is resting.** The root zeroes every shift in the commit that renders
- * the new order; springing back from there would replay the move in reverse. Reduce motion snaps
- * every shift.
+ * **A landing is never undone, only moved.** The row's translateY is its rest offset plus its shift,
+ * and its `top` is minus that rest offset, so the two cancel. When a drop lands, the root folds each
+ * shift into the rest offset — the same sum, drawn the same — and the render that lays out the new
+ * order moves `top` by the shift in the same commit as the layout. Zeroing the transform instead
+ * cannot land in that commit: the commit already carries the old transform, and the row is drawn a
+ * second shift away until the UI thread catches up. The list owns `top`; a row's own `top` is
+ * overwritten.
+ *
+ * **`onLayout` reports a row's size, not its place.** A landing moves the row's slot and its `top`
+ * by the same amount, so its layout frame stays where the row was first laid out: a reorder alone
+ * fires no `onLayout`, and `layout.y` is not where the row is drawn. `height` is still right — the
+ * list reads nothing else — so `computeOffsets(value, heights, gap)` gives each row's resting top.
+ *
+ * A shift snaps when the list is resting, and reduce motion snaps every shift.
  *
  * In `long-press` mode the row carries the gesture and is the accessibility element — it merges its
  * content into one stop, like a `Pressable`, and publishes Move up / Move down. In `handle` mode the
@@ -80,7 +91,9 @@ export function SortableItem({
 	...props
 }: SortableItemProps): ReactElement {
 	const root = useSortablePart("Sortable.Item");
-	const { activeId, dragY, lift, shifts, phase, isReducedMotion, setHeight, move, order, pinned } = root;
+	const { activeId, dragY, lift, shifts, rest, restOffsets, phase, isReducedMotion, setHeight, move, order, pinned } =
+		root;
+	const restOffset = restOffsets[id] ?? 0;
 	const index = order.indexOf(id);
 	const count = order.length;
 	const isDisabled = root.isDisabled || isItemDisabled;
@@ -96,13 +109,15 @@ export function SortableItem({
 		}
 	);
 
-	const shift = useSharedValue(0);
+	// The resting row's translateY: its rest offset plus its shift. A landing moves the shift into
+	// the offset, which leaves this sum — and any spring still heading for it — untouched.
+	const position = useSharedValue(restOffset);
 	useAnimatedReaction(
-		() => shifts.value[id] ?? 0,
+		() => (rest.value[id] ?? 0) + (shifts.value[id] ?? 0),
 		(next, previous) => {
 			if (next === previous) return;
-			if (phase.value === 0 || isReducedMotion) shift.value = next;
-			else shift.value = withSpring(next, SORTABLE_SHIFT_SPRING);
+			if (phase.value === 0 || isReducedMotion || activeId.value === id) position.value = next;
+			else position.value = withSpring(next, SORTABLE_SHIFT_SPRING);
 		}
 	);
 
@@ -110,7 +125,7 @@ export function SortableItem({
 		const active = activeId.value === id;
 		return {
 			transform: [
-				{ translateY: active ? dragY.value : shift.value },
+				{ translateY: active ? (rest.value[id] ?? 0) + dragY.value : position.value },
 				{ scale: active ? 1 + (SORTABLE_LIFT_SCALE - 1) * lift.value : 1 },
 			],
 			zIndex: active ? 1 : 0,
@@ -213,7 +228,7 @@ export function SortableItem({
 			className={rowClassName}
 			onAccessibilityAction={isLongPress ? onRowAccessibilityAction : callerOnAction}
 			onLayout={handleLayout}
-			style={[animatedStyle, style]}
+			style={[animatedStyle, style, { top: -restOffset }]}
 			{...props}
 		>
 			{children}

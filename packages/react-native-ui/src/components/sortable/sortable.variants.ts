@@ -226,6 +226,81 @@ export function resolveShifts(
 }
 
 /**
+ * A drop the root has handed to `onReorder` and is waiting to see rendered: the order it handed
+ * over, and how far the landing moved every row.
+ */
+export type SortableLanding = {
+	/** The order the drop started from — what the list was rendering when the row landed. */
+	base: readonly string[];
+	/** The order handed to `onReorder`. */
+	order: readonly string[];
+	shifts: Readonly<Record<string, number>>;
+};
+
+/** Whether two orders hold the same ids in the same slots. Arrays are compared by content. */
+export function isSameOrder(a: readonly string[], b: readonly string[]): boolean {
+	if (a.length !== b.length) return false;
+	for (let index = 0; index < a.length; index++) {
+		if (a[index] !== b[index]) return false;
+	}
+	return true;
+}
+
+/**
+ * What a render of `value` does with a pending landing.
+ *
+ * - `keep` — `value` is the order the landing handed over: the move was stored, so its shifts
+ *   become rest offsets.
+ * - `wait` — `value` is still the order the drop started from: the caller has not rendered the
+ *   move yet, or this render is the list's own.
+ * - `drop` — any other order: the caller stored a move of its own, so the landing's shifts
+ *   describe nothing on screen and go at once rather than after the timeout.
+ */
+export function resolveLandingOutcome(landing: SortableLanding, value: readonly string[]): "keep" | "wait" | "drop" {
+	if (isSameOrder(landing.order, value)) return "keep";
+	if (isSameOrder(landing.base, value)) return "wait";
+	return "drop";
+}
+
+/**
+ * Each row's rest offset once a landing is kept: the offset it carried, plus how far the landing
+ * moved it.
+ *
+ * A row is drawn at its laid-out top, plus React's `top` (minus its rest offset), plus the UI
+ * thread's `translateY` (its rest offset plus any shift). At rest the two cancel. Folding a shift
+ * into the rest offset leaves the sum the UI thread draws unchanged, which is why the fold can land
+ * a frame early or late without moving anything.
+ */
+export function foldRestOffsets(
+	rest: Readonly<Record<string, number>>,
+	shifts: Readonly<Record<string, number>>
+): Record<string, number> {
+	"worklet";
+	const folded: Record<string, number> = { ...rest };
+	for (const id of Object.keys(shifts)) {
+		folded[id] = (folded[id] ?? 0) + (shifts[id] ?? 0);
+	}
+	return folded;
+}
+
+/**
+ * The rest offsets a render of `value` lays out.
+ *
+ * The render that lays out a landed order must move each row's `top` by exactly what the new layout
+ * moved it, in the same commit, or the row is drawn a second shift away for a frame. So when
+ * `value` is the order `landing` handed over, the landing is folded in; any other order — a caller
+ * that changed or refused the move — folds nothing.
+ */
+export function resolveRestOffsets(
+	rest: Readonly<Record<string, number>>,
+	landing: SortableLanding | null,
+	value: readonly string[]
+): Readonly<Record<string, number>> {
+	if (landing === null || resolveLandingOutcome(landing, value) !== "keep") return rest;
+	return foldRestOffsets(rest, landing.shifts);
+}
+
+/**
  * How many points the scroller should move this frame, signed: negative scrolls up.
  *
  * Zero until the finger is inside `threshold` of the viewport's top or bottom edge, then tapered

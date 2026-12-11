@@ -7,6 +7,8 @@ import {
 	useLayoutEffect,
 	useMemo,
 	useRef,
+	useState,
+	useSyncExternalStore,
 } from "react";
 import { AccessibilityInfo, type ViewProps } from "react-native";
 import Animated, {
@@ -30,9 +32,12 @@ import type { SortableDrag, SortableReorderDetails } from "./sortable.types";
 import {
 	clampAutoscrollStep,
 	computeOffsets,
+	foldRestOffsets,
 	reorderItems,
 	resolveAutoscrollStep,
+	resolveLandingOutcome,
 	resolveMoveAction,
+	resolveRestOffsets,
 	resolveShifts,
 	resolveSortableHaptics,
 	resolveSortablePosition,
@@ -45,6 +50,7 @@ import {
 	SORTABLE_SHIFT_SPRING,
 	type SortableActivation,
 	type SortableHaptic,
+	type SortableLanding,
 	type SortableMoveDirection,
 	sortableVariants,
 } from "./sortable.variants";
@@ -57,6 +63,45 @@ import { SortableItem, type SortableItemProps } from "./sortable-item";
  * gets a list that rests.
  */
 const UNCOMMITTED_RESET_DELAY = 120;
+
+type SortableLandingState = {
+	/** Each row's rest offset as React lays it out. The UI thread's `rest` holds the same numbers. */
+	rest: Readonly<Record<string, number>>;
+	/** A drop handed to `onReorder` and not rendered yet, or null. */
+	landing: SortableLanding | null;
+};
+
+type SortableLandingStore = {
+	get: () => SortableLandingState;
+	set: (next: SortableLandingState) => void;
+	subscribe: (listener: () => void) => () => void;
+};
+
+/**
+ * The landing a render has to see, held outside React state.
+ *
+ * Read with `useSyncExternalStore`, so whichever render first lays out the landed order also reads
+ * the landing — even when the caller stores the order through a store of its own. A `useState`
+ * update here would sit in the default lane, and a caller's `useSyncExternalStore` update in the
+ * sync lane renders the new order without it: every row drawn a second shift away for a frame.
+ */
+function createLandingStore(): SortableLandingStore {
+	let state: SortableLandingState = { landing: null, rest: {} };
+	const listeners = new Set<() => void>();
+	return {
+		get: () => state,
+		set: (next) => {
+			state = next;
+			for (const listener of listeners) listener();
+		},
+		subscribe: (listener) => {
+			listeners.add(listener);
+			return () => {
+				listeners.delete(listener);
+			};
+		},
+	};
+}
 
 export type SortableProps = Omit<ViewProps, "children"> & {
 	/** Row ids in render order. Caller-owned: the list never reorders itself. */
@@ -127,6 +172,7 @@ function SortableRoot({
 	const dragY = useSharedValue(0);
 	const lift = useSharedValue(0);
 	const shifts = useSharedValue<Record<string, number>>({});
+	const rest = useSharedValue<Record<string, number>>({});
 	const startIndex = useSharedValue(0);
 	const targetIndex = useSharedValue(0);
 	const translation = useSharedValue(0);
@@ -137,11 +183,20 @@ function SortableRoot({
 	// dispatchers read these — nothing that answers a question during render.
 	const callbacks = useRef({ onDragEnd, onDragStart, onReorder });
 	const committed = useRef({ pinned, value });
-	const isPending = useRef(false);
 	useLayoutEffect(() => {
 		callbacks.current = { onDragEnd, onDragStart, onReorder };
 		committed.current = { pinned, value };
 	});
+
+	const [landingStore] = useState(createLandingStore);
+	const landingState = useSyncExternalStore(landingStore.subscribe, landingStore.get, landingStore.get);
+	// Each row's `top` is minus its rest offset. In the render that lays a landed order out, that is
+	// already moved by the landing — in the same commit as the layout, which is the only place a
+	// move can land without a frame between.
+	const restOffsets = useMemo(
+		() => resolveRestOffsets(landingState.rest, landingState.landing, value),
+		[landingState, value]
+	);
 
 	const reset = useCallback(() => {
 		"worklet";
@@ -153,16 +208,41 @@ function SortableRoot({
 		lift.value = 0;
 	}, [activeId, dragY, lift, phase, shifts]);
 
-	// The new order and the zeroed transforms land together. Laid out in the new order, a row's
-	// transform of "from where it was to where it is" is already wrong, so it is cleared in the same
-	// commit rather than a frame after it — which is the one-frame jump this effect exists to avoid.
 	useLayoutEffect(() => {
 		order.value = value.slice();
 		pinnedValue.value = pinned;
-		if (!isPending.current) return;
-		isPending.current = false;
+	}, [order, pinned, pinnedValue, value]);
+
+	// Folds the landing into the UI thread's rest offsets and drops the drag. A row's translateY is
+	// its rest offset plus its shift, so moving the shift into the offset draws nothing new — this
+	// can land before or after the commit that lays the order out, and no row moves either way.
+	const keepLanding = useCallback(
+		(landed: Readonly<Record<string, number>>) => {
+			"worklet";
+			rest.value = foldRestOffsets(rest.value, landed);
+			reset();
+		},
+		[reset, rest]
+	);
+
+	// The commit that renders the landed order has already moved every row's `top` by its landing
+	// (`restOffsets`). This stores the fold for the renders after it and hands the same shifts to
+	// the UI thread. Nothing is zeroed: zeroing a transform the new layout already includes is what
+	// drew every moved row a second shift away for a frame. A caller that rendered some other order
+	// made a move of its own, so the landing's shifts are dropped at once instead.
+	useLayoutEffect(() => {
+		const { landing } = landingState;
+		if (landing === null) return;
+		const outcome = resolveLandingOutcome(landing, value);
+		if (outcome === "wait") return;
+		if (outcome === "keep") {
+			landingStore.set({ landing: null, rest: foldRestOffsets(landingState.rest, landing.shifts) });
+			scheduleOnUI(keepLanding, landing.shifts);
+			return;
+		}
+		landingStore.set({ ...landingState, landing: null });
 		scheduleOnUI(reset);
-	}, [order, pinned, pinnedValue, reset, value]);
+	}, [keepLanding, landingState, landingStore, reset, value]);
 
 	// Re-reads the finger and the scroll into the row's translation and its target slot. Called by
 	// the pan on every move and by auto-scroll on every frame it scrolls, so both paths agree.
@@ -244,7 +324,7 @@ function SortableRoot({
 	);
 
 	const settle = useCallback(
-		(id: string, from: number, to: number) => {
+		(id: string, from: number, to: number, landed: Readonly<Record<string, number>>) => {
 			setAutoscroll(false);
 			callbacks.current.onDragEnd?.(id);
 			if (from === to) {
@@ -253,15 +333,17 @@ function SortableRoot({
 			}
 			const current = committed.current;
 			const next = reorderItems(current.value, from, to, current.pinned);
-			isPending.current = true;
+			// Published before `onReorder`, so the render that lays `next` out cannot miss it.
+			const landing: SortableLanding = { base: current.value, order: next, shifts: landed };
+			landingStore.set({ ...landingStore.get(), landing });
 			callbacks.current.onReorder(next, { from, id, to });
 			setTimeout(() => {
-				if (!isPending.current) return;
-				isPending.current = false;
+				if (landingStore.get().landing !== landing) return;
+				landingStore.set({ ...landingStore.get(), landing: null });
 				scheduleOnUI(reset);
 			}, UNCOMMITTED_RESET_DELAY);
 		},
-		[reset, setAutoscroll]
+		[landingStore, reset, setAutoscroll]
 	);
 
 	const drag = useMemo<SortableDrag>(
@@ -299,7 +381,7 @@ function SortableRoot({
 				const landing = from === to ? 0 : (shifts.value[id] ?? 0);
 				const landed = () => {
 					"worklet";
-					scheduleOnRN(settle, id, from, to);
+					scheduleOnRN(settle, id, from, to, shifts.value);
 				};
 				lift.value = withTiming(0, { duration: isReducedMotion ? 0 : SORTABLE_LIFT_DURATION });
 				dragY.value = isReducedMotion
@@ -365,6 +447,8 @@ function SortableRoot({
 			order: value,
 			phase,
 			pinned,
+			rest,
+			restOffsets,
 			setHeight,
 			shifts,
 		}),
@@ -381,6 +465,8 @@ function SortableRoot({
 			move,
 			phase,
 			pinned,
+			rest,
+			restOffsets,
 			setHeight,
 			shifts,
 			value,
@@ -423,8 +509,9 @@ function collectPinned(children: ReactNode): Record<string, boolean> {
  *
  * **A drag renders nothing.** Rows keep their laid-out positions and move with transforms on the UI
  * thread: the lifted row follows the finger, and the rows it passes step aside on a spring. React
- * hears about the move once, through `onReorder`, after the row has landed — and the transforms are
- * cleared in the same commit that renders the new order, so nothing jumps.
+ * hears about the move once, through `onReorder`, after the row has landed — and the commit that
+ * renders the new order moves each row's `top` by exactly the transform it landed with, so nothing
+ * jumps.
  *
  * **The order is the caller's.** `value` is the row ids in render order; render the rows from it and
  * store what `onReorder` hands back. A row lands in the first slot whose midpoint it crosses.

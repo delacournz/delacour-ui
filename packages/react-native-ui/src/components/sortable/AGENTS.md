@@ -12,8 +12,8 @@ outside the gesture.
 | File | What it holds |
 | --- | --- |
 | `index.ts` | → `@delacour/react-native-ui/sortable` |
-| `sortable.tsx` | Root — every shared value a drag touches, the `drag` worklets, auto-scroll, the `Object.assign` |
-| `sortable-item.tsx` | `Sortable.Item` — measures itself, follows the finger or its shift, owns the row's context |
+| `sortable.tsx` | Root — every shared value a drag touches, the `drag` worklets, the landing store, auto-scroll, the `Object.assign` |
+| `sortable-item.tsx` | `Sortable.Item` — measures itself, follows the finger or its shift over its rest offset, owns the row's context and its `top` |
 | `sortable-handle.tsx` | `Sortable.Handle` — the 44pt pan surface and, in `handle` mode, the accessible element |
 | `use-sortable-drag-gesture.ts` | The `Gesture.Pan` both parts build — a relay to the root's worklets |
 | `sortable.context.tsx` | The list and row contexts, `useSortableItem` and the part hooks |
@@ -25,19 +25,37 @@ outside the gesture.
 ## Design
 
 - **A drag renders nothing.** Rows keep their laid-out positions and move by `translateY` on the UI
-  thread. The root owns every shared value (`activeId`, `dragY`, `lift`, `shifts`, `phase`,
+  thread. The root owns every shared value (`activeId`, `dragY`, `lift`, `shifts`, `rest`, `phase`,
   `heights`) and builds three worklets — `begin`, `update`, `end` — that the gesture on a row or a
   handle only forwards to. One owner is what lets one finger move every row without any of them
   re-rendering. The lifted row renders twice, at lift and at landing, to swap in `itemActive`.
 - **The order is the caller's.** `value` is the ids in render order; the list never reorders
   itself. `onReorder(order, { id, from, to })` fires **once, after the spring settles**
   (`scheduleOnRN` from the animation callback), never per slot passed.
-- **No one-frame jump.** Laid out in the new order, a row's "from where it was to where it is"
-  transform is already wrong. The root clears every transform from a `useLayoutEffect` keyed on
-  `value`, the commit that renders the new order, and a row whose shift goes to zero while `phase`
-  reads idle **assigns** it rather than animating — a spring back from there would replay the move
-  in reverse. A caller that does not store the order (rejecting the move) still gets a resting list:
-  after `UNCOMMITTED_RESET_DELAY` the transforms are dropped anyway.
+- **No one-frame jump: a landing is folded, never zeroed.** Clearing the transforms after the new
+  order renders cannot be made to land with it. React Native commits the new layout before any
+  effect runs, and Reanimated copies its current animated props onto that commit, so the frame that
+  first shows the new order also shows the old transforms — every moved row drawn a second shift
+  away — until the UI thread hears about it. That was a visible one-frame jump on a drop. So a row
+  draws at its layout, plus `top`, plus `translateY`, and the three always agree:
+  - At rest `translateY` is the row's **rest offset** (`rest`, on the UI thread) and `top` is minus
+    the same number (`restOffsets`, in React), so the two cancel.
+  - While dragging, `translateY` is the rest offset plus the row's shift — or plus `dragY` for the
+    lifted row.
+  - At landing, `settle` publishes `{ order, shifts }` to the root's landing store **before** calling
+    `onReorder`. The render that lays out that order reads it (`resolveRestOffsets`) and moves each
+    row's `top` by its shift in the same commit as the layout, so the commit's stale transform is
+    exactly right. Its layout effect then stores the fold and hands the same shifts to the UI
+    thread, which folds them into `rest` and clears `shifts` — the same sum, so nothing moves
+    whichever lands first, and a passed row's spring still in flight carries on to the same target.
+  - The store is read with `useSyncExternalStore`, not `useState`: a caller storing the order in a
+    store of its own (zustand, Redux) renders it in the sync lane, and a `useState` landing would
+    miss that render. A render of the old order with the landing ignores it — the order must match.
+  - A caller that does not store the order (rejecting the move) still gets a resting list: after
+    `UNCOMMITTED_RESET_DELAY` the landing is dropped and the shifts zeroed, back to the old layout.
+
+  The cost is that a row keeps a `top` once it has moved — bounded by the list's height, and
+  cancelled by its transform. **`Sortable.Item` owns `top`**: one passed in `style` is overwritten.
 - **Slot rule: midpoint crossing, not nearest slot.** `resolveTargetIndex` moves the row to the
   furthest slot whose midpoint its leading edge has passed. Nearest-slot feels stuck when a short
   row passes a tall one. Every comparison is against resting geometry, so the answer for a finger

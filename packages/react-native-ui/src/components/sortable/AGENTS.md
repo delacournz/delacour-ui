@@ -56,6 +56,13 @@ outside the gesture.
 
   The cost is that a row keeps a `top` once it has moved — bounded by the list's height, and
   cancelled by its transform. **`Sortable.Item` owns `top`**: one passed in `style` is overwritten.
+  And **a row's `onLayout` reports its size, not its place**: a landing moves its slot and its `top`
+  by the same amount, so the layout frame stays where the row was first laid out. A reorder alone
+  fires no `onLayout`, and `layout.y` is not where the row is drawn; `height` is still right, so
+  `computeOffsets(value, heights, gap)` gives each row's resting top. Adding the rest offset back to `y` would only fix the number
+  on the events that still fire. The rest offsets themselves are pruned to the rows in `value` on
+  every kept landing, and React and the UI thread are handed the same record, so a long-lived list
+  whose rows come and go does not grow them.
 - **Slot rule: midpoint crossing, not nearest slot.** `resolveTargetIndex` moves the row to the
   furthest slot whose midpoint its leading edge has passed. Nearest-slot feels stuck when a short
   row passes a tall one. Every comparison is against resting geometry, so the answer for a finger

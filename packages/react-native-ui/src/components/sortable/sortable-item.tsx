@@ -58,6 +58,11 @@ export type SortableItemProps = ViewProps & {
  * second shift away until the UI thread catches up. The list owns `top`; a row's own `top` is
  * overwritten.
  *
+ * **`onLayout` reports a row's size, not its place.** A landing moves the row's slot and its `top`
+ * by the same amount, so its layout frame stays where the row was first laid out: a reorder alone
+ * fires no `onLayout`, and `layout.y` is not where the row is drawn. `height` is still right — the
+ * list reads nothing else — so `computeOffsets(value, heights, gap)` gives each row's resting top.
+ *
  * A shift snaps when the list is resting, and reduce motion snaps every shift.
  *
  * In `long-press` mode the row carries the gesture and is the accessibility element — it merges its

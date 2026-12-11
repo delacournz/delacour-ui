@@ -32,7 +32,6 @@ import type { SortableDrag, SortableReorderDetails } from "./sortable.types";
 import {
 	clampAutoscrollStep,
 	computeOffsets,
-	foldRestOffsets,
 	reorderItems,
 	resolveAutoscrollStep,
 	resolveLandingOutcome,
@@ -213,20 +212,22 @@ function SortableRoot({
 		pinnedValue.value = pinned;
 	}, [order, pinned, pinnedValue, value]);
 
-	// Folds the landing into the UI thread's rest offsets and drops the drag. A row's translateY is
-	// its rest offset plus its shift, so moving the shift into the offset draws nothing new — this
-	// can land before or after the commit that lays the order out, and no row moves either way.
+	// Hands the UI thread the rest offsets React now lays out, and drops the drag. A row's
+	// translateY is its rest offset plus its shift, and the kept offsets already hold each shift, so
+	// this draws nothing new — it can land before or after the commit that lays the order out, and
+	// no row moves either way. It is the record React stores, not a second fold, so the two copies
+	// cannot drift apart.
 	const keepLanding = useCallback(
-		(landed: Readonly<Record<string, number>>) => {
+		(kept: Readonly<Record<string, number>>) => {
 			"worklet";
-			rest.value = foldRestOffsets(rest.value, landed);
+			rest.value = kept;
 			reset();
 		},
 		[reset, rest]
 	);
 
 	// The commit that renders the landed order has already moved every row's `top` by its landing
-	// (`restOffsets`). This stores the fold for the renders after it and hands the same shifts to
+	// (`restOffsets`). This stores that record for the renders after it and hands the same record to
 	// the UI thread. Nothing is zeroed: zeroing a transform the new layout already includes is what
 	// drew every moved row a second shift away for a frame. A caller that rendered some other order
 	// made a move of its own, so the landing's shifts are dropped at once instead.
@@ -236,13 +237,13 @@ function SortableRoot({
 		const outcome = resolveLandingOutcome(landing, value);
 		if (outcome === "wait") return;
 		if (outcome === "keep") {
-			landingStore.set({ landing: null, rest: foldRestOffsets(landingState.rest, landing.shifts) });
-			scheduleOnUI(keepLanding, landing.shifts);
+			landingStore.set({ landing: null, rest: restOffsets });
+			scheduleOnUI(keepLanding, restOffsets);
 			return;
 		}
 		landingStore.set({ ...landingState, landing: null });
 		scheduleOnUI(reset);
-	}, [keepLanding, landingState, landingStore, reset, value]);
+	}, [keepLanding, landingState, landingStore, reset, restOffsets, value]);
 
 	// Re-reads the finger and the scroll into the row's translation and its target slot. Called by
 	// the pan on every move and by auto-scroll on every frame it scrolls, so both paths agree.

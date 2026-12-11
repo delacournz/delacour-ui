@@ -264,21 +264,26 @@ export function resolveLandingOutcome(landing: SortableLanding, value: readonly 
 
 /**
  * Each row's rest offset once a landing is kept: the offset it carried, plus how far the landing
- * moved it.
+ * moved it — for the rows in `ids` only.
  *
  * A row is drawn at its laid-out top, plus React's `top` (minus its rest offset), plus the UI
  * thread's `translateY` (its rest offset plus any shift). At rest the two cancel. Folding a shift
  * into the rest offset leaves the sum the UI thread draws unchanged, which is why the fold can land
  * a frame early or late without moving anything.
+ *
+ * A row that has left the list has no `top` left to cancel, so its offset goes with it, and so does
+ * an offset of zero, which reads the same as none. The record never holds more than the list does,
+ * however long the list lives and however its rows come and go.
  */
 export function foldRestOffsets(
 	rest: Readonly<Record<string, number>>,
-	shifts: Readonly<Record<string, number>>
+	shifts: Readonly<Record<string, number>>,
+	ids: readonly string[]
 ): Record<string, number> {
-	"worklet";
-	const folded: Record<string, number> = { ...rest };
-	for (const id of Object.keys(shifts)) {
-		folded[id] = (folded[id] ?? 0) + (shifts[id] ?? 0);
+	const folded: Record<string, number> = {};
+	for (const id of ids) {
+		const offset = (rest[id] ?? 0) + (shifts[id] ?? 0);
+		if (offset !== 0) folded[id] = offset;
 	}
 	return folded;
 }
@@ -297,7 +302,7 @@ export function resolveRestOffsets(
 	value: readonly string[]
 ): Readonly<Record<string, number>> {
 	if (landing === null || resolveLandingOutcome(landing, value) !== "keep") return rest;
-	return foldRestOffsets(rest, landing.shifts);
+	return foldRestOffsets(rest, landing.shifts, value);
 }
 
 /**

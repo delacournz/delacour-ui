@@ -277,17 +277,34 @@ describe("isSameOrder", () => {
 
 describe("foldRestOffsets", () => {
 	test("adds each row's landing shift to the offset it already carried", () => {
-		expect(foldRestOffsets({ a: 10, b: -4 }, { a: 50, b: -50, c: 0 })).toEqual({ a: 60, b: -54, c: 0 });
+		expect(foldRestOffsets({ a: 10, b: -4 }, { a: 50, b: -50 }, ["a", "b"])).toEqual({ a: 60, b: -54 });
 	});
 
 	test("a row the landing did not name keeps its offset", () => {
-		expect(foldRestOffsets({ a: 7 }, {})).toEqual({ a: 7 });
+		expect(foldRestOffsets({ a: 7 }, {}, ["a"])).toEqual({ a: 7 });
+	});
+
+	test("a row that has left the list takes its offset with it", () => {
+		expect(foldRestOffsets({ a: 7, gone: 12 }, { a: 1, gone: 3 }, ["a"])).toEqual({ a: 8 });
+	});
+
+	test("an offset that folds to zero is dropped, since a missing entry reads as zero", () => {
+		expect(foldRestOffsets({ a: 50, b: 4 }, { a: -50 }, ["a", "b"])).toEqual({ b: 4 });
+	});
+
+	test("rows come and go across many landings and the record never outgrows the list", () => {
+		let rest: Record<string, number> = {};
+		for (let round = 0; round < 50; round++) {
+			const ids = [`row-${round}`, `row-${round + 1}`];
+			rest = foldRestOffsets(rest, { [ids[0] ?? ""]: 10, [ids[1] ?? ""]: -10 }, ids);
+			expect(Object.keys(rest).length).toBeLessThanOrEqual(ids.length);
+		}
 	});
 
 	test("returns a new record and leaves both inputs alone", () => {
 		const rest = { a: 1 };
 		const shifts = { a: 2 };
-		expect(foldRestOffsets(rest, shifts)).not.toBe(rest);
+		expect(foldRestOffsets(rest, shifts, ["a"])).not.toBe(rest);
 		expect(rest).toEqual({ a: 1 });
 		expect(shifts).toEqual({ a: 2 });
 	});
@@ -364,7 +381,8 @@ describe("a landed drag, rendered", () => {
 	const where = drawnTops(next, byId, gap, {}, {});
 
 	test("folding the shift into the rest offset leaves every row's translateY where it was", () => {
-		expect(foldRestOffsets(rest, shifts)).toEqual(translate);
+		const folded = foldRestOffsets(rest, shifts, next);
+		expect(Object.fromEntries(next.map((id) => [id, folded[id] ?? 0]))).toEqual(translate);
 	});
 
 	test("before React renders the new order, every row is drawn in its new slot", () => {
@@ -376,7 +394,7 @@ describe("a landed drag, rendered", () => {
 	});
 
 	test("nor does the render after it, once the fold is the stored offset", () => {
-		const landed = foldRestOffsets(rest, shifts);
+		const landed = foldRestOffsets(rest, shifts, next);
 		expect(drawnTops(next, byId, gap, resolveRestOffsets(landed, null, next), translate)).toEqual(where);
 	});
 

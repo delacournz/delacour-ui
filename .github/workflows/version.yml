@@ -106,7 +106,7 @@ jobs:
       # The changesets CLI bin runs on node (`#!/usr/bin/env node`) and needs Node 22+
       # (module.enableCompileCache); the runner image ships an older one. Same pin as release.yml.
       - if: steps.detect.outputs.skip == 'false'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           package-manager-cache: false

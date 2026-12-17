@@ -69,7 +69,9 @@ describe("prWall", () => {
 	});
 });
 
-test("jobKey folds matrix legs together", () => {
+test("jobKey folds shards together and keeps other matrix legs apart", () => {
 	expect(jobKey("render (3/4)")).toBe("render (*)");
 	expect(jobKey("typecheck")).toBe("typecheck");
+	expect(jobKey("copied tests (jest)")).toBe("copied tests (jest)");
+	expect(jobKey("check (lint + format)")).toBe("check (lint + format)");
 });

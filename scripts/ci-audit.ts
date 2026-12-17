@@ -13,7 +13,7 @@
  *
  * "PR wall" is first job created → last job finished, leaving out `verify-expo`, which a dispatch
  * runs and an ordinary pull request does not, so a dispatched run compares with a pull request's.
- * Successful jobs only; cancelled runs are dropped.
+ * Successful first attempts only: failed, cancelled and re-run runs are dropped.
  */
 import { spawnSync } from "node:child_process";
 
@@ -72,8 +72,11 @@ export function prWall(jobs: readonly Job[]): number {
 	return end - start;
 }
 
-/** Collapses a matrix leg's name onto its job: `render (3/4)` → `render (*)`. */
-export const jobKey = (name: string): string => name.replace(/\(.*\)/, "(*)");
+/**
+ * Collapses a shard onto its job: `render (3/4)` → `render (*)`. Other matrix legs stay apart —
+ * `copied tests (jest)` and `copied tests (vitest)` are different runners, not slices of one.
+ */
+export const jobKey = (name: string): string => name.replace(/\(\d+\/\d+\)$/, "(*)");
 
 function gh<T>(path: string): T {
 	const out = spawnSync("gh", ["api", path], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
@@ -90,12 +93,13 @@ function runIds(args: string[]): number[] {
 	const last = Number(args[args.indexOf("--last") + 1] ?? 150) || 150;
 	const ids: number[] = [];
 	for (let page = 1; ids.length < last && page <= 20; page++) {
-		const { workflow_runs } = gh<{ workflow_runs: { id: number; status: string; conclusion: string | null }[] }>(
-			`repos/${REPO}/actions/workflows/ci.yml/runs?per_page=100&page=${page}&status=completed`
-		);
+		const { workflow_runs } = gh<{
+			workflow_runs: { id: number; status: string; conclusion: string | null; run_attempt: number }[];
+		}>(`repos/${REPO}/actions/workflows/ci.yml/runs?per_page=100&page=${page}&status=completed`);
 		if (workflow_runs.length === 0) break;
-		for (const run of workflow_runs)
-			if (run.conclusion !== "skipped" && run.conclusion !== "cancelled") ids.push(run.id);
+		// Successful first attempts only: a re-run keeps attempt 1's jobs and timestamps, so its wall
+		// spans both attempts, and a failed run's wall measures how soon it broke.
+		for (const run of workflow_runs) if (run.conclusion === "success" && run.run_attempt === 1) ids.push(run.id);
 	}
 	return ids.slice(0, last);
 }
@@ -109,12 +113,12 @@ function main(args: string[]): void {
 		for (const job of jobs) if (job.conclusion === "success") splits.push(splitJob(job));
 	}
 	console.log(`${walls.length} runs · PR wall p50 ${sec(percentile(walls, 50))} p95 ${sec(percentile(walls, 95))}`);
-	console.log(`${"job".padEnd(32)}   n | wait p50  p95 | setup p50  p95 | run p50   p95`);
+	console.log(`${"job".padEnd(32)}   n | wait p50  p95 | setup p50  p95 | run p50   p95 | teardown p50  p95`);
 	for (const key of [...new Set(splits.map((split) => jobKey(split.job)))].sort()) {
 		const group = splits.filter((split) => jobKey(split.job) === key);
 		const col = (phase: keyof Omit<Split, "job">) => group.map((split) => split[phase]);
 		console.log(
-			`${key.padEnd(32)} ${String(group.length).padStart(3)} | ${sec(percentile(col("waiting"), 50))} ${sec(percentile(col("waiting"), 95))} | ${sec(percentile(col("setup"), 50))}  ${sec(percentile(col("setup"), 95))} | ${sec(percentile(col("running"), 50))} ${sec(percentile(col("running"), 95))}`
+			`${key.padEnd(32)} ${String(group.length).padStart(3)} | ${sec(percentile(col("waiting"), 50))} ${sec(percentile(col("waiting"), 95))} | ${sec(percentile(col("setup"), 50))}  ${sec(percentile(col("setup"), 95))} | ${sec(percentile(col("running"), 50))} ${sec(percentile(col("running"), 95))} | ${sec(percentile(col("teardown"), 50))}     ${sec(percentile(col("teardown"), 95))}`
 		);
 	}
 }

@@ -14,7 +14,6 @@
  * Usage (from the repo root):
  *
  *   bun scripts/test-shards.ts run --shard 2/4 [--timings t.json] [--record out.json] [-- <jest args>]
- *   bun scripts/test-shards.ts merge out.json shard-1.json shard-2.json …
  *
  * Balancing is longest-processing-time-first over the recorded times. A file with no recorded time
  * (new on this branch) weighs the median, so it is never treated as free. With no timings at all the
@@ -190,15 +189,6 @@ function run(all: string[]): number {
 	return jest.status ?? 1;
 }
 
-function merge(args: string[]): number {
-	const [out, ...inputs] = args;
-	if (!out || inputs.length === 0) return fail("merge needs an output and at least one input");
-	const merged = Object.assign({}, ...inputs.map((input) => readTimings(input)));
-	writeFileSync(out, `${JSON.stringify(Object.fromEntries(Object.entries(merged).sort()), null, "\t")}\n`);
-	console.log(`✓ ${Object.keys(merged).length} file times → ${out}`);
-	return 0;
-}
-
 function fail(message: string): number {
 	console.error(`✗ ${message}`);
 	return 1;
@@ -206,7 +196,5 @@ function fail(message: string): number {
 
 if (import.meta.main) {
 	const [command, ...rest] = process.argv.slice(2);
-	process.exit(
-		command === "run" ? run(rest) : command === "merge" ? merge(rest) : fail(`unknown command '${command}'`)
-	);
+	process.exit(command === "run" ? run(rest) : fail(`unknown command '${command}'`));
 }

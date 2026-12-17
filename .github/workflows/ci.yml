@@ -99,6 +99,9 @@ jobs:
       sign: ${{ steps.resolve.outputs.sign }}
       # Whether `verify-expo` runs: everywhere but an ordinary pull request.
       expo: ${{ steps.resolve.outputs.expo }}
+      # The one render-timings cache every `render` shard of this run restores, re-runs included:
+      # `partition` only fits together when every shard reads the same file. Empty when there is none.
+      timings: ${{ steps.timings.outputs.cache-matched-key }}
     steps:
       - id: resolve
         env:
@@ -161,6 +164,16 @@ jobs:
             [ -n "$PR" ] && echo "Pull request #${PR}"
             [ "$SIGN" = "true" ] && echo "A green run writes the signoff statuses for this commit." || echo "Report only — no statuses are written."
           } >> "$GITHUB_STEP_SUMMARY"
+      # Picks the timings file once, here, so a shard re-run after `develop` saved a newer one still
+      # partitions like the shards that already ran. Looks the key up; downloads nothing.
+      - id: timings
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .render-timings.json
+          key: render-timings-${{ steps.resolve.outputs.sha }}
+          restore-keys: |
+            render-timings-
+          lookup-only: true
 
   typecheck:
     name: typecheck
@@ -300,14 +313,17 @@ jobs:
           NPM_TOKEN: ${{ github.token }}
         run: bun install --frozen-lockfile
       # Restore only: `seed.yml` writes both on `develop`, which every pull request can read. The
-      # timings only balance the shards — a stale or missing file leaves the partition complete, just
-      # less even. Jest's transform cache is content-addressed, so a hit can only skip work.
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # timings only balance the shards, but every shard has to read the same file: `resolve` picked
+      # its exact key once for the whole run, and a miss on it fails rather than partitioning from a
+      # different file than the other shards did. No key (nothing seeded yet) means every shard runs
+      # with no timings, which is still one complete partition. Jest's transform cache is
+      # content-addressed, so a hit can only skip work.
+      - if: needs.resolve.outputs.timings != ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .render-timings.json
-          key: render-timings-${{ needs.resolve.outputs.sha }}
-          restore-keys: |
-            render-timings-
+          key: ${{ needs.resolve.outputs.timings }}
+          fail-on-cache-miss: true
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/jest

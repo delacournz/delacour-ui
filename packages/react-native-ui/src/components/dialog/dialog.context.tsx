@@ -1,8 +1,10 @@
 import { createContext, type ReactElement, type ReactNode, type RefObject, use } from "react";
+import type { DialogLabels } from "../../lib/labels";
+import type { ModalFocusTarget } from "../../lib/modal-accessibility";
 import type { DialogSize } from "./dialog.variants";
 
-/** Anything `AccessibilityInfo.setAccessibilityFocus` can be pointed at through `findNodeHandle`. */
-export type DialogFocusTarget = object;
+/** Anything accessibility focus can be sent to. */
+export type DialogFocusTarget = ModalFocusTarget;
 
 export type DialogContextValue = {
 	/** Whether the dialog is open — the owner's state, not the exit animation's. */
@@ -17,6 +19,8 @@ export type DialogContextValue = {
 	titleId: string;
 	/** The `nativeID` `Dialog.Description` carries. */
 	descriptionId: string;
+	/** The resolved spoken strings: defaults, then the provider's, then the root's `labels`. */
+	labels: DialogLabels;
 };
 
 /**

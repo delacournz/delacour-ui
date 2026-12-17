@@ -152,8 +152,11 @@ import * as demo_chart_parts_empty from "./chart/parts/empty";
 import * as demo_chart_parts_flat from "./chart/parts/flat";
 import * as demo_chart_parts_grid_and_axes from "./chart/parts/grid-and-axes";
 import * as demo_chart_parts_legend from "./chart/parts/legend";
+import * as demo_chart_parts_secondary_axis from "./chart/parts/secondary-axis";
 import * as demo_chart_parts_sizes from "./chart/parts/sizes";
 import * as demo_chart_parts_tooltip from "./chart/parts/tooltip";
+import * as demo_chart_parts_y_axis_both from "./chart/parts/y-axis-both";
+import * as demo_chart_parts_y_axis_side from "./chart/parts/y-axis-side";
 import * as demo_chart_pie_donut from "./chart/pie/donut";
 import * as demo_chart_pie_pie from "./chart/pie/pie";
 import * as demo_chart_pie_pie_labels from "./chart/pie/pie-labels";
@@ -203,6 +206,7 @@ import * as demo_circular_text_badge from "./circular-text/badge";
 import * as demo_circular_text_controlled from "./circular-text/controlled";
 import * as demo_circular_text_hold_to_pause from "./circular-text/hold-to-pause";
 import * as demo_circular_text_loading_ring from "./circular-text/loading-ring";
+import * as demo_circular_text_pause_button from "./circular-text/pause-button";
 import * as demo_circular_text_seal from "./circular-text/seal";
 import * as demo_circular_text_two_rings from "./circular-text/two-rings";
 import * as demo_collapsible_a_custom_indicator from "./collapsible/a-custom-indicator";
@@ -337,6 +341,7 @@ import * as demo_flow_controls_minimap from "./flow/controls-minimap";
 import * as demo_flow_drag from "./flow/drag";
 import * as demo_flow_edge_variants from "./flow/edge-variants";
 import * as demo_flow_groups from "./flow/groups";
+import * as demo_flow_pause_button from "./flow/pause-button";
 import * as demo_flow_pipeline from "./flow/pipeline";
 import * as demo_frame_decision_footer from "./frame/decision-footer";
 import * as demo_frame_members from "./frame/members";
@@ -451,6 +456,7 @@ import * as demo_marker_variants from "./marker/variants";
 import * as demo_marquee_badges from "./marquee/badges";
 import * as demo_marquee_cards from "./marquee/cards";
 import * as demo_marquee_hold_to_pause from "./marquee/hold-to-pause";
+import * as demo_marquee_pause_button from "./marquee/pause-button";
 import * as demo_marquee_speed from "./marquee/speed";
 import * as demo_marquee_two_rows from "./marquee/two-rows";
 import * as demo_marquee_vertical from "./marquee/vertical";
@@ -589,6 +595,7 @@ import * as demo_rating_half_stars from "./rating/half-stars";
 import * as demo_rating_more_stars from "./rating/more-stars";
 import * as demo_rating_read_only from "./rating/read-only";
 import * as demo_rating_sizes from "./rating/sizes";
+import * as demo_screen_a_floating_tab_bar from "./screen/a-floating-tab-bar";
 import * as demo_screen_a_pushed_screen from "./screen/a-pushed-screen";
 import * as demo_screen_inbox from "./screen/inbox";
 import * as demo_screen_loading_and_error from "./screen/loading-and-error";
@@ -700,6 +707,8 @@ import * as demo_sortable_pinned from "./sortable/pinned";
 import * as demo_sortable_variable_heights from "./sortable/variable-heights";
 import * as demo_spinner_colours from "./spinner/colours";
 import * as demo_spinner_custom_glyph from "./spinner/custom-glyph";
+import * as demo_spinner_hidden_in_place from "./spinner/hidden-in-place";
+import * as demo_spinner_removed_with_its_card from "./spinner/removed-with-its-card";
 import * as demo_spinner_sizes from "./spinner/sizes";
 import * as demo_split_view_accessible_names from "./split-view/accessible-names";
 import * as demo_split_view_anatomy from "./split-view/anatomy";
@@ -788,6 +797,7 @@ import * as demo_tag_input_overflow_invalid from "./tag-input/overflow-invalid";
 import * as demo_tag_input_sizes_and_variants from "./tag-input/sizes-and-variants";
 import * as demo_text_animation_counting from "./text-animation/counting";
 import * as demo_text_animation_orders from "./text-animation/orders";
+import * as demo_text_animation_pause_button from "./text-animation/pause-button";
 import * as demo_text_animation_reveal_characters from "./text-animation/reveal-characters";
 import * as demo_text_animation_reveal_words from "./text-animation/reveal-words";
 import * as demo_text_animation_rolling from "./text-animation/rolling";
@@ -1021,8 +1031,11 @@ export const DEMOS = {
 	"chart/parts/flat": demo_chart_parts_flat,
 	"chart/parts/grid-and-axes": demo_chart_parts_grid_and_axes,
 	"chart/parts/legend": demo_chart_parts_legend,
+	"chart/parts/secondary-axis": demo_chart_parts_secondary_axis,
 	"chart/parts/sizes": demo_chart_parts_sizes,
 	"chart/parts/tooltip": demo_chart_parts_tooltip,
+	"chart/parts/y-axis-both": demo_chart_parts_y_axis_both,
+	"chart/parts/y-axis-side": demo_chart_parts_y_axis_side,
 	"chart/pie/donut": demo_chart_pie_donut,
 	"chart/pie/pie": demo_chart_pie_pie,
 	"chart/pie/pie-labels": demo_chart_pie_pie_labels,
@@ -1072,6 +1085,7 @@ export const DEMOS = {
 	"circular-text/controlled": demo_circular_text_controlled,
 	"circular-text/hold-to-pause": demo_circular_text_hold_to_pause,
 	"circular-text/loading-ring": demo_circular_text_loading_ring,
+	"circular-text/pause-button": demo_circular_text_pause_button,
 	"circular-text/seal": demo_circular_text_seal,
 	"circular-text/two-rings": demo_circular_text_two_rings,
 	"collapsible/a-custom-indicator": demo_collapsible_a_custom_indicator,
@@ -1206,6 +1220,7 @@ export const DEMOS = {
 	"flow/drag": demo_flow_drag,
 	"flow/edge-variants": demo_flow_edge_variants,
 	"flow/groups": demo_flow_groups,
+	"flow/pause-button": demo_flow_pause_button,
 	"flow/pipeline": demo_flow_pipeline,
 	"frame/decision-footer": demo_frame_decision_footer,
 	"frame/members": demo_frame_members,
@@ -1320,6 +1335,7 @@ export const DEMOS = {
 	"marquee/badges": demo_marquee_badges,
 	"marquee/cards": demo_marquee_cards,
 	"marquee/hold-to-pause": demo_marquee_hold_to_pause,
+	"marquee/pause-button": demo_marquee_pause_button,
 	"marquee/speed": demo_marquee_speed,
 	"marquee/two-rows": demo_marquee_two_rows,
 	"marquee/vertical": demo_marquee_vertical,
@@ -1458,6 +1474,7 @@ export const DEMOS = {
 	"rating/more-stars": demo_rating_more_stars,
 	"rating/read-only": demo_rating_read_only,
 	"rating/sizes": demo_rating_sizes,
+	"screen/a-floating-tab-bar": demo_screen_a_floating_tab_bar,
 	"screen/a-pushed-screen": demo_screen_a_pushed_screen,
 	"screen/inbox": demo_screen_inbox,
 	"screen/loading-and-error": demo_screen_loading_and_error,
@@ -1569,6 +1586,8 @@ export const DEMOS = {
 	"sortable/variable-heights": demo_sortable_variable_heights,
 	"spinner/colours": demo_spinner_colours,
 	"spinner/custom-glyph": demo_spinner_custom_glyph,
+	"spinner/hidden-in-place": demo_spinner_hidden_in_place,
+	"spinner/removed-with-its-card": demo_spinner_removed_with_its_card,
 	"spinner/sizes": demo_spinner_sizes,
 	"split-view/accessible-names": demo_split_view_accessible_names,
 	"split-view/anatomy": demo_split_view_anatomy,
@@ -1657,6 +1676,7 @@ export const DEMOS = {
 	"tag-input/sizes-and-variants": demo_tag_input_sizes_and_variants,
 	"text-animation/counting": demo_text_animation_counting,
 	"text-animation/orders": demo_text_animation_orders,
+	"text-animation/pause-button": demo_text_animation_pause_button,
 	"text-animation/reveal-characters": demo_text_animation_reveal_characters,
 	"text-animation/reveal-words": demo_text_animation_reveal_words,
 	"text-animation/rolling": demo_text_animation_rolling,

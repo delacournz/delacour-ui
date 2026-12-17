@@ -10,6 +10,14 @@ capture("screen/inbox", async (f) => {
 	await f.swipe({ x: 0.5, y: 0.35 }, { y: 0.35 }, { durationMs: 700, momentum: false });
 });
 
+capture("screen/a-floating-tab-bar", async (f) => {
+	// Scrolling the feed under the floating bar, the fade riding above it
+	await f.swipe({ x: 0.5, y: 0.7 }, { y: -0.35 }, { durationMs: 700, momentum: false });
+	await f.wait(600);
+	// And back to the top, so the clip loops without a jump cut
+	await f.swipe({ x: 0.5, y: 0.35 }, { y: 0.35 }, { durationMs: 700, momentum: false });
+});
+
 capture("screen/a-pushed-screen", async (f) => {
 	// Going back to the contacts list
 	await f.tap("back");

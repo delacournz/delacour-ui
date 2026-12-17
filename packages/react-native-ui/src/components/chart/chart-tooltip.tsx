@@ -6,6 +6,7 @@ import { cn } from "../../lib/cn";
 import { Text } from "../text";
 import { useChart } from "./chart.context";
 import { chartTooltipOffset, resolveTooltipRows } from "./chart.variants";
+import { chartTooltipValueText } from "./chart-accessibility";
 import { ChartTooltipDot } from "./chart-tooltip-dot";
 import { ChartTooltipX } from "./chart-tooltip-x";
 import { ChartTooltipY } from "./chart-tooltip-y";
@@ -52,7 +53,9 @@ const DEFAULT_SIZE = { width: 120, height: 56 };
  * swatched in the candle's own sentiment colour — see `resolveTooltipRows`.
  */
 function ChartTooltipRoot({ className, formatHeading, formatValue, size }: ChartTooltipProps): ReactElement {
-	const { scrub, slots, series, data, formatXValue, frame, candlestick, candleColors } = useChart();
+	const { scrub, slots, series, data, formatXValue, frame, candlestick, candleColors, labels, formatSeriesValue } =
+		useChart();
+	const printValue = formatValue ?? formatSeriesValue;
 	const [index, setIndex] = useState(-1);
 	const measured = size ?? DEFAULT_SIZE;
 
@@ -85,7 +88,8 @@ function ChartTooltipRoot({ className, formatHeading, formatValue, size }: Chart
 	const rows = resolveTooltipRows(
 		series,
 		candlestick === null ? null : { keys: candlestick, colors: candleColors },
-		row
+		row,
+		labels
 	);
 
 	return (
@@ -96,7 +100,7 @@ function ChartTooltipRoot({ className, formatHeading, formatValue, size }: Chart
 					<View className={slots.tooltipSwatch()} style={{ backgroundColor: entry.color }} />
 					<Text className={slots.tooltipName()}>{entry.label}</Text>
 					<Text className={slots.tooltipValue()}>
-						{row === undefined ? "" : (formatValue?.(entry.value, entry.key) ?? String(entry.value ?? ""))}
+						{row === undefined ? "" : chartTooltipValueText(entry, printValue)}
 					</Text>
 				</View>
 			))}

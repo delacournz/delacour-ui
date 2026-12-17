@@ -77,6 +77,7 @@ track, a hex field and preset swatches. Compound root plus nine parts. Presents 
 - **Swatch selection is compared as hex**, so `rgb(245 158 11)` and `#f59e0b` select the same
   swatch. The ring is its own layer over a same-width transparent border, so it fades without the
   swatch moving, and snaps under `useCalmMotion()`.
+- **Swatch hit slop is capped at half the row's gap** (`COLOR_PICKER_SWATCH_SLOP_CAP`), so neighbouring slop never overlaps and hands a tap to the later swatch. `lg` (40pt) reaches 44; `md` reaches 40 and `sm` 32 — the gap, not the minimum, sets the limit.
 - **Haptics**: `haptic` (default `selection`) at grab and a `light` tick on release; nothing per
   frame. `haptic={false}` silences both.
 
@@ -99,6 +100,15 @@ Inside `<Field>` the picker takes `isDisabled` / `isInvalid` (its own prop wins,
 registers a press: tapping the label opens the sheet, or focuses the hex field inline.
 
 ## Accessibility
+
+- **The spoken strings are the `labels` prop, not literals**: part names, the area, hue and
+  opacity values, the hue's colour name, the Brighter / Darker actions, the trigger's name and
+  the Field join (`partInField`) come from `lib/labels` through `useLabels("colorPicker", labels)`.
+  Precedence is defaults <- `DelacourProvider` `labels` <- the root's prop; a part's own
+  `accessibilityLabel` still wins. The resolved set rides the picker context.
+  `describeAreaValue`, `describeHueValue`, `describeAlphaValue`, `resolveColorPickerLabel` and
+  `resolveTriggerAccessibilityLabel` take it as a trailing argument. `describeHue` returns the
+  `ColorPickerHueName` key (still the English word); the spoken name is `labels.hueName(key)`.
 
 - Area: `adjustable`; increment/decrement step saturation by 5%, custom `brighter` / `darker`
   step brightness. Value text "Saturation 60 percent, brightness 80 percent".

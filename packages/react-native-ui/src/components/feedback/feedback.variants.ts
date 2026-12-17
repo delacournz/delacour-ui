@@ -1,4 +1,5 @@
 import type { VariantProps } from "tailwind-variants";
+import { DELACOUR_DEFAULT_LABELS, type FeedbackLabels } from "../../lib/labels";
 import { tv } from "../../lib/tv";
 
 /** How many lines tall the field is before it grows, when `minRows` is not named. */
@@ -125,4 +126,31 @@ export function resolveFeedbackFieldHeightStyle({
 	const minHeight = resolveFeedbackFieldMinHeight(minRows, lineHeight);
 	const ceiling = resolveFeedbackFieldMinHeight(maxRows ?? FEEDBACK_DEFAULT_MAX_ROWS, lineHeight);
 	return { maxHeight: Math.max(minHeight, ceiling), minHeight };
+}
+
+/** What a screen reader hears when a promise `onSubmit` resolves. */
+export const FEEDBACK_SENT_MESSAGE = DELACOUR_DEFAULT_LABELS.feedback.sent;
+
+/** What a screen reader hears when a promise `onSubmit` rejects. */
+export const FEEDBACK_FAILED_MESSAGE = DELACOUR_DEFAULT_LABELS.feedback.failed;
+
+export type FeedbackResultAnnouncement = {
+	message: string;
+	politeness: "polite" | "assertive";
+};
+
+/**
+ * What to speak when a send settles: success is polite, failure assertive
+ * because the draft is still waiting on the user. A caller's string wins; an
+ * empty one falls back to the `labels`.
+ *
+ * Pure, so it is unit-testable. See AGENTS.md.
+ */
+export function resolveFeedbackResultAnnouncement(
+	result: "sent" | "failed",
+	{ sentMessage, failedMessage }: { sentMessage?: string; failedMessage?: string },
+	labels: FeedbackLabels = DELACOUR_DEFAULT_LABELS.feedback
+): FeedbackResultAnnouncement {
+	if (result === "sent") return { message: sentMessage || labels.sent, politeness: "polite" };
+	return { message: failedMessage || labels.failed, politeness: "assertive" };
 }

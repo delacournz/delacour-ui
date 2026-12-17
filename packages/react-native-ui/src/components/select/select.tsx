@@ -2,10 +2,13 @@ import { type ReactElement, type ReactNode, useCallback, useEffect, useMemo, use
 import { useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useControllableState } from "../../hooks/use-controllable-state";
+import { useLabels } from "../../hooks/use-labels";
 import { IconMagnifyingGlass } from "../../icons/central";
+import type { SelectLabels } from "../../lib/labels";
 import { BottomSheet, type BottomSheetProps } from "../bottom-sheet";
 import { Button } from "../button";
 import { useFieldContext } from "../field/field.context";
+import { useFieldControlAccessibility } from "../field/field-control";
 import { Icon } from "../icon";
 import { Input } from "../input";
 import type { InputSize, InputVariant } from "../input/input.variants";
@@ -48,6 +51,8 @@ type SelectBaseProps = {
 	size?: InputSize;
 	/** Reports an invalid value. Inherited from an enclosing `Field` when not given. */
 	isInvalid?: boolean;
+	/** Marks the value as required, so a screen reader adds "required" to the name. Inherited from an enclosing `Field` when not given. */
+	isRequired?: boolean;
 	/** Fades the trigger and stops it opening. Inherited from an enclosing `Field` when not given. */
 	isDisabled?: boolean;
 	/** Shows the value with a normal look, and never opens. */
@@ -56,9 +61,14 @@ type SelectBaseProps = {
 	isLoading?: boolean;
 	/** A search field above the rows. Off by default — a long list is the caller's call. */
 	isSearchable?: boolean;
-	/** The search field's placeholder and accessible name. @default "Search" */
+	/**
+	 * The spoken strings, laid over `DelacourProvider`'s `labels`, which sit over English. `searchPlaceholder`,
+	 * `emptyText`, `formatSelectedCount`, `limitReachedText` and `doneText` still win over their keys.
+	 */
+	labels?: Partial<SelectLabels>;
+	/** The search field's placeholder and accessible name. Defaults to `labels.searchPlaceholder`. */
 	searchPlaceholder?: string;
-	/** What an empty list says — no options, or nothing matching the search. @default "No results" */
+	/** What an empty list says — no options, or nothing matching the search. Defaults to `labels.empty`. */
 	emptyText?: string;
 	/** Where the options open. Only `sheet` today. */
 	presentation?: SelectPresentation;
@@ -76,11 +86,11 @@ type SelectBaseProps = {
 	renderValue?: (selected: SelectOption[]) => ReactNode;
 	/** How many labels a multiple trigger joins before it shows a count. @default 2 */
 	maxLabels?: number;
-	/** The count a multiple trigger shows past `maxLabels`. @default (n) => `${n} selected` */
+	/** The count a multiple trigger shows past `maxLabels`. Defaults to `labels.selectedCount`. */
 	formatSelectedCount?: (count: number) => string;
 	/** Classes for the trigger. */
 	className?: string;
-	/** On the trigger; rows take `${testID}-option-${value}`, search `-search`, close `-close`, Done `-done`. */
+	/** On the trigger; rows take `${testID}-option-${value}`, search `-search`, close `-close`, Done `-done`, header `-header`, list `-list`. */
 	testID?: string;
 	/** `Select.Item`, `Select.Group`, and optionally a `Select.Trigger` to replace the default one. */
 	children?: ReactNode;
@@ -93,6 +103,12 @@ export type SelectSingleProps = SelectBaseProps & {
 	onValueChange?: (value: string | null) => void;
 	/** A second press on the chosen row clears it. @default false */
 	isClearable?: boolean;
+	/**
+	 * Fires on every pick, after `onValueChange`, including a press on the chosen row, which closes
+	 * the sheet without `onValueChange`. Never on a clear or a dismiss. Lets a form move on after the
+	 * user confirms the option it already holds.
+	 */
+	onConfirm?: (value: string) => void;
 };
 
 export type SelectMultipleProps = SelectBaseProps & {
@@ -102,15 +118,17 @@ export type SelectMultipleProps = SelectBaseProps & {
 	onValueChange?: (value: string[]) => void;
 	/** Once this many are chosen, the remaining rows are disabled. */
 	maxSelected?: number;
-	/** What a row disabled by `maxSelected` says when it has no description. @default "Limit reached" */
+	/** What a row disabled by `maxSelected` says when it has no description. Defaults to `labels.limitReached`. */
 	limitReachedText?: string;
-	/** The footer button that closes the sheet. Multiple never closes on a pick. @default "Done" */
+	/** The footer button that closes the sheet. Multiple never closes on a pick. Defaults to `labels.done`. */
 	doneText?: string;
 };
 
 export type SelectProps = SelectSingleProps | SelectMultipleProps;
 
 const NO_VALUES: readonly string[] = [];
+/** FlatList puts `ListHeaderComponent` at child 0, so this pins the header. Module scope keeps one reference across renders. */
+const STICKY_HEADER = [0];
 
 function SelectRoot(props: SelectProps): ReactElement {
 	const {
@@ -120,12 +138,14 @@ function SelectRoot(props: SelectProps): ReactElement {
 		variant = "primary",
 		size = "md",
 		isInvalid,
+		isRequired,
 		isDisabled,
 		isReadOnly = false,
 		isLoading = false,
 		isSearchable = false,
-		searchPlaceholder = "Search",
-		emptyText = "No results",
+		labels: labelsProp,
+		searchPlaceholder: searchPlaceholderProp,
+		emptyText: emptyTextProp,
 		onClose,
 		isOpen: isOpenProp,
 		defaultOpen = false,
@@ -142,11 +162,20 @@ function SelectRoot(props: SelectProps): ReactElement {
 	const multiple = props.selectionMode === "multiple" ? props : null;
 	const single = props.selectionMode === "multiple" ? null : props;
 
+	const labels = useLabels("select", labelsProp);
+	const searchPlaceholder = searchPlaceholderProp ?? labels.searchPlaceholder;
+	const emptyText = emptyTextProp ?? labels.empty;
 	const field = useFieldContext();
 	const { height: windowHeight } = useWindowDimensions();
 	const { top: topInset } = useSafeAreaInsets();
 	const resolvedIsInvalid = isInvalid ?? field?.isInvalid ?? false;
 	const resolvedIsDisabled = isDisabled ?? field?.isDisabled ?? false;
+	const a11y = useFieldControlAccessibility({
+		accessibilityHint: isReadOnly ? undefined : labels.opensList,
+		fallbackLabel: title ?? placeholder,
+		isInvalid,
+		isRequired,
+	});
 
 	// Rows come from data, never from live children: the declarative form is
 	// read into the same shape the `options` prop takes, so search can filter it
@@ -198,7 +227,10 @@ function SelectRoot(props: SelectProps): ReactElement {
 		const result = toggleSelection(selected, value, toggleOptions);
 		if (result.change === "blocked" || result.change === "limit-reached") playHaptic("warning");
 		if (result.change !== "unchanged" && result.change !== "blocked") setSelected(result.selected);
-		if (mode === "single") close();
+		if (mode !== "single") return;
+		const confirmed = result.selected[0];
+		if (confirmed !== undefined) single?.onConfirm?.(confirmed);
+		close();
 	};
 
 	// Offered to an enclosing `Field`, so tapping its label opens the sheet the
@@ -211,17 +243,21 @@ function SelectRoot(props: SelectProps): ReactElement {
 	}, [open, registerPress]);
 
 	const selectedOptions = useMemo(() => resolveSelectedOptions(entries, selected), [entries, selected]);
-	const triggerText = resolveSelectTriggerText({ entries, formatSelectedCount, maxLabels, mode, selected });
+	const triggerText = resolveSelectTriggerText({ entries, formatSelectedCount, labels, maxLabels, mode, selected });
 	const sheetTitle = title ?? field?.label ?? undefined;
 
 	const context: SelectContextValue = {
-		accessibilityLabel: field?.label ?? title,
+		accessibilityHint: a11y.accessibilityHint,
+		accessibilityLabel: a11y.accessibilityLabel,
+		accessibilityLabelledBy: a11y.accessibilityLabelledBy,
 		close,
 		isDisabled: resolvedIsDisabled,
 		isInvalid: resolvedIsInvalid,
 		isLoading,
+		isRequired: a11y.isRequired,
 		isOpen,
 		isReadOnly,
+		labels,
 		open,
 		placeholder,
 		renderValue,
@@ -266,7 +302,7 @@ function SelectRoot(props: SelectProps): ReactElement {
 		});
 		const limitDescription =
 			state.isDisabled && state.reason === "limit" && !item.option.description
-				? (multiple?.limitReachedText ?? "Limit reached")
+				? (multiple?.limitReachedText ?? labels.limitReached)
 				: undefined;
 
 		return (
@@ -274,6 +310,7 @@ function SelectRoot(props: SelectProps): ReactElement {
 				description={limitDescription}
 				isDisabled={state.isDisabled || !canOpen}
 				isSelected={isSelected}
+				labels={labels}
 				mode={mode}
 				onPress={toggle}
 				option={item.option}
@@ -284,12 +321,14 @@ function SelectRoot(props: SelectProps): ReactElement {
 	};
 
 	// The title and the search field ride at the head of the list rather than
-	// above it, so they count towards the height the sheet sizes itself to. The
-	// close sits in the title's row, so it covers nothing when there is no title.
+	// above it, so they count towards the height the sheet sizes itself to, and
+	// the list pins them (`stickyHeaderIndices`) so they stay put while the rows
+	// scroll under them. The close sits in the title's row, so it covers nothing
+	// when there is no title.
 	// The search group opts out of the enclosing Field's state: the sheet only
 	// opens when the select is enabled, and a query is never the invalid value.
 	const header = (
-		<View className={slots.header()}>
+		<View className={slots.header()} testID={testID ? `${testID}-header` : undefined}>
 			<View className={slots.headerBar()}>
 				{sheetTitle ? <BottomSheet.Title className={slots.headerTitle()}>{sheetTitle}</BottomSheet.Title> : null}
 				<BottomSheet.Close className={slots.headerClose()} testID={testID ? `${testID}-close` : undefined} />
@@ -355,12 +394,14 @@ function SelectRoot(props: SelectProps): ReactElement {
 							ListHeaderComponent={header}
 							maxToRenderPerBatch={listWindow.maxToRenderPerBatch}
 							renderItem={renderRow}
+							stickyHeaderIndices={STICKY_HEADER}
+							testID={testID ? `${testID}-list` : undefined}
 							windowSize={listWindow.windowSize}
 						/>
 						{multiple ? (
 							<BottomSheet.Footer sticky>
 								<Button onPress={close} testID={testID ? `${testID}-done` : undefined}>
-									{multiple.doneText ?? "Done"}
+									{multiple.doneText ?? labels.done}
 								</Button>
 							</BottomSheet.Footer>
 						) : null}
@@ -383,8 +424,8 @@ function SelectRoot(props: SelectProps): ReactElement {
  * Options come as data through `options`, or as `Select.Item` and `Select.Group`
  * children. Either way the rows are drawn from one normalised list, so search
  * filters them and the list is virtualised. Inside a `Field` the select takes
- * its invalid and disabled state, reads its label as its accessible name and
- * sheet title, and opens when the label is tapped.
+ * its invalid and disabled state, reads its label as its accessible name ("Country, required" when required) and
+ * sheet title, announces its error and description as the hint, and opens when the label is tapped.
  *
  * The sheet engine is an optional peer: an app using `Select` installs
  * `@delacour/react-native-bottom-sheet` and mounts `BottomSheetProvider` once.

@@ -27,10 +27,10 @@ rows run actions, they never become the trigger's value. Compound root plus
 | `menu-sub.tsx` | `Menu.Sub` — the submenu's open state, `progress` and measured height |
 | `menu-sub-trigger.tsx` | `Menu.SubTrigger` — the row with the turning chevron |
 | `menu-sub-content.tsx` | `Menu.SubContent` — the measured clip |
-| `menu.context.tsx` | The menu, submenu and radio-group contexts; `useMenu`, `useMenuRootValue`, `MenuRootProvider` |
+| `menu.context.tsx` | The menu, panel, submenu and radio-group contexts; `useMenu`, `useMenuRootValue`, `MenuRootProvider`, `useMenuFocusable` (what rows and labels register as initial focus) |
 | `menu.types.ts` | `MenuItemProps`, shared by every row |
 | `menu.variants.ts` | The slotted `tv()`, the constants and the pure resolvers — no RN imports |
-| `menu.render.test.tsx` | Mounted under Jest — open/close, items, disabled rows, checkbox and radio state, submenus, outside-part errors, Android `activate` |
+| `menu.render.test.tsx` | Mounted under Jest — open/close, items, disabled rows, checkbox and radio state, submenus, outside-part errors, Android `activate`, modal containment, escape, focus in and out |
 | `menu.variants.test.ts` | Placement (flip, cap, clamp, RTL, the zero-size anchor), width, close rules, accessibility, tokens |
 
 ## The panel
@@ -143,11 +143,16 @@ rows run actions, they never become the trigger's value. Compound root plus
 ## Accessibility
 
 - Rows are activated by a screen reader too: `MenuRow` wires `onAccessibilityTap` (iOS) and an `activate` action (Android) to the same select as the tap gesture, behind the disabled guard, via `resolvePressableActivation`.
-- Content: `accessibilityRole="menu"`, `accessibilityViewIsModal`.
-- Rows: `accessibilityRole="menuitem"`; checkbox → `checked`, radio →
-  `selected`, sub-trigger → `expanded`, all → `disabled`. One source:
-  `resolveMenuItemAccessibility`, a discriminated union on `kind`.
-- Trigger: `accessibilityState={{ expanded }}`, hint "Opens a menu".
+- Content: `accessibilityRole="menu"`, and `useModalAccessibility` supplies `accessibilityViewIsModal` while open and `onAccessibilityEscape`, so VoiceOver's escape scrub closes the menu (a caller's own `onAccessibilityEscape` runs after). No portal `id` is passed: the `Modal` is the layer, so the panel is its own top, and nothing here is hidden by `Overlay.Portal`. Submenus expand in place inside the one panel, so there is no second modal to hand focus to.
+- Focus in: once the enter has run, focus goes to the first part that registered through `useMenuFocusable` — a `Menu.Label` or an enabled row, in tree order — else the panel. Focus out: once the exit has run and the `Modal` has unmounted, it goes back to the trigger (`triggerRef`). On Android the event waits for the activity window to take focus back (`AppState`'s Android-only `focus`), with a 600ms fallback for a window that never lost it: the `Modal` is a separate Dialog window, still the focused window when it unmounts, and `onDismiss` is iOS-only in React Native. Sent any earlier, TalkBack drops it and lands on the screen's first control when the window closes; a fixed 120ms delay was not enough on a device.
+- Rows: `accessibilityRole="menuitem"`, except a radio row, which is a
+  `radio` (`resolveMenuRowRole`). React Native has no `menuitemradio`, and a
+  `menuitem` announcing `selected` reads as a highlighted row rather than one
+  choice of several. Checkbox and radio → `checked`, sub-trigger → `expanded`,
+  all → `disabled`. One source: `resolveMenuItemAccessibility`, a
+  discriminated union on `kind`.
+- Trigger: `accessibilityState={{ expanded }}`, hint "Opens a menu" (`labels.triggerHint`).
+- Spoken strings are `labels` (`MenuLabels`: `close`, `triggerHint`): `Menu`'s `labels` prop goes through context (optional, so ContextMenu leaves it unset); `Menu.Trigger` and `Menu.Content` each call `useLabels("menu", context.labels)`, so ContextMenu gets the provider and English defaults. A caller's `accessibilityHint` on the trigger still wins. `MENU_TRIGGER_HINT` aliases the catalog default.
 - A closed submenu is out of the accessibility tree, not just clipped.
 
 ## Reuse contract for ContextMenu

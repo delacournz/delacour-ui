@@ -1,11 +1,10 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { act, createRef } from "react";
 import { TextInput } from "react-native";
+import { LabelsProvider } from "../../hooks/use-labels";
 import { fireEvent, renderWithProviders, screen } from "../../test/render";
 import { Field } from "../field";
 import { OtpInput, type OtpInputRef } from "./otp-input";
-
-const tap = (element: Parameters<typeof fireEvent>[0]) => fireEvent(element, "accessibilityTap");
 
 describe("OtpInput", () => {
 	test("is one text field named by its accessibilityLabel, defaulting to Verification code", async () => {
@@ -257,10 +256,31 @@ describe("OtpInput", () => {
 			expect(screen.getByTestId("otp")).toHaveDisplayValue("");
 		});
 
+		// `editable={false}` is the platform's guard, not the component's. Text that reaches
+		// `onChangeText` regardless — a paste, an autofill, a test library that no longer checks
+		// `editable` — must not change the value.
+		test.each([
+			["disabled", { isDisabled: true }],
+			["read-only", { isReadOnly: true }],
+		])("a %s field drops text that reaches its handler anyway", async (_name, props) => {
+			const onValueChange = jest.fn();
+			const onComplete = jest.fn();
+			await renderWithProviders(
+				<OtpInput {...props} length={2} onComplete={onComplete} onValueChange={onValueChange} testID="otp" />
+			);
+			const field = screen.getByTestId("otp");
+			await act(async () => field.props.onChangeText("12"));
+			expect(onValueChange).not.toHaveBeenCalled();
+			expect(onComplete).not.toHaveBeenCalled();
+			expect(screen.getByTestId("otp")).toHaveDisplayValue("");
+		});
+
 		test("isReadOnly keeps it readable but not editable", async () => {
 			await renderWithProviders(<OtpInput defaultValue="12" isReadOnly testID="otp" />);
 			const field = screen.getByTestId("otp");
-			expect(field).not.toBeDisabled();
+			// Announced as enabled. Not `toBeDisabled`: from RNTL 14.1.1 that matcher counts a
+			// read-only TextInput as disabled, which is not what a screen reader hears.
+			expect(field.props.accessibilityState).toEqual(expect.objectContaining({ disabled: false }));
 			expect(field.props.readOnly).toBe(true);
 			expect(screen.getByTestId("otp")).toHaveDisplayValue("12");
 		});
@@ -300,6 +320,31 @@ describe("OtpInput", () => {
 			expect(await screen.findByLabelText("Sign-in code")).toBeOnTheScreen();
 		});
 
+		test("reads the label, required state, error and description on the hidden field only", async () => {
+			await renderWithProviders(
+				<Field isInvalid isRequired>
+					<Field.Label>Sign-in code</Field.Label>
+					<OtpInput testID="otp" />
+					<Field.Description>Sent by SMS.</Field.Description>
+					<Field.Error>That code is incorrect</Field.Error>
+				</Field>
+			);
+			const control = screen.getByTestId("otp");
+			expect(control).toHaveProp("accessibilityLabel", "Sign-in code, required");
+			expect(control).toHaveProp(
+				"accessibilityHint",
+				"Invalid: That code is incorrect. Sent by SMS. Enter the 6 digit code"
+			);
+		});
+
+		test("an own isRequired names it required outside a Field, and the default name survives", async () => {
+			await renderWithProviders(<OtpInput isRequired testID="otp" />);
+			expect(screen.getByTestId("otp")).toHaveProp("accessibilityLabel", "Verification code, required");
+			await renderWithProviders(<OtpInput testID="plain" />);
+			expect(screen.getByTestId("plain")).toHaveProp("accessibilityLabel", "Verification code");
+			expect(screen.getByTestId("plain")).toHaveProp("accessibilityHint", "Enter the 6 digit code");
+		});
+
 		test("an own accessibilityLabel beats the Field.Label", async () => {
 			await renderWithProviders(
 				<Field>
@@ -330,7 +375,7 @@ describe("OtpInput", () => {
 					<OtpInput />
 				</Field>
 			);
-			await tap(screen.getByTestId("row"));
+			await fireEvent.press(screen.getByTestId("row"));
 			expect(focus).toHaveBeenCalledTimes(1);
 		});
 
@@ -343,7 +388,7 @@ describe("OtpInput", () => {
 					<OtpInput isDisabled />
 				</Field>
 			);
-			await tap(screen.getByTestId("row"));
+			await fireEvent.press(screen.getByTestId("row"));
 			expect(focus).not.toHaveBeenCalled();
 		});
 	});
@@ -401,5 +446,42 @@ describe("OtpInput", () => {
 				"OtpInput.Separator must be rendered inside an <OtpInput>."
 			);
 		});
+	});
+});
+
+describe("OtpInput labels", () => {
+	const labels = {
+		defaultLabel: "Code",
+		hint: () => "Astuce",
+		progress: (entered: number, length: number) => `${entered}/${length}`,
+	};
+
+	test("the labels prop changes name, hint and value", async () => {
+		await renderWithProviders(<OtpInput labels={labels} length={4} testID="otp" />);
+		const field = screen.getByTestId("otp");
+		expect(field.props.accessibilityLabel).toBe("Code");
+		expect(field.props.accessibilityHint).toBe("Astuce");
+		expect(field.props.accessibilityValue).toEqual({ text: "0/4" });
+	});
+
+	test("a provider's labels change them", async () => {
+		await renderWithProviders(
+			<LabelsProvider labels={{ otpInput: { defaultLabel: "Code" } }}>
+				<OtpInput testID="otp" />
+			</LabelsProvider>
+		);
+		expect(screen.getByTestId("otp").props.accessibilityLabel).toBe("Code");
+	});
+
+	test("the prop wins over the provider, and accessibilityLabel/Hint win over both", async () => {
+		await renderWithProviders(
+			<LabelsProvider labels={{ otpInput: { defaultLabel: "Provider", hint: () => "P" } }}>
+				<OtpInput accessibilityHint="Own hint" labels={{ defaultLabel: "Prop" }} testID="a" />
+				<OtpInput accessibilityLabel="Own" labels={{ defaultLabel: "Prop" }} testID="b" />
+			</LabelsProvider>
+		);
+		expect(screen.getByTestId("a").props.accessibilityLabel).toBe("Prop");
+		expect(screen.getByTestId("a").props.accessibilityHint).toBe("Own hint");
+		expect(screen.getByTestId("b").props.accessibilityLabel).toBe("Own");
 	});
 });

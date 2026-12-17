@@ -94,6 +94,14 @@ Compound root plus `Message.Avatar`, `.Header`, `.Author`, `.Bubble`, `.Text`,
   `resolveMessageLabelParts` folds them: every text in order, first author and
   time. That costs one extra render on mount, which is the price of a label
   nobody has to pass twice. `accessibilityLabel` on the root replaces it.
+- **The spoken and drawn strings are `labels`, not literals.** Receipt words
+  (`status(type, reason)`), "You", "Typing" / "{author} is typing", the `more`
+  and `retry` action names and the drawn Retry come from `lib/labels` through
+  `useLabels`, resolved once on the root and shared through the context —
+  English, then `DelacourProvider`'s `labels`, then the message's own `labels`
+  prop. The resolvers take the labels as a trailing argument defaulting to
+  English, so their callers are unchanged. `Message.Status`'s `label` still wins
+  over the receipt words; the failed announcement speaks the labels' words.
 - **Role is `button` only with `onPress`;** otherwise `text`.
 - **Gestures have actions.** `onLongPress` is offered as `longpress` (TalkBack's
   gesture) and a named `more` (VoiceOver's rotor); `onRetry` on a failed message
@@ -105,7 +113,16 @@ Compound root plus `Message.Avatar`, `.Header`, `.Author`, `.Bubble`, `.Text`,
   a link, a pressable attachment, buttons in `Message.Actions` — would have that
   control hidden inside the merged element. `isCompound` leaves the root and the
   bubble non-accessible so each part is read on its own; exposing the message's
-  own press and long press is then the app's job.
+  own press and long press is then the app's job. In development a merged root
+  warns once (`warnInteractiveChildInAccessible`) when a child carries `onPress`,
+  `onLongPress` or a control role — a `Pressable` in `Message.Actions`, a
+  pressable chip in `Message.Reactions` — because it cannot mirror those: they
+  are the app's children, not the message's. The fix is `isCompound`.
+- **The drawn Retry is the root's `retry` action.** Merged, `Message.Status`
+  hides its Retry from assistive technology (`resolveMessageHiddenProps`:
+  `accessibilityElementsHidden` and `importantForAccessibility="no-hide-descendants"`),
+  so it is not a duplicate or unreachable stop; under `isCompound` it is its own
+  stop.
 - **Typing** is read as "Aria is typing" when an author is given and sits in a
   polite live region.
 

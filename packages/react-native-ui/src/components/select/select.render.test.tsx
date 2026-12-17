@@ -1,5 +1,6 @@
 import { describe, expect, jest, test } from "@jest/globals";
 import { type ReactElement, type ReactNode, useState } from "react";
+import { LabelsProvider } from "../../hooks/use-labels";
 import { act, fireEvent, renderWithProviders, screen, waitFor } from "../../test/render";
 import { BottomSheetProvider } from "../bottom-sheet";
 import { Button } from "../button";
@@ -93,6 +94,13 @@ describe("Select trigger", () => {
 		await openSheet("Your role");
 		expect(screen.getAllByText("Your role").length).toBeGreaterThan(0);
 		expect(screen.getByRole("radio", { name: "Designer" })).toBeOnTheScreen();
+	});
+
+	test("the title and search stay pinned while the rows scroll", async () => {
+		await renderSelect({ isSearchable: true, title: "Your role" });
+		await openSheet("Your role");
+		expect(screen.getByTestId("select-list")).toHaveProp("stickyHeaderIndices", [0]);
+		expect(screen.getByTestId("select-header")).toBeOnTheScreen();
 	});
 
 	test("a disabled select is disabled and never opens", async () => {
@@ -207,6 +215,34 @@ describe("Select single", () => {
 		expect(onValueChange).not.toHaveBeenCalled();
 		expect(trigger()).toHaveAccessibilityValue({ text: "Designer" });
 		await waitFor(() => expect(screen.queryByRole("radio", { name: "Engineer" })).not.toBeOnTheScreen());
+	});
+
+	test("onConfirm fires alone for the chosen row pressed again, and after onValueChange for a new pick", async () => {
+		const calls: string[] = [];
+		const onValueChange = jest.fn((_value: unknown) => void calls.push("change"));
+		const onConfirm = jest.fn((_value: unknown) => void calls.push("confirm"));
+		await renderSelect({ defaultValue: "designer", onConfirm, onValueChange });
+		await openSheet();
+		await tap(screen.getByRole("radio", { name: "Designer" }));
+		expect(onConfirm).toHaveBeenLastCalledWith("designer");
+		expect(onValueChange).not.toHaveBeenCalled();
+		await waitFor(() => expect(screen.queryByRole("radio", { name: "Engineer" })).not.toBeOnTheScreen());
+
+		await openSheet();
+		await tap(screen.getByRole("radio", { name: "Engineer" }));
+		expect(onConfirm).toHaveBeenLastCalledWith("engineer");
+		expect(onConfirm).toHaveBeenCalledTimes(2);
+		expect(calls).toEqual(["confirm", "change", "confirm"]);
+	});
+
+	test("isClearable: clearing the chosen row does not confirm", async () => {
+		const onConfirm = jest.fn();
+		const onValueChange = jest.fn();
+		await renderSelect({ defaultValue: "designer", isClearable: true, onConfirm, onValueChange });
+		await openSheet();
+		await tap(screen.getByRole("radio", { name: "Designer" }));
+		expect(onValueChange).toHaveBeenCalledWith(null);
+		expect(onConfirm).not.toHaveBeenCalled();
 	});
 
 	test("isClearable: pressing the chosen row clears it and reports null", async () => {
@@ -520,9 +556,28 @@ describe("Select in a Field", () => {
 			{ wrapper: Sheets }
 		);
 		expect(screen.getByRole("button", { name: "Role" })).toBeOnTheScreen();
-		await tap(screen.getByText("Role"));
+		await fireEvent.press(screen.getByText("Role", { includeHiddenElements: true }));
 		expect(screen.getByRole("button", { name: "Role" })).toBeExpanded();
 		expect(screen.getByRole("radio", { name: "Designer" })).toBeOnTheScreen();
+	});
+
+	test("reads required, the error and the description from the Field", async () => {
+		await renderWithProviders(
+			<Field isInvalid isRequired>
+				<Field.Label>Role</Field.Label>
+				<Select options={OPTIONS} placeholder="Choose" />
+				<Field.Description>Pick one.</Field.Description>
+				<Field.Error>Role is required</Field.Error>
+			</Field>,
+			{ wrapper: Sheets }
+		);
+		const trigger = screen.getByRole("button", { name: "Role, required" });
+		expect(trigger).toHaveProp("accessibilityHint", "Invalid: Role is required. Pick one. Opens a list of options");
+	});
+
+	test("outside a Field the name stays the placeholder and the hint stays its own", async () => {
+		await renderWithProviders(<Select options={OPTIONS} placeholder="Choose" />, { wrapper: Sheets });
+		expect(screen.getByRole("button", { name: "Choose" })).toHaveProp("accessibilityHint", "Opens a list of options");
 	});
 
 	test("inherits disabled from the Field, and an explicit false opts out", async () => {
@@ -573,7 +628,76 @@ describe("Select in a Field", () => {
 			{ wrapper: Sheets }
 		);
 		await openSheet("Role");
-		expect(screen.getAllByText("Role").length).toBeGreaterThan(1);
+		expect(screen.getAllByText("Role", { includeHiddenElements: true }).length).toBeGreaterThan(1);
+	});
+});
+
+describe("Select labels", () => {
+	const german = {
+		done: "Fertig",
+		empty: "Keine Treffer",
+		limitReached: "Limit erreicht",
+		opensList: "Öffnet eine Liste",
+		option: (label: string, description: string | undefined) => (description ? `${label} - ${description}` : label),
+		searchPlaceholder: "Suchen",
+		selectedCount: (count: number) => `${count} gewählt`,
+	};
+	const limited: SelectProps = {
+		defaultValue: ["designer", "engineer"],
+		isSearchable: true,
+		maxLabels: 1,
+		maxSelected: 2,
+		options: [
+			{ label: "Designer", value: "designer" },
+			{ label: "Engineer", value: "engineer" },
+			{ label: "Writer", value: "writer" },
+		],
+		selectionMode: "multiple",
+	};
+
+	test("the labels prop renames the hint, count, rows, search, empty list and Done", async () => {
+		await renderSelect({ ...limited, labels: german });
+		expect(trigger()).toHaveProp("accessibilityHint", "Öffnet eine Liste");
+		expect(trigger()).toHaveAccessibilityValue({ text: "2 gewählt" });
+		await openSheet();
+		expect(screen.getByRole("checkbox", { name: "Writer - Limit erreicht" })).toBeDisabled();
+		expect(screen.getByRole("button", { name: "Fertig" })).toBeOnTheScreen();
+		const search = screen.getByLabelText("Suchen");
+		expect(search).toBeOnTheScreen();
+		await fireEvent.changeText(search, "qqq");
+		expect(screen.getByText("Keine Treffer")).toBeOnTheScreen();
+	});
+
+	test("a LabelsProvider's labels rename it", async () => {
+		await renderWithProviders(
+			<LabelsProvider labels={{ select: german }}>
+				<Select {...limited} placeholder="Choose" />
+			</LabelsProvider>,
+			{ wrapper: Sheets }
+		);
+		expect(trigger()).toHaveProp("accessibilityHint", "Öffnet eine Liste");
+		expect(trigger()).toHaveAccessibilityValue({ text: "2 gewählt" });
+		await openSheet();
+		expect(screen.getByRole("checkbox", { name: "Writer - Limit erreicht" })).toBeDisabled();
+	});
+
+	test("the existing props win over the labels", async () => {
+		await renderSelect({
+			...limited,
+			doneText: "Apply",
+			emptyText: "Nothing",
+			formatSelectedCount: (count) => `${count} roles`,
+			labels: german,
+			limitReachedText: "Full",
+			searchPlaceholder: "Find",
+		});
+		expect(trigger()).toHaveAccessibilityValue({ text: "2 roles" });
+		await openSheet();
+		expect(screen.getByRole("checkbox", { name: "Writer - Full" })).toBeDisabled();
+		expect(screen.getByRole("button", { name: "Apply" })).toBeOnTheScreen();
+		const search = screen.getByLabelText("Find");
+		await fireEvent.changeText(search, "qqq");
+		expect(screen.getByText("Nothing")).toBeOnTheScreen();
 	});
 });
 

@@ -1,4 +1,5 @@
 import { createContext, type ReactElement, type ReactNode, use } from "react";
+import type { AlertLabels } from "../../lib/labels";
 import type { AlertSize, AlertStatus, AlertVariant } from "./alert.variants";
 
 export type AlertContextValue = {
@@ -8,13 +9,24 @@ export type AlertContextValue = {
 	variant: AlertVariant;
 	/** Size of the alert. */
 	size: AlertSize;
+	/** The resolved spoken strings: defaults, then the provider's, then the root's `labels`. */
+	labels: AlertLabels;
 	/**
 	 * Closes the alert — hides it when uncontrolled, and reports `false` through
 	 * `onOpenChange` either way. Lets an action inside the alert ("Got it")
 	 * dismiss it without the caller threading a setter down.
 	 */
 	dismiss: () => void;
+	/**
+	 * Tells the alert what a part says, so the alert can speak it. `Title` and `Description` call this
+	 * with their text and clear it on unmount; a dismissed alert's parts unmount, so re-opening it
+	 * registers them again and the alert is heard again.
+	 */
+	registerText: (part: AlertTextPart, text: string) => void;
 };
+
+/** The parts whose text the alert speaks. */
+export type AlertTextPart = "title" | "description";
 
 const AlertContext = createContext<AlertContextValue | null>(null);
 

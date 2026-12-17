@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { TimePickerLabels } from "../../lib/labels";
 import type { InputSize, InputVariant } from "../input/input.variants";
 import type { HourCycle, TimeMinuteStep, TimeValue } from "./time-picker.time";
 import type { TimePickerLayout, TimePickerPresentation, TimePickerVisibleRows } from "./time-picker.variants";
@@ -33,6 +34,18 @@ export type TimePickerWheelProps = TimePickerWheelOptions & {
 	value: TimeValue | null;
 	/** Fires each time a wheel comes to rest, with the time pulled onto the step and inside the bounds. */
 	onValueChange: (value: TimeValue) => void;
+	/**
+	 * The name each column leads with — "Reminder, Hour". Set when the wheel is a
+	 * whole field's control; `TimePicker presentation="inline"` sets it from the
+	 * `Field.Label`. Bare columns read "Hour", "Minute".
+	 */
+	accessibilityLabel?: string;
+	/** Spoken on every column — the field's error and description. */
+	accessibilityHint?: string;
+	/** Ends each column's name with ", required". Needs `accessibilityLabel`. */
+	isRequired?: boolean;
+	/** The spoken strings, laid over `DelacourProvider`'s `labels`, which sit over English. `accessibilityLabel` still wins over the column names' lead. */
+	labels?: Partial<TimePickerLabels>;
 	className?: string;
 	testID?: string;
 };
@@ -77,6 +90,11 @@ export type TimePickerProps = TimePickerWheelOptions & {
 	className?: string;
 	/** Lands where `className` does: the trigger in a sheet, the wheel inline. */
 	testID?: string;
+	/**
+	 * The spoken and default strings, laid over `DelacourProvider`'s `labels`, which sit over English.
+	 * `placeholder`, `title`, `doneLabel`, `clearLabel` and `accessibilityLabel` still win over it.
+	 */
+	labels?: Partial<TimePickerLabels>;
 	/** Omit for the default anatomy: a trigger with the value and a clock, and a sheet with the wheel. */
 	children?: ReactNode;
 };

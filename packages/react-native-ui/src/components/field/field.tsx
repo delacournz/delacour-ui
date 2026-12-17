@@ -1,5 +1,5 @@
-import { type ReactElement, useCallback, useMemo, useState } from "react";
-import { View, type ViewProps } from "react-native";
+import { type ReactElement, useCallback, useId, useMemo, useState } from "react";
+import type { ViewProps } from "react-native";
 import { Pressable } from "../pressable";
 import { type FieldContextValue, FieldProvider } from "./field.context";
 import { type FieldOrientation, fieldVariants, resolveFieldInteractive } from "./field.variants";
@@ -19,6 +19,11 @@ export type FieldProps = ViewProps & {
 	isInvalid?: boolean;
 	/** The control inside is unavailable. Fades the label and disables the control. */
 	isDisabled?: boolean;
+	/**
+	 * The control must hold a value. `Field.Label` draws an asterisk and the
+	 * control is announced as "Email, required". Validation stays the caller's.
+	 */
+	isRequired?: boolean;
 	className?: string;
 };
 
@@ -26,6 +31,7 @@ function FieldRoot({
 	orientation = "vertical",
 	isInvalid = false,
 	isDisabled = false,
+	isRequired = false,
 	className,
 	...props
 }: FieldProps): ReactElement {
@@ -43,33 +49,75 @@ function FieldRoot({
 	const [label, setLabel] = useState<string | null>(null);
 	const registerLabel = useCallback((next: string | null) => setLabel(next), []);
 
+	// The error and the description reach the control as its hint, so they are
+	// state for the same reason the label is.
+	const [error, setError] = useState<string | null>(null);
+	const registerError = useCallback((next: string | null) => setError(next), []);
+	const [description, setDescription] = useState<string | null>(null);
+	const registerDescription = useCallback((next: string | null) => setDescription(next), []);
+
+	// A count rather than a flag, so a control remounting under a key change
+	// releases its old claim after the new one is made without unhiding the label.
+	const [labelClaims, setLabelClaims] = useState(0);
+	const claimLabel = useCallback(() => {
+		setLabelClaims((count) => count + 1);
+		return () => setLabelClaims((count) => count - 1);
+	}, []);
+
+	const labelNativeID = `delacour-field-label-${useId()}`;
+
 	const context = useMemo<FieldContextValue>(
-		() => ({ isDisabled, isInvalid, label, orientation, registerLabel, registerPress }),
-		[isDisabled, isInvalid, label, orientation, registerLabel, registerPress]
+		() => ({
+			claimLabel,
+			description,
+			error,
+			isDisabled,
+			isInvalid,
+			isLabelClaimed: labelClaims > 0,
+			isRequired,
+			label,
+			labelNativeID,
+			orientation,
+			registerDescription,
+			registerError,
+			registerLabel,
+			registerPress,
+		}),
+		[
+			claimLabel,
+			description,
+			error,
+			isDisabled,
+			isInvalid,
+			isRequired,
+			label,
+			labelClaims,
+			labelNativeID,
+			orientation,
+			registerDescription,
+			registerError,
+			registerLabel,
+			registerPress,
+		]
 	);
 
 	const rootClassName = fieldVariants({ isDisabled, isInvalid, orientation }).root({ className });
 
-	// A field is layout until a control asks for the row — see `resolveFieldInteractive`.
-	if (!resolveFieldInteractive(controlPress)) {
-		return (
-			<FieldProvider value={context}>
-				<View accessibilityRole="none" className={rootClassName} {...props} />
-			</FieldProvider>
-		);
-	}
-
+	// One element type for the life of the field. Swapping a `View` for a
+	// `Pressable` when a control registers its press remounted every part —
+	// a `Field.Error` announced itself a second time, a typed value was lost.
+	// The row is `accessible={false}`, so it is no element to a screen reader:
+	// the control inside is. With no press registered it is disabled, and a
+	// touch on static text goes nowhere. See `resolveFieldInteractive`.
+	const isInteractive = resolveFieldInteractive(controlPress);
 	return (
 		<FieldProvider value={context}>
 			<Pressable
-				// The control inside is the accessibility element, not this row.
-				// Without it a screen reader would announce the label twice and
-				// offer a wrapper with no state of its own.
 				accessible={false}
 				className={rootClassName}
-				disabled={isDisabled}
+				disabled={isDisabled || !isInteractive}
 				feedback="none"
-				onPress={controlPress}
+				onPress={isInteractive ? controlPress : undefined}
 				{...props}
 			/>
 		</FieldProvider>
@@ -97,14 +145,23 @@ function FieldRoot({
  * `Switch` — reads "Volume" to a screen reader rather than a bare number. React
  * Native has no `<label for>`; this is that association. Only a plain string or
  * number label is lent, since a label built from elements has no text to read
- * before it renders.
+ * before it renders. Once a control has taken that name the label leaves the
+ * accessibility tree, so a swipe does not stop on "Email" twice.
+ *
+ * **Validity reaches the control too.** `isRequired` joins the control's name
+ * ("Email, required"), and `isInvalid`, the `Field.Error` text and the
+ * `Field.Description` text become its hint ("Invalid: Enter a valid email. We
+ * never share it."). React Native has no `aria-invalid`, `aria-required` or
+ * `aria-describedby`, so speech is the channel. A control wires all of it with
+ * one call to `useFieldControlAccessibility`.
  *
  * **The whole row drives the control**, once one offers a press through the same
  * context — so tapping "Accept the terms", or the description under it, ticks
  * the `Checkbox` beside it. A checkbox in a form is a small square next to a
- * sentence, and the sentence is the part people aim at. The row is a `Pressable`
- * with `feedback="none"` only while a control has registered; a field of static
- * text mounts no gesture detector at all.
+ * sentence, and the sentence is the part people aim at. The row is always a
+ * `Pressable` with `feedback="none"`, disabled until a control registers, so a
+ * registration never remounts the parts. It is no accessibility element: the
+ * control inside is.
  *
  * The text parts render the `Text` presets and pass a colour, never a size —
  * `Field.Label` *is* `Text.Label`. There is no `Field.Title`: on the web it

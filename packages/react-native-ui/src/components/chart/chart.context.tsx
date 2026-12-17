@@ -1,5 +1,6 @@
 import type { ChartOrientation, ChartScrubState } from "@delacour/react-native-charts";
 import { createContext, type ReactNode, useContext } from "react";
+import type { ChartLabels } from "../../lib/labels";
 import type {
 	ChartBarLayout,
 	ChartCandleColors,
@@ -51,6 +52,14 @@ export type ChartContextValue = {
 	 */
 	readonly pointKeys: readonly string[];
 	readonly orientation: ChartOrientation;
+	/**
+	 * Prints a series' value through its own axis' `formatLabel`, or
+	 * `undefined` when no `Chart.YAxis` sets one. A tooltip's `formatValue`
+	 * wins over it — see `resolveSeriesValueFormat`.
+	 */
+	readonly formatSeriesValue: ((value: unknown, key: string) => string) | undefined;
+	/** The resolved spoken strings: defaults, then the provider's, then the root's `labels`. */
+	readonly labels: ChartLabels;
 };
 
 /**

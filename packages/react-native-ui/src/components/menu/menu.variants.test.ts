@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { DELACOUR_DEFAULT_LABELS } from "../../lib/labels";
 import { declaredTokens } from "../../styles/theme-tokens.test";
 import {
 	MENU_DEFAULT_MIN_WIDTH,
@@ -7,6 +8,7 @@ import {
 	MENU_ENTER_SCALE,
 	MENU_MOTION,
 	MENU_PRESS,
+	MENU_TRIGGER_HINT,
 	type MenuPlacementInput,
 	menuVariants,
 	resolveCloseOnSelect,
@@ -14,6 +16,7 @@ import {
 	resolveMenuOrigin,
 	resolveMenuPhysicalAlign,
 	resolveMenuPlacement,
+	resolveMenuRowRole,
 	resolveMenuWidth,
 	resolveRadioNext,
 } from "./menu.variants";
@@ -273,10 +276,14 @@ describe("resolveMenuItemAccessibility", () => {
 		});
 	});
 
-	test("a radio announces selected", () => {
+	test("a radio announces checked, the state a radio role reads", () => {
 		expect(resolveMenuItemAccessibility({ isDisabled: false, isSelected: false, kind: "radio" })).toEqual({
+			checked: false,
 			disabled: false,
-			selected: false,
+		});
+		expect(resolveMenuItemAccessibility({ isDisabled: true, isSelected: true, kind: "radio" })).toEqual({
+			checked: true,
+			disabled: true,
 		});
 	});
 
@@ -285,6 +292,18 @@ describe("resolveMenuItemAccessibility", () => {
 			disabled: false,
 			expanded: true,
 		});
+	});
+});
+
+describe("resolveMenuRowRole", () => {
+	test("a radio row is a radio, so its checked state is read as a choice", () => {
+		expect(resolveMenuRowRole("radio")).toBe("radio");
+	});
+
+	test("every other row is a menuitem", () => {
+		expect(resolveMenuRowRole("item")).toBe("menuitem");
+		expect(resolveMenuRowRole("checkbox")).toBe("menuitem");
+		expect(resolveMenuRowRole("sub-trigger")).toBe("menuitem");
 	});
 });
 
@@ -396,5 +415,13 @@ describe("menu colour tokens", () => {
 	test("the reader found tokens at all", () => {
 		expect(colorTokens(menuVariants().background())).toContain("popover");
 		expect(colorTokens(menuVariants().itemDescription())).toContain("muted-foreground");
+	});
+});
+
+describe("menu labels", () => {
+	test("MENU_TRIGGER_HINT is the catalog default, in English", () => {
+		expect(MENU_TRIGGER_HINT).toBe(DELACOUR_DEFAULT_LABELS.menu.triggerHint);
+		expect(MENU_TRIGGER_HINT).toBe("Opens a menu");
+		expect(DELACOUR_DEFAULT_LABELS.menu.close).toBe("Close menu");
 	});
 });

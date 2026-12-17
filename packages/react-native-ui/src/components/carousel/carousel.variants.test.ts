@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { DELACOUR_DEFAULT_LABELS } from "../../lib/labels";
 import { declaredTokens } from "../../styles/theme-tokens.test";
 import {
 	CAROUSEL_CALM_DURATION_MS,
@@ -9,6 +10,7 @@ import {
 	CAROUSEL_DOT_POINTS,
 	CAROUSEL_GAP_POINTS,
 	CAROUSEL_PAN,
+	CAROUSEL_POSITION_ACTIONS,
 	CAROUSEL_SPRING,
 	COVERFLOW_MIN_OPACITY,
 	COVERFLOW_MIN_SCALE,
@@ -19,6 +21,7 @@ import {
 	resolveAutoplayNext,
 	resolveCaptionOpacity,
 	resolveCarouselA11yValue,
+	resolveCarouselPositionAccessibility,
 	resolveClampedIndex,
 	resolveCoverflow,
 	resolveDotLength,
@@ -320,13 +323,14 @@ describe("resolveAutoplayNext", () => {
 });
 
 describe("resolveAutoplayEnabled", () => {
-	const on = { autoplay: true, count: 3, isCalm: false, isDisabled: false, isScreenReader: false };
+	const on = { autoplay: true, count: 3, isCalm: false, isDisabled: false, isPaused: false, isScreenReader: false };
 
 	test("runs only when asked, with motion, no screen reader, enabled and more than one slide", () => {
 		expect(resolveAutoplayEnabled(on)).toBe(true);
 		expect(resolveAutoplayEnabled({ ...on, autoplay: false })).toBe(false);
 		expect(resolveAutoplayEnabled({ ...on, isCalm: true })).toBe(false);
 		expect(resolveAutoplayEnabled({ ...on, isScreenReader: true })).toBe(false);
+		expect(resolveAutoplayEnabled({ ...on, isPaused: true })).toBe(false);
 		expect(resolveAutoplayEnabled({ ...on, isDisabled: true })).toBe(false);
 		expect(resolveAutoplayEnabled({ ...on, count: 1 })).toBe(false);
 		expect(resolveAutoplayEnabled({ ...on, count: 0 })).toBe(false);
@@ -341,6 +345,15 @@ describe("resolveCarouselA11yValue", () => {
 
 	test("is empty with nothing to count", () => {
 		expect(resolveCarouselA11yValue(0, 0)).toBe("");
+	});
+
+	test("speaks through the labels it is given, one-based", () => {
+		const labels = {
+			...DELACOUR_DEFAULT_LABELS.carousel,
+			position: (current: number, count: number) => `${current}/${count}`,
+		};
+		expect(resolveCarouselA11yValue(1, 5, labels)).toBe("2/5");
+		expect(resolveCarouselA11yValue(0, 0, labels)).toBe("");
 	});
 });
 
@@ -398,5 +411,54 @@ describe("resolveSlideAccessibility", () => {
 			accessibilityElementsHidden: false,
 			importantForAccessibility: "auto",
 		});
+	});
+});
+
+describe("resolveCarouselPositionAccessibility", () => {
+	const labels = DELACOUR_DEFAULT_LABELS.carousel;
+
+	test("offers autoplay's actions after increment and decrement", () => {
+		const props = resolveCarouselPositionAccessibility({
+			accessibilityLabel: "Featured",
+			autoplayActions: [{ label: "Pause", name: "pause" }],
+			count: 3,
+			index: 0,
+			isDisabled: false,
+			labels,
+		});
+		expect(props.accessibilityActions).toEqual([
+			{ name: "increment" },
+			{ name: "decrement" },
+			{ label: "Pause", name: "pause" },
+		]);
+	});
+
+	test("is an adjustable named by the label, valued 'n of count', with both actions", () => {
+		const props = resolveCarouselPositionAccessibility({
+			accessibilityLabel: "Featured",
+			count: 5,
+			index: 1,
+			isDisabled: false,
+			labels,
+		});
+		expect(props.accessible).toBe(true);
+		expect(props.accessibilityRole).toBe("adjustable");
+		expect(props.accessibilityLabel).toBe("Featured");
+		expect(props.accessibilityValue).toEqual({ text: "2 of 5" });
+		expect(props.accessibilityState).toEqual({ disabled: false });
+		expect(props.accessibilityActions).toEqual(CAROUSEL_POSITION_ACTIONS);
+	});
+
+	test("offers no actions for a single slide and reports disabled", () => {
+		const props = resolveCarouselPositionAccessibility({
+			accessibilityLabel: undefined,
+			count: 1,
+			index: 0,
+			isDisabled: true,
+			labels,
+		});
+		expect(props.accessibilityActions).toBeUndefined();
+		expect(props.accessibilityState).toEqual({ disabled: true });
+		expect(props.accessibilityLabel).toBeUndefined();
 	});
 });

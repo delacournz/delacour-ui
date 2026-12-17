@@ -1,4 +1,5 @@
 import type { VariantProps } from "tailwind-variants";
+import { DELACOUR_DEFAULT_LABELS } from "../../lib/labels";
 import { tv } from "../../lib/tv";
 
 export const MENU_PLACEMENTS = ["top", "bottom"] as const;
@@ -63,8 +64,8 @@ export const MENU_ICON_TOKEN: Record<MenuItemVariant, string> = {
 /** Theme token an indicator (check, chevron) is drawn in. */
 export const MENU_INDICATOR_TOKEN = "popover-foreground";
 
-/** The accessibility hint a trigger carries. */
-export const MENU_TRIGGER_HINT = "Opens a menu";
+/** The English accessibility hint a trigger carries; the live one comes from `labels.triggerHint`. */
+export const MENU_TRIGGER_HINT = DELACOUR_DEFAULT_LABELS.menu.triggerHint;
 
 /** `align` as a screen edge: start and end swap under RTL, center does not. */
 export function resolveMenuPhysicalAlign(align: MenuAlign, isRTL: boolean): MenuPhysicalAlign {
@@ -244,9 +245,22 @@ export type MenuItemAccessibilityInput =
 export type MenuItemAccessibilityState = {
 	disabled: boolean;
 	checked?: boolean;
-	selected?: boolean;
 	expanded?: boolean;
 };
+
+/** The role a menu row announces. */
+export type MenuRowRole = "menuitem" | "radio";
+
+/**
+ * The role a row announces. React Native has no `menuitemradio`, and a
+ * `menuitem` with `selected` reads as a highlighted row rather than as one
+ * choice of several, so a radio row is a `radio` and announces `checked` —
+ * "Compact, radio button, checked" on VoiceOver and TalkBack alike. Every other
+ * row is a `menuitem`.
+ */
+export function resolveMenuRowRole(kind: MenuRowKind): MenuRowRole {
+	return kind === "radio" ? "radio" : "menuitem";
+}
 
 /** The `accessibilityState` a row announces — one source, so the matrix is testable. */
 export function resolveMenuItemAccessibility(input: MenuItemAccessibilityInput): MenuItemAccessibilityState {
@@ -256,7 +270,7 @@ export function resolveMenuItemAccessibility(input: MenuItemAccessibilityInput):
 		case "checkbox":
 			return { checked: input.isChecked, disabled: input.isDisabled };
 		case "radio":
-			return { disabled: input.isDisabled, selected: input.isSelected };
+			return { checked: input.isSelected, disabled: input.isDisabled };
 		case "sub-trigger":
 			return { disabled: input.isDisabled, expanded: input.isExpanded };
 		default:

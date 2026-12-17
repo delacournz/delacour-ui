@@ -106,7 +106,32 @@ Compound root plus `Avatar.Badge` and `Avatar.Group`.
 - **The overflow tile draws at most `99+` and reads the real number.** Three
   digits do not fit a small circle; a screen reader has room for `1234 more`.
   `onOverflowPress` turns the tile into a button — to open the full list.
+- **The spoken strings are the `labels` prop, not literals**: `button` (a pressable
+  avatar's name with no label, name or fallback), `overflow(count)` (the tile's
+  spoken name) and `overflowText(count, max)` (its drawn `+37` / `99+`) come from
+  `lib/labels` through `useLabels("avatar", labels)`. `Avatar` and `Avatar.Group`
+  each take `labels`; an `Avatar` in a group lays its own over the group's, key by key.
+  Precedence: `accessibilityLabel` / `name` / `fallback` ← `labels` prop ←
+  `DelacourProvider` `labels` ← English. `resolveAvatarAccessibilityLabel` and
+  `resolveAvatarOverflowLabel` take the labels as a trailing argument;
+  `AVATAR_BUTTON_FALLBACK_LABEL` is an alias of the English default.
 - **The overlap defaults to a third of the edge and is clamped.**
   `resolveAvatarOverlap` never slides a face further than a whole face nor
   backwards, and `overlap={0}` closes the stack into a plain row. A child's own
   `size` still beats the group's, but the overlap is computed from the group's.
+- **A pressable avatar reaches the minimum touch target with `hitSlop`, not size.**
+  `sm` and `md` draw under 44, so a tappable one takes slop up to the app's
+  minimum and the face stays the size it was. Inside `Avatar.Group` the slop is
+  capped at 0: the faces overlap, and slop would hand the press to the later face
+  rather than the one under the finger. A caller's own `hitSlop` wins.
+- **Avatar slop is theme-safe because a face is not a button token.** The edge is `size-8` …
+  `size-24`, the base spacing scale, which a density style (`--spacing-button-*`) does not
+  retune, so `AVATAR_SIZE_POINTS` stays the drawn edge and no live read is needed. A face
+  sized from a `--spacing-button-*` token would have to read it with `useThemeLength`.
+- **A pressable avatar is named for the person, not for its initials, on purpose.** The
+  drawn "RK" is an abbreviation of the name `Rawiri Kemp`, not a label of its own; naming the
+  control "RK" would tell a screen reader nothing, and "RK, Rawiri Kemp" reads the person twice.
+  The full name is the control's purpose, which is what a name must give. A person using
+  speech input says that name, or the number Voice Control overlays on it. Where the drawn text
+  is itself the label (`fallback` with no `name`) the two are identical. Pass `accessibilityLabel`
+  to name the action ("Open Rawiri Kemp's profile") when the person alone is not enough.

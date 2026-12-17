@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { createRef } from "react";
+import { LabelsProvider } from "../../hooks/use-labels";
 import { fireEvent, renderWithProviders, screen } from "../../test/render";
 import { Field } from "../field";
 import { TagInput } from "./tag-input";
@@ -613,6 +614,49 @@ describe("TagInput", () => {
 			);
 			expect(await screen.findByLabelText(LABEL)).toBeOnTheScreen();
 		});
+
+		test("the text field reads the required state, the error and the description", async () => {
+			await renderWithProviders(
+				<Field isInvalid isRequired>
+					<Field.Label>Recipients</Field.Label>
+					<TagInput testID="tags" />
+					<Field.Description>Press return to add.</Field.Description>
+					<Field.Error>Add a recipient</Field.Error>
+				</Field>
+			);
+			const input = screen.getByTestId("tags-input");
+			expect(input).toHaveProp("accessibilityLabel", "Recipients, required");
+			expect(input).toHaveProp("accessibilityHint", "Invalid: Add a recipient. Press return to add.");
+		});
+
+		test("overflowing max reads as invalid on the text field", async () => {
+			await renderWithProviders(
+				<Field>
+					<Field.Label>Recipients</Field.Label>
+					<TagInput allowOverflow defaultValue={["a", "b"]} max={1} testID="tags" />
+				</Field>
+			);
+			expect(screen.getByTestId("tags-input").props.accessibilityHint).toContain("Invalid");
+		});
+
+		test("a chip keeps its own name and takes no field hint", async () => {
+			await renderWithProviders(
+				<Field isInvalid>
+					<Field.Label>Recipients</Field.Label>
+					<TagInput defaultValue={["a"]} testID="tags" />
+					<Field.Error>Add a recipient</Field.Error>
+				</Field>
+			);
+			const chip = screen.getByTestId("tags-tag-0");
+			expect(chip.props.accessibilityHint).toBeUndefined();
+		});
+
+		test("outside a Field the label is the prop and there is no hint", async () => {
+			await renderWithProviders(<TagInput accessibilityLabel={LABEL} testID="tags" />);
+			const input = screen.getByTestId("tags-input");
+			expect(input).toHaveProp("accessibilityLabel", LABEL);
+			expect(input.props.accessibilityHint).toBeUndefined();
+		});
 	});
 
 	describe("parts outside a TagInput", () => {
@@ -650,6 +694,58 @@ describe("TagInput", () => {
 				/>
 			);
 			expect(screen.getByText("count:2")).toBeOnTheScreen();
+		});
+	});
+
+	describe("labels", () => {
+		test("the own labels prop names the controls and the announcements", async () => {
+			const announce = jest.fn();
+			await renderWithProviders(
+				<TagInput
+					accessibilityLabel={LABEL}
+					announce={announce}
+					defaultValue={["a"]}
+					isClearable
+					labels={{
+						added: (tags) => `Plus ${tags.join(" and ")}`,
+						clearAll: "Empty it",
+						remove: (tag) => `Drop ${tag}`,
+					}}
+				/>
+			);
+			expect(screen.getByRole("button", { name: "Drop a" })).toBeOnTheScreen();
+			expect(screen.getByRole("button", { name: "Empty it" })).toBeOnTheScreen();
+			await fireEvent.changeText(field(), "b,");
+			expect(announce).toHaveBeenCalledWith("Plus b");
+		});
+
+		test("a LabelsProvider supplies them", async () => {
+			await renderWithProviders(
+				<LabelsProvider labels={{ tagInput: { remove: (tag) => `Entferne ${tag}` } }}>
+					<TagInput accessibilityLabel={LABEL} defaultValue={["a"]} />
+				</LabelsProvider>
+			);
+			expect(screen.getByRole("button", { name: "Entferne a" })).toBeOnTheScreen();
+		});
+
+		test("the string props still win over labels", async () => {
+			const announce = jest.fn();
+			await renderWithProviders(
+				<TagInput
+					accessibilityLabel={LABEL}
+					announce={announce}
+					clearAccessibilityLabel="Wipe"
+					defaultValue={["a"]}
+					isClearable
+					labels={{ clearAll: "Empty it", rejectDuplicate: "Dup", remove: (tag) => `Drop ${tag}` }}
+					rejectMessages={{ duplicate: "Already added" }}
+					removeAccessibilityLabel={(tag) => `Delete ${tag}`}
+				/>
+			);
+			expect(screen.getByRole("button", { name: "Delete a" })).toBeOnTheScreen();
+			expect(screen.getByRole("button", { name: "Wipe" })).toBeOnTheScreen();
+			await fireEvent.changeText(field(), "a,");
+			expect(announce).toHaveBeenCalledWith("Already added");
 		});
 	});
 });

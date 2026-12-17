@@ -1,4 +1,6 @@
 import { createContext, type ReactElement, type ReactNode, use } from "react";
+import type { GestureType } from "react-native-gesture-handler";
+import type { CalendarLabels } from "../../lib/labels";
 import type { CalendarDate, CalendarSelectionState, Weekday } from "./calendar.date";
 import type { CalendarCaptionLayout } from "./calendar.types";
 import type { CalendarRangeRole, CalendarSize, CalendarVariant, CalendarView } from "./calendar.variants";
@@ -49,11 +51,15 @@ export type CalendarContextValue = {
 	showOutsideDays: boolean;
 	selectOutsideDays: boolean;
 	swipeToPage: boolean;
+	/** The gesture the year list blocks while it scrolls, or `undefined` to scroll as a plain list. */
+	yearListBlocksGesture: GestureType | undefined;
 	captionLayout: CalendarCaptionLayout;
 	/** The calendar's own `testID`, which its parts derive theirs from — see `resolvePartTestID`. */
 	testID: string | undefined;
 	/** The enclosing `Field.Label`'s text, which the caption reads before the month. */
 	label: string | null;
+	/** The resolved spoken strings: defaults, then the provider's, then the root's `labels`. */
+	labels: CalendarLabels;
 };
 
 const CalendarContext = createContext<CalendarContextValue | null>(null);

@@ -1,3 +1,4 @@
+export type { OtpInputLabels, OtpInputUnit } from "../../lib/labels";
 export { OtpInput, type OtpInputProps, type OtpInputRef } from "./otp-input";
 export {
 	type OtpInputContextValue,
@@ -21,7 +22,6 @@ export {
 	type OtpSlotState,
 	type OtpStateAxes,
 	resolveAccessibilityHint,
-	resolveAccessibilityLabel,
 	resolveAccessibilityValue,
 	resolveActiveIndex,
 	resolveAutofill,

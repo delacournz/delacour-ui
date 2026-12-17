@@ -1,7 +1,10 @@
 import { type ReactElement, type ReactNode, useEffect } from "react";
+import type { AccessibilityActionEvent } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { useCalmMotion } from "../../hooks/use-calm-motion";
+import { useMinimumHitTarget, useThemeLength } from "../../hooks/use-minimum-hit-target";
 import { IconChevronDownSmall, IconCrossSmall } from "../../icons/central";
+import { warnInteractiveChildInAccessible } from "../../lib/interactive-child";
 import { Slot } from "../../lib/slot";
 import { Icon } from "../icon";
 import type { InputSize } from "../input/input.variants";
@@ -10,7 +13,18 @@ import { resolveSelectIconToken, SELECT_CHEVRON_CALM_DURATION_MS, selectVariants
 import { Spinner } from "../spinner";
 import { Text } from "../text";
 import { useComboboxPart } from "./combobox.context";
-import { comboboxVariants, resolveComboboxTriggerClass } from "./combobox.variants";
+import {
+	COMBOBOX_TRIGGER_HEIGHTS,
+	comboboxTriggerHeightVariable,
+	comboboxVariants,
+	resolveComboboxClearHitSlop,
+	resolveComboboxTriggerActionOutcome,
+	resolveComboboxTriggerActions,
+	resolveComboboxTriggerClass,
+	resolveComboboxTriggerHitSlop,
+	resolveComboboxTriggerLabel,
+	resolveVisibleChips,
+} from "./combobox.variants";
 import { ComboboxChipRow } from "./combobox-chip-row";
 
 export type ComboboxTriggerProps = Omit<PressableProps, "onPress" | "disabled" | "children"> & {
@@ -24,8 +38,6 @@ export type ComboboxTriggerProps = Omit<PressableProps, "onPress" | "disabled" |
 };
 
 const CHEVRON_SPRING = { damping: 18, mass: 0.6, stiffness: 240 } as const;
-
-const CLEAR_HIT_SLOP = 8;
 
 /**
  * The chevron, half-turned while the sheet is open — Select's, motion and
@@ -74,11 +86,12 @@ ComboboxChevron.displayName = "DelacourUI.Combobox.Chevron";
  * chevron when the combobox is clearable and holds a value.
  *
  * The box is Select's, which is Input's — see `resolveComboboxTriggerClass` —
- * and it rings while the sheet is open. A screen reader hears a button named
- * by the enclosing `Field.Label`, valued with the label in single mode or
- * "N selected" in multiple; each chip is its own element with a `remove`
- * action. Read-only draws the chips without their remove control and never
- * opens.
+ * and it rings while the sheet is open. A screen reader hears one button named
+ * by the enclosing `Field.Label` (with the placeholder while it shows), valued
+ * with the label in single mode or "N selected" in multiple. The drawn clear
+ * button and chip remove controls are hidden from it and offered as actions on
+ * that button instead — `clear` and `remove:<value>`. Read-only draws the chips
+ * without their remove control, offers no actions and never opens.
  *
  * @example
  * <Combobox options={people}>
@@ -91,9 +104,12 @@ export function ComboboxTrigger({
 	asChild = false,
 	className,
 	children,
+	accessibilityActions,
+	onAccessibilityAction,
 	...props
 }: ComboboxTriggerProps): ReactElement {
 	const combobox = useComboboxPart("Combobox.Trigger");
+	const minimumHitTarget = useMinimumHitTarget();
 	const {
 		accessibilityLabel,
 		chipVariant,
@@ -104,6 +120,7 @@ export function ComboboxTrigger({
 		isLoading,
 		isOpen,
 		isReadOnly,
+		labels,
 		maxVisibleChips,
 		open,
 		placeholder,
@@ -116,26 +133,68 @@ export function ComboboxTrigger({
 		variant,
 	} = combobox;
 
+	const triggerHeight = useThemeLength(comboboxTriggerHeightVariable(size), COMBOBOX_TRIGGER_HEIGHTS[size]);
+	const triggerHitSlop = resolveComboboxTriggerHitSlop(triggerHeight, minimumHitTarget);
+	const isEditable = !isDisabled && !isReadOnly;
+	const hasValue = selectedOptions.length > 0;
+	const hasChips = selectionMode === "multiple" && hasValue && children === undefined;
+	const hasClear = isClearable && hasValue && isEditable;
+
 	const accessibility = {
-		accessibilityHint: isReadOnly ? undefined : "Opens a searchable list of options",
-		accessibilityLabel: accessibilityLabel ?? placeholder,
+		accessibilityHint: isReadOnly ? undefined : labels.triggerHint,
+		accessibilityLabel: asChild
+			? (accessibilityLabel ?? placeholder)
+			: resolveComboboxTriggerLabel({
+					hasValue: triggerText !== undefined || children !== undefined,
+					label: accessibilityLabel,
+					placeholder,
+					triggerInField: labels.triggerInField,
+				}),
 		accessibilityRole: "button" as const,
-		accessibilityState: { expanded: isOpen },
-		accessibilityValue: { text: triggerText ?? "" },
+		accessibilityState: { busy: isLoading || undefined, expanded: isOpen },
+		// No value at all rather than an empty one: TalkBack reads an empty value as a stray comma.
+		accessibilityValue: triggerText ? { text: triggerText } : undefined,
 		testID,
 	};
 
 	if (asChild) {
 		return (
-			<Slot {...accessibility} disabled={isDisabled} onPress={open} {...props}>
+			<Slot
+				{...accessibility}
+				accessibilityActions={accessibilityActions}
+				disabled={isDisabled}
+				onAccessibilityAction={onAccessibilityAction}
+				onPress={open}
+				{...props}
+			>
 				{children}
 			</Slot>
 		);
 	}
 
-	const isEditable = !isDisabled && !isReadOnly;
-	const hasValue = selectedOptions.length > 0;
-	const hasChips = selectionMode === "multiple" && hasValue && children === undefined;
+	warnInteractiveChildInAccessible({ accessible: true, children, component: "Combobox.Trigger" });
+
+	const drawnChips = hasChips
+		? selectedOptions.slice(
+				0,
+				maxVisibleChips === undefined
+					? selectedOptions.length
+					: resolveVisibleChips({ count: selectedOptions.length, max: maxVisibleChips }).visible
+			)
+		: [];
+	const triggerActions = resolveComboboxTriggerActions({
+		canClear: hasClear,
+		chips: drawnChips,
+		isEditable,
+		labels,
+	});
+	const actions = [...(accessibilityActions ?? []), ...triggerActions];
+	const handleAccessibilityAction = (event: AccessibilityActionEvent) => {
+		const outcome = resolveComboboxTriggerActionOutcome(event.nativeEvent.actionName, triggerActions);
+		if (outcome.type === "clear") clear();
+		else if (outcome.type === "remove") remove(outcome.value);
+		else onAccessibilityAction?.(event);
+	};
 	const select = selectVariants({ size, variant });
 	const slots = comboboxVariants({ size, variant });
 	const iconToken = resolveSelectIconToken(isInvalid);
@@ -147,6 +206,8 @@ export function ComboboxTrigger({
 		(hasChips ? (
 			<ComboboxChipRow
 				chipVariant={chipVariant}
+				isHiddenFromAccessibility
+				labels={labels}
 				maxVisible={maxVisibleChips}
 				onChipPress={isEditable ? open : undefined}
 				onRemove={isEditable ? remove : undefined}
@@ -160,20 +221,23 @@ export function ComboboxTrigger({
 			</Text>
 		));
 
-	const clearButton =
-		isClearable && hasValue && isEditable ? (
-			<Pressable
-				accessibilityLabel="Clear"
-				accessibilityRole="button"
-				className={slots.clear()}
-				feedback="fade"
-				hitSlop={CLEAR_HIT_SLOP}
-				onPress={clear}
-				testID={testID ? `${testID}-clear` : undefined}
-			>
-				<Icon color={iconToken} icon={IconCrossSmall} size={size} />
-			</Pressable>
-		) : null;
+	// The drawn clear is a duplicate of the trigger's `clear` action, so it carries no name or role
+	// of its own: iOS still reports a labelled button that hides only itself.
+	const clearButton = hasClear ? (
+		<Pressable
+			accessibilityElementsHidden
+			accessibilityRole="none"
+			accessible={false}
+			className={slots.clear()}
+			feedback="fade"
+			hitSlop={resolveComboboxClearHitSlop(size, minimumHitTarget)}
+			importantForAccessibility="no-hide-descendants"
+			onPress={clear}
+			testID={testID ? `${testID}-clear` : undefined}
+		>
+			<Icon color={iconToken} icon={IconCrossSmall} size={size} />
+		</Pressable>
+	) : null;
 
 	const suffix = isLoading ? (
 		<Spinner color={iconToken} size={size} />
@@ -190,6 +254,7 @@ export function ComboboxTrigger({
 	return (
 		<Pressable
 			{...accessibility}
+			accessibilityActions={actions.length > 0 ? actions : undefined}
 			className={resolveComboboxTriggerClass({
 				className,
 				hasChips,
@@ -201,6 +266,8 @@ export function ComboboxTrigger({
 			})}
 			disabled={isDisabled}
 			feedback={isReadOnly ? "none" : "fade"}
+			hitSlop={triggerHitSlop}
+			onAccessibilityAction={handleAccessibilityAction}
 			onPress={open}
 			{...props}
 		>

@@ -65,11 +65,14 @@
 			"registryDependencies": [
 				"icon",
 				"icons",
+				"labels",
 				"pressable",
 				"surface",
 				"text",
 				"tv",
-				"use-controllable-state"
+				"use-announce",
+				"use-controllable-state",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -116,12 +119,12 @@
 			],
 			"registryDependencies": [
 				"badge",
-				"calm-motion",
 				"icon",
 				"icons",
+				"looping-motion",
 				"spinner",
 				"text",
-				"use-calm-motion"
+				"use-looping-motion"
 			],
 			"dependencies": [],
 			"expoDependencies": [
@@ -154,6 +157,22 @@
 			]
 		},
 		{
+			"name": "announce",
+			"type": "registry:lib",
+			"title": "announce",
+			"description": "Screen-reader announcements by one route per platform, throttled and coalesced per key.",
+			"registryDependencies": [],
+			"dependencies": [],
+			"expoDependencies": [],
+			"devDependencies": [],
+			"files": [
+				"lib/announce.ts"
+			],
+			"testDependencies": [
+				"@types/bun"
+			]
+		},
+		{
 			"name": "attachment",
 			"type": "registry:ui",
 			"title": "Attachment",
@@ -165,11 +184,13 @@
 				"cn",
 				"icon",
 				"icons",
+				"labels",
 				"pressable",
 				"progress",
 				"text",
 				"tv",
-				"use-calm-motion"
+				"use-calm-motion",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -220,9 +241,12 @@
 				"cn",
 				"icon",
 				"icons",
+				"labels",
 				"pressable",
 				"text",
-				"tv"
+				"tv",
+				"use-labels",
+				"use-minimum-hit-target"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -263,9 +287,13 @@
 			"registryDependencies": [
 				"icon",
 				"icons",
+				"interactive-child",
+				"labels",
 				"pressable",
 				"text",
-				"tv"
+				"tv",
+				"use-labels",
+				"use-minimum-hit-target"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -276,6 +304,7 @@
 				"ui/badge/AGENTS.md",
 				"ui/badge/badge-close-button.tsx",
 				"ui/badge/badge-end-content.tsx",
+				"ui/badge/badge-label-text.ts",
 				"ui/badge/badge-label.tsx",
 				"ui/badge/badge-start-content.tsx",
 				"ui/badge/badge.context.tsx",
@@ -331,12 +360,15 @@
 				"icon",
 				"icons",
 				"input",
+				"labels",
 				"overlay",
 				"pressable",
 				"slot",
 				"text",
 				"tv",
-				"use-keyboard-state-sync"
+				"use-keyboard-state-sync",
+				"use-labels",
+				"use-minimum-hit-target"
 			],
 			"dependencies": [
 				"@delacour/react-native-bottom-sheet",
@@ -375,6 +407,7 @@
 				"ui/bottom-sheet/bottom-sheet-text-input.tsx",
 				"ui/bottom-sheet/bottom-sheet-title.tsx",
 				"ui/bottom-sheet/bottom-sheet-trigger.tsx",
+				"ui/bottom-sheet/bottom-sheet.context.tsx",
 				"ui/bottom-sheet/bottom-sheet.tsx",
 				"ui/bottom-sheet/bottom-sheet.variants.ts",
 				"ui/bottom-sheet/index.ts",
@@ -406,9 +439,11 @@
 			"registryDependencies": [
 				"icon",
 				"icons",
+				"labels",
 				"pressable",
 				"text",
-				"tv"
+				"tv",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -457,7 +492,8 @@
 				"separator",
 				"spinner",
 				"text",
-				"tv"
+				"tv",
+				"use-minimum-hit-target"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -503,15 +539,19 @@
 			"registryDependencies": [
 				"button",
 				"cn",
+				"direction",
 				"field",
 				"icon",
 				"icons",
+				"labels",
 				"pressable",
 				"surface",
 				"text",
 				"tv",
 				"use-calm-motion",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels",
+				"use-minimum-hit-target"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -622,12 +662,15 @@
 				"cn",
 				"icon",
 				"icons",
+				"labels",
 				"paging",
 				"slot",
 				"text",
 				"tv",
 				"use-calm-motion",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels",
+				"use-looping-motion"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -678,9 +721,11 @@
 			"registryDependencies": [
 				"cn",
 				"color",
+				"labels",
 				"text",
 				"tv",
 				"use-controllable-state",
+				"use-labels",
 				"use-theme-color"
 			],
 			"dependencies": [
@@ -696,10 +741,12 @@
 			"devDependencies": [],
 			"files": [
 				"ui/chart/AGENTS.md",
+				"ui/chart/chart-accessibility.ts",
 				"ui/chart/chart-area.tsx",
 				"ui/chart/chart-bar.tsx",
 				"ui/chart/chart-bars.tsx",
 				"ui/chart/chart-candlestick.tsx",
+				"ui/chart/chart-frame.tsx",
 				"ui/chart/chart-grid.tsx",
 				"ui/chart/chart-legend.tsx",
 				"ui/chart/chart-line.tsx",
@@ -717,6 +764,7 @@
 				"ui/chart/index.ts",
 				"ui/chart/pie-chart-center.tsx",
 				"ui/chart/pie-chart-label.tsx",
+				"ui/chart/pie-chart-slice-targets.tsx",
 				"ui/chart/pie-chart-slice.tsx",
 				"ui/chart/pie-chart-tooltip.tsx",
 				"ui/chart/pie-chart.context.tsx",
@@ -798,12 +846,16 @@
 			],
 			"registryDependencies": [
 				"badge",
+				"direction",
 				"icon",
 				"icons",
+				"labels",
 				"pressable",
 				"text",
 				"tv",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels",
+				"use-minimum-hit-target"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -845,7 +897,7 @@
 			],
 			"registryDependencies": [
 				"text",
-				"use-calm-motion"
+				"use-looping-motion"
 			],
 			"dependencies": [],
 			"expoDependencies": [
@@ -868,6 +920,7 @@
 				"@types/bun"
 			],
 			"renderTestRegistryDependencies": [
+				"provider",
 				"test-kit"
 			],
 			"renderTestDependencies": [
@@ -908,6 +961,7 @@
 				"pressable",
 				"text",
 				"tv",
+				"use-calm-motion",
 				"use-controllable-state"
 			],
 			"dependencies": [
@@ -975,11 +1029,14 @@
 				"icon",
 				"icons",
 				"input",
+				"labels",
 				"pressable",
 				"text",
 				"tv",
 				"use-calm-motion",
 				"use-controllable-state",
+				"use-labels",
+				"use-minimum-hit-target",
 				"use-theme-color"
 			],
 			"dependencies": [
@@ -1047,6 +1104,8 @@
 				"icon",
 				"icons",
 				"input",
+				"interactive-child",
+				"labels",
 				"pressable",
 				"select",
 				"slot",
@@ -1054,7 +1113,9 @@
 				"text",
 				"tv",
 				"use-calm-motion",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels",
+				"use-minimum-hit-target"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -1106,11 +1167,13 @@
 				"field",
 				"icon",
 				"icons",
+				"labels",
 				"pressable",
 				"text",
 				"tv",
 				"use-calm-motion",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -1171,9 +1234,13 @@
 				"controls"
 			],
 			"registryDependencies": [
+				"interactive-child",
+				"labels",
 				"menu",
 				"pressable",
-				"tv"
+				"tv",
+				"use-calm-motion",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -1218,9 +1285,12 @@
 			],
 			"registryDependencies": [
 				"cn",
+				"labels",
 				"text",
 				"tv",
-				"use-calm-motion"
+				"use-announce",
+				"use-calm-motion",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -1265,13 +1335,16 @@
 				"icon",
 				"icons",
 				"input",
+				"labels",
 				"pressable",
 				"text",
 				"tv",
 				"use-calm-motion",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels"
 			],
 			"dependencies": [
+				"@delacour/react-native-bottom-sheet",
 				"tailwind-variants"
 			],
 			"expoDependencies": [],
@@ -1302,8 +1375,8 @@
 				"test-kit"
 			],
 			"renderTestDependencies": [
-				"@delacour/react-native-bottom-sheet",
-				"@jest/globals"
+				"@jest/globals",
+				"react-native-gesture-handler"
 			]
 		},
 		{
@@ -1324,6 +1397,7 @@
 				"icon",
 				"icons",
 				"input",
+				"labels",
 				"pressable",
 				"separator",
 				"tabs",
@@ -1331,7 +1405,8 @@
 				"time-picker",
 				"tv",
 				"use-calm-motion",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -1384,12 +1459,16 @@
 				"compose-refs",
 				"icon",
 				"icons",
+				"labels",
+				"modal-accessibility",
 				"overlay",
 				"pressable",
 				"slot",
 				"text",
 				"tv",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels",
+				"use-minimum-hit-target"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -1474,12 +1553,16 @@
 				"compose-refs",
 				"icon",
 				"icons",
+				"labels",
+				"modal-accessibility",
 				"overlay",
 				"pressable",
 				"slot",
 				"text",
 				"tv",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels",
+				"use-minimum-hit-target"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -1594,10 +1677,13 @@
 			],
 			"registryDependencies": [
 				"icon",
+				"labels",
 				"pressable",
 				"text",
 				"tv",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels",
+				"use-modal-accessibility"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -1640,9 +1726,13 @@
 			"registryDependencies": [
 				"button",
 				"dialog",
+				"field",
 				"input",
+				"labels",
 				"tv",
-				"use-controllable-state"
+				"use-announce",
+				"use-controllable-state",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -1691,10 +1781,12 @@
 				"forms"
 			],
 			"registryDependencies": [
+				"label",
 				"pressable",
 				"separator",
 				"text",
-				"tv"
+				"tv",
+				"use-announce"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -1704,6 +1796,7 @@
 			"files": [
 				"ui/field/AGENTS.md",
 				"ui/field/field-content.tsx",
+				"ui/field/field-control.ts",
 				"ui/field/field-description.tsx",
 				"ui/field/field-error.tsx",
 				"ui/field/field-group.tsx",
@@ -1742,11 +1835,14 @@
 				"cn",
 				"icon",
 				"icons",
+				"interactive-child",
+				"labels",
 				"pressable",
 				"surface",
 				"tv",
 				"use-calm-motion",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -1791,10 +1887,13 @@
 				"button",
 				"icon",
 				"icons",
+				"labels",
+				"looping-motion",
 				"surface",
 				"text",
 				"tv",
-				"use-calm-motion",
+				"use-labels",
+				"use-looping-motion",
 				"use-theme-color"
 			],
 			"dependencies": [
@@ -1892,6 +1991,7 @@
 			],
 			"registryDependencies": [
 				"icon",
+				"interactive-child",
 				"pressable",
 				"text",
 				"tv",
@@ -1998,12 +2098,15 @@
 				"cn",
 				"icon",
 				"icons",
+				"labels",
 				"paging",
 				"pressable",
 				"text",
 				"tv",
 				"use-calm-motion",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels",
+				"use-modal-accessibility"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -2059,7 +2162,8 @@
 				"icon",
 				"pressable",
 				"text",
-				"tv"
+				"tv",
+				"use-minimum-hit-target"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -2095,6 +2199,22 @@
 			]
 		},
 		{
+			"name": "interactive-child",
+			"type": "registry:lib",
+			"title": "interactiveChild",
+			"description": "A development warning when an accessible container swallows a control a screen reader cannot reach.",
+			"registryDependencies": [],
+			"dependencies": [],
+			"expoDependencies": [],
+			"devDependencies": [],
+			"files": [
+				"lib/interactive-child.ts"
+			],
+			"testDependencies": [
+				"@types/bun"
+			]
+		},
+		{
 			"name": "item",
 			"type": "registry:ui",
 			"title": "Item",
@@ -2104,6 +2224,7 @@
 			],
 			"registryDependencies": [
 				"icon",
+				"interactive-child",
 				"list-group",
 				"pressable",
 				"separator",
@@ -2179,11 +2300,13 @@
 				"cn",
 				"icon",
 				"icons",
+				"labels",
 				"separator",
 				"surface",
 				"text",
 				"tv",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels"
 			],
 			"dependencies": [
 				"@delacour/react-native-charts",
@@ -2262,6 +2385,22 @@
 			]
 		},
 		{
+			"name": "labels",
+			"type": "registry:lib",
+			"title": "labels",
+			"description": "Every string the components speak or show on their own, with English defaults and the merge order.",
+			"registryDependencies": [],
+			"dependencies": [],
+			"expoDependencies": [],
+			"devDependencies": [],
+			"files": [
+				"lib/labels.ts"
+			],
+			"testDependencies": [
+				"@types/bun"
+			]
+		},
+		{
 			"name": "leaderboard",
 			"type": "registry:ui",
 			"title": "Leaderboard",
@@ -2273,10 +2412,12 @@
 				"empty-state",
 				"icon",
 				"icons",
+				"labels",
 				"pressable",
 				"surface",
 				"text",
-				"tv"
+				"tv",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -2361,6 +2502,24 @@
 			]
 		},
 		{
+			"name": "looping-motion",
+			"type": "registry:lib",
+			"title": "loopingMotion",
+			"description": "Why a looping animation holds — calm motion, a screen reader or the user's pause — and its pause actions.",
+			"registryDependencies": [
+				"labels"
+			],
+			"dependencies": [],
+			"expoDependencies": [],
+			"devDependencies": [],
+			"files": [
+				"lib/looping-motion.ts"
+			],
+			"testDependencies": [
+				"@types/bun"
+			]
+		},
+		{
 			"name": "map",
 			"type": "registry:ui",
 			"title": "Map",
@@ -2372,9 +2531,13 @@
 				"button",
 				"icon",
 				"icons",
+				"labels",
+				"pressable",
 				"surface",
 				"text",
 				"tv",
+				"use-labels",
+				"use-minimum-hit-target",
 				"use-theme-color"
 			],
 			"dependencies": [
@@ -2432,6 +2595,7 @@
 				"icon",
 				"icons",
 				"input",
+				"labels",
 				"pressable",
 				"tabs",
 				"text",
@@ -2439,7 +2603,8 @@
 				"toggle-button",
 				"tv",
 				"use-calm-motion",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -2533,7 +2698,8 @@
 			"registryDependencies": [
 				"cn",
 				"tv",
-				"use-calm-motion",
+				"use-controllable-state",
+				"use-looping-motion",
 				"use-theme-color"
 			],
 			"dependencies": [],
@@ -2578,12 +2744,16 @@
 				"compose-refs",
 				"icon",
 				"icons",
+				"labels",
+				"modal-accessibility",
 				"pressable",
 				"separator",
 				"slot",
 				"text",
 				"tv",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels",
+				"use-modal-accessibility"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -2660,10 +2830,13 @@
 				"cn",
 				"icon",
 				"icons",
+				"interactive-child",
+				"labels",
 				"pressable",
 				"text",
 				"tv",
-				"use-calm-motion"
+				"use-calm-motion",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -2717,11 +2890,13 @@
 				"cn",
 				"icon",
 				"icons",
+				"labels",
 				"pressable",
 				"spinner",
 				"text",
 				"tv",
-				"use-calm-motion"
+				"use-calm-motion",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -2810,6 +2985,22 @@
 			]
 		},
 		{
+			"name": "modal-accessibility",
+			"type": "registry:lib",
+			"title": "modalAccessibility",
+			"description": "Where focus lands in a modal container, and when it holds a screen reader and takes the escape scrub.",
+			"registryDependencies": [],
+			"dependencies": [],
+			"expoDependencies": [],
+			"devDependencies": [],
+			"files": [
+				"lib/modal-accessibility.ts"
+			],
+			"testDependencies": [
+				"@types/bun"
+			]
+		},
+		{
 			"name": "navigation-theme",
 			"type": "registry:lib",
 			"title": "navigationTheme",
@@ -2843,9 +3034,12 @@
 				"icon",
 				"icons",
 				"input",
+				"labels",
 				"pressable",
 				"tv",
-				"use-controllable-state"
+				"use-announce",
+				"use-controllable-state",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -2891,10 +3085,12 @@
 			"registryDependencies": [
 				"field",
 				"input",
+				"labels",
 				"pressable",
 				"tv",
 				"use-calm-motion",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -2933,7 +3129,8 @@
 				"overlays"
 			],
 			"registryDependencies": [
-				"tv"
+				"tv",
+				"use-modal-accessibility"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -2956,6 +3153,7 @@
 				"ui/overlay/overlay.tsx",
 				"ui/overlay/overlay.variants.ts",
 				"ui/overlay/use-overlay-back-handler.ts",
+				"ui/overlay/use-overlay-modal-accessibility.ts",
 				"ui/overlay/use-overlay-presence.ts"
 			],
 			"testRegistryDependencies": [
@@ -2985,11 +3183,13 @@
 				"color",
 				"icon",
 				"icons",
+				"labels",
 				"pressable",
 				"screen",
 				"surface",
 				"text",
 				"tv",
+				"use-labels",
 				"use-theme-color"
 			],
 			"dependencies": [
@@ -3045,10 +3245,13 @@
 			"registryDependencies": [
 				"icon",
 				"icons",
+				"labels",
 				"pressable",
 				"text",
 				"tv",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels",
+				"use-minimum-hit-target"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -3117,10 +3320,12 @@
 				"cn",
 				"icon",
 				"icons",
+				"labels",
 				"pressable",
 				"text",
 				"tv",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -3180,12 +3385,15 @@
 			"registryDependencies": [
 				"icon",
 				"icons",
+				"labels",
 				"overlay",
 				"pressable",
 				"slot",
 				"text",
 				"tv",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels",
+				"use-minimum-hit-target"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -3240,9 +3448,13 @@
 				"cn",
 				"icon",
 				"icons",
+				"interactive-child",
+				"labels",
 				"pressable",
 				"text",
 				"tv",
+				"use-announce",
+				"use-labels",
 				"use-theme-color"
 			],
 			"dependencies": [
@@ -3260,6 +3472,7 @@
 				"ui/post/post-action.tsx",
 				"ui/post/post-author.tsx",
 				"ui/post/post-body.tsx",
+				"ui/post/post-card-action.tsx",
 				"ui/post/post-community.tsx",
 				"ui/post/post-footer.tsx",
 				"ui/post/post-header.tsx",
@@ -3335,8 +3548,10 @@
 				"feedback"
 			],
 			"registryDependencies": [
+				"labels",
 				"text",
-				"tv"
+				"tv",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -3384,10 +3599,13 @@
 				"cn",
 				"icon",
 				"icons",
+				"labels",
 				"pressable",
 				"text",
 				"tv",
-				"use-controllable-state"
+				"use-announce",
+				"use-controllable-state",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -3430,8 +3648,11 @@
 				"primitives"
 			],
 			"registryDependencies": [
+				"labels",
 				"use-calm-motion",
-				"use-keyboard-state-sync"
+				"use-keyboard-state-sync",
+				"use-labels",
+				"use-minimum-hit-target"
 			],
 			"dependencies": [],
 			"expoDependencies": [
@@ -3463,7 +3684,9 @@
 			],
 			"registryDependencies": [
 				"cn",
+				"labels",
 				"tv",
+				"use-labels",
 				"use-theme-color"
 			],
 			"dependencies": [],
@@ -3515,6 +3738,7 @@
 				"cn",
 				"field",
 				"input",
+				"labels",
 				"pressable",
 				"progress",
 				"radio",
@@ -3526,7 +3750,8 @@
 				"textarea",
 				"toggle-button",
 				"tv",
-				"use-calm-motion"
+				"use-calm-motion",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -3622,10 +3847,12 @@
 			],
 			"registryDependencies": [
 				"field",
+				"labels",
 				"pressable",
 				"text",
 				"tv",
 				"use-controllable-state",
+				"use-labels",
 				"use-theme-color"
 			],
 			"dependencies": [
@@ -3675,11 +3902,15 @@
 				"compose-refs",
 				"icon",
 				"icons",
+				"labels",
 				"pressable",
 				"spinner",
 				"text",
 				"tv",
+				"use-announce",
 				"use-keyboard-state-sync",
+				"use-labels",
+				"use-minimum-hit-target",
 				"use-scroll-source",
 				"use-theme-color"
 			],
@@ -3726,6 +3957,7 @@
 				"ui/screen/screen.tsx",
 				"ui/screen/screen.types.ts",
 				"ui/screen/screen.variants.ts",
+				"ui/screen/use-screen-labels.ts",
 				"ui/screen/use-screen-scroll-insets.ts"
 			],
 			"testDependencies": [
@@ -4038,11 +4270,14 @@
 				"icon",
 				"icons",
 				"input",
+				"labels",
 				"pressable",
 				"spinner",
 				"tv",
 				"use-calm-motion",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels",
+				"use-minimum-hit-target"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -4088,10 +4323,14 @@
 			],
 			"registryDependencies": [
 				"compose-refs",
+				"labels",
+				"modal-accessibility",
 				"pressable",
 				"text",
 				"tv",
 				"use-controllable-state",
+				"use-labels",
+				"use-modal-accessibility",
 				"use-scroll-sections",
 				"use-theme-color"
 			],
@@ -4141,10 +4380,14 @@
 			],
 			"registryDependencies": [
 				"compose-refs",
+				"labels",
+				"modal-accessibility",
 				"pressable",
 				"text",
 				"tv",
 				"use-controllable-state",
+				"use-labels",
+				"use-modal-accessibility",
 				"use-scroll-sections"
 			],
 			"dependencies": [
@@ -4197,13 +4440,15 @@
 				"icon",
 				"icons",
 				"input",
+				"labels",
 				"pressable",
 				"slot",
 				"spinner",
 				"text",
 				"tv",
 				"use-calm-motion",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -4252,11 +4497,13 @@
 				"button",
 				"icon",
 				"icons",
+				"labels",
 				"pressable",
 				"separator",
 				"text",
 				"tv",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -4335,10 +4582,12 @@
 				"field",
 				"icon",
 				"icons",
+				"labels",
 				"pressable",
 				"text",
 				"tv",
 				"use-calm-motion",
+				"use-labels",
 				"use-theme-color"
 			],
 			"dependencies": [
@@ -4367,7 +4616,8 @@
 				"ui/signature/signature.stroke.ts",
 				"ui/signature/signature.tsx",
 				"ui/signature/signature.types.ts",
-				"ui/signature/signature.variants.ts"
+				"ui/signature/signature.variants.ts",
+				"ui/signature/signature.warn.ts"
 			],
 			"testRegistryDependencies": [
 				"styles"
@@ -4394,6 +4644,7 @@
 			"registryDependencies": [
 				"cn",
 				"tv",
+				"use-announce",
 				"use-calm-motion",
 				"use-theme-color"
 			],
@@ -4408,6 +4659,7 @@
 				"ui/skeleton/index.ts",
 				"ui/skeleton/skeleton-clock.ts",
 				"ui/skeleton/skeleton-group.tsx",
+				"ui/skeleton/skeleton-loaded.ts",
 				"ui/skeleton/skeleton-shimmer.tsx",
 				"ui/skeleton/skeleton.context.tsx",
 				"ui/skeleton/skeleton.tsx",
@@ -4436,11 +4688,15 @@
 				"color",
 				"icon",
 				"icons",
+				"interactive-child",
+				"labels",
 				"pressable",
 				"slider",
 				"toggle-button",
 				"tv",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels",
+				"use-minimum-hit-target"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -4495,11 +4751,14 @@
 			"registryDependencies": [
 				"icon",
 				"icons",
+				"labels",
 				"pressable",
 				"spinner",
 				"text",
 				"tv",
+				"use-announce",
 				"use-controllable-state",
+				"use-labels",
 				"use-theme-color"
 			],
 			"dependencies": [
@@ -4543,10 +4802,12 @@
 			],
 			"registryDependencies": [
 				"field",
+				"labels",
 				"pressable",
 				"text",
 				"tv",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -4616,8 +4877,11 @@
 				"cn",
 				"icon",
 				"icons",
+				"interactive-child",
+				"labels",
 				"pressable",
-				"tv"
+				"tv",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -4703,10 +4967,12 @@
 				"layout"
 			],
 			"registryDependencies": [
+				"labels",
 				"pressable",
 				"splitter",
 				"tv",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -4751,9 +5017,12 @@
 				"layout"
 			],
 			"registryDependencies": [
+				"labels",
 				"pressable",
 				"tv",
-				"use-controllable-state"
+				"use-announce",
+				"use-controllable-state",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -4801,10 +5070,13 @@
 				"button",
 				"cn",
 				"icon",
+				"labels",
 				"pressable",
 				"text",
 				"tv",
-				"use-controllable-state"
+				"use-announce",
+				"use-controllable-state",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -4853,11 +5125,13 @@
 			"registryDependencies": [
 				"icon",
 				"icons",
+				"labels",
 				"pressable",
 				"spinner",
 				"text",
 				"tv",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -4932,13 +5206,16 @@
 				"icon",
 				"icons",
 				"item",
+				"labels",
 				"list-group",
 				"pressable",
 				"separator",
 				"text",
 				"tv",
+				"use-announce",
 				"use-calm-motion",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -5036,6 +5313,7 @@
 			"registryDependencies": [
 				"cn",
 				"icon",
+				"interactive-child",
 				"pressable",
 				"text",
 				"tv"
@@ -5140,10 +5418,13 @@
 				"color",
 				"icon",
 				"icons",
+				"labels",
 				"pressable",
 				"surface",
 				"text",
 				"tv",
+				"use-labels",
+				"use-minimum-hit-target",
 				"use-theme-color"
 			],
 			"dependencies": [
@@ -5200,6 +5481,7 @@
 				"text",
 				"tv",
 				"use-controllable-state",
+				"use-minimum-hit-target",
 				"use-theme-color"
 			],
 			"dependencies": [
@@ -5255,11 +5537,13 @@
 				"icon",
 				"icons",
 				"input",
+				"labels",
 				"pressable",
 				"text",
 				"tv",
 				"use-calm-motion",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -5467,7 +5751,8 @@
 				"cn",
 				"text",
 				"tv",
-				"use-calm-motion"
+				"use-calm-motion",
+				"use-looping-motion"
 			],
 			"dependencies": [],
 			"expoDependencies": [
@@ -5509,8 +5794,11 @@
 			],
 			"registryDependencies": [
 				"input",
+				"labels",
 				"text",
-				"tv"
+				"tv",
+				"use-announce",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -5549,9 +5837,11 @@
 				"field",
 				"icon",
 				"icons",
+				"labels",
 				"pressable",
 				"toggle-button",
-				"tv"
+				"tv",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -5597,11 +5887,13 @@
 				"icon",
 				"icons",
 				"input",
+				"labels",
 				"pressable",
 				"text",
 				"tv",
 				"use-calm-motion",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -5656,10 +5948,13 @@
 			"registryDependencies": [
 				"icon",
 				"icons",
+				"interactive-child",
+				"labels",
 				"pressable",
 				"surface",
 				"text",
 				"tv",
+				"use-labels",
 				"use-theme-color"
 			],
 			"dependencies": [
@@ -5717,13 +6012,17 @@
 			],
 			"registryDependencies": [
 				"alert",
+				"announce",
 				"icon",
 				"icons",
+				"labels",
 				"overlay",
 				"pressable",
 				"spinner",
 				"text",
-				"tv"
+				"tv",
+				"use-announce",
+				"use-labels"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -5870,10 +6169,13 @@
 			],
 			"registryDependencies": [
 				"button",
+				"labels",
 				"pressable",
 				"text",
 				"tv",
 				"use-controllable-state",
+				"use-labels",
+				"use-modal-accessibility",
 				"use-theme-color"
 			],
 			"dependencies": [
@@ -5924,10 +6226,13 @@
 			"registryDependencies": [
 				"icon",
 				"icons",
+				"labels",
 				"pressable",
 				"text",
 				"tv",
-				"use-controllable-state"
+				"use-controllable-state",
+				"use-labels",
+				"use-minimum-hit-target"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -5983,6 +6288,27 @@
 			]
 		},
 		{
+			"name": "use-announce",
+			"type": "registry:hook",
+			"title": "useAnnounce",
+			"description": "announce(), useAnnounce() and useAnnouncement() — heard once on iOS, Android and the web.",
+			"registryDependencies": [
+				"announce"
+			],
+			"dependencies": [],
+			"expoDependencies": [],
+			"devDependencies": [],
+			"files": [
+				"hooks/use-announce.ts"
+			],
+			"renderTestRegistryDependencies": [
+				"test-kit"
+			],
+			"renderTestDependencies": [
+				"@jest/globals"
+			]
+		},
+		{
 			"name": "use-calm-motion",
 			"type": "registry:hook",
 			"title": "useCalmMotion",
@@ -6029,6 +6355,78 @@
 			"devDependencies": [],
 			"files": [
 				"hooks/use-keyboard-state-sync.tsx"
+			]
+		},
+		{
+			"name": "use-labels",
+			"type": "registry:hook",
+			"title": "useLabels",
+			"description": "A component's spoken strings, and the provider an app translates them with.",
+			"registryDependencies": [
+				"labels"
+			],
+			"dependencies": [],
+			"expoDependencies": [],
+			"devDependencies": [],
+			"files": [
+				"hooks/use-labels.tsx"
+			]
+		},
+		{
+			"name": "use-looping-motion",
+			"type": "registry:hook",
+			"title": "useLoopingMotion",
+			"description": "Holds a loop under calm motion or a screen reader, with a user pause (WCAG 2.2.2).",
+			"registryDependencies": [
+				"labels",
+				"looping-motion",
+				"use-calm-motion",
+				"use-controllable-state",
+				"use-labels"
+			],
+			"dependencies": [],
+			"expoDependencies": [],
+			"devDependencies": [],
+			"files": [
+				"hooks/use-looping-motion.ts"
+			],
+			"renderTestRegistryDependencies": [
+				"test-kit"
+			],
+			"renderTestDependencies": [
+				"@jest/globals"
+			]
+		},
+		{
+			"name": "use-minimum-hit-target",
+			"type": "registry:hook",
+			"title": "useMinimumHitSlop",
+			"description": "The hitSlop that grows a small control to the minimum touch target, and the provider an Android app opts into 48dp with.",
+			"registryDependencies": [
+				"pressable"
+			],
+			"dependencies": [],
+			"expoDependencies": [
+				"uniwind"
+			],
+			"devDependencies": [],
+			"files": [
+				"hooks/use-minimum-hit-target.tsx"
+			]
+		},
+		{
+			"name": "use-modal-accessibility",
+			"type": "registry:hook",
+			"title": "useModalAccessibility",
+			"description": "A modal container's VoiceOver containment and escape, with focus moved in on open and back to the trigger on close.",
+			"registryDependencies": [
+				"modal-accessibility"
+			],
+			"dependencies": [],
+			"expoDependencies": [],
+			"devDependencies": [],
+			"files": [
+				"hooks/use-modal-accessibility.ts"
 			]
 		},
 		{

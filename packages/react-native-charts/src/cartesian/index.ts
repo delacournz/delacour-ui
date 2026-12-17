@@ -10,7 +10,10 @@ export type {
 	ChartContextValue,
 	ChartOrientation,
 	ChartStep,
+	SecondaryYAxisOptions,
 	XKeyOf,
+	YAxisId,
+	YAxisOptions,
 	YKeyOf,
 } from "./cartesian-chart.types";
 export { type CanvasSize, useCanvasSize } from "./hooks/use-canvas-size";

@@ -1,10 +1,12 @@
 import { LinearGradient } from "expo-linear-gradient";
 import type { ReactElement } from "react";
 import { StyleSheet, View, type ViewProps } from "react-native";
-import Animated, { interpolate, useAnimatedStyle } from "react-native-reanimated";
+import Animated, { interpolate, useAnimatedStyle, useDerivedValue } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useThemeColor } from "../../hooks/use-theme-color";
 import { transparentOf } from "../../lib/color";
 import { useScreenPart } from "./screen.context";
+import { resolveScrollShadowBottom } from "./screen.variants";
 
 /** How tall the fade is, in points, when a caller names no size. */
 const SCROLL_SHADOW_SIZE = 28;
@@ -62,7 +64,11 @@ export type ScreenScrollShadowProps = Omit<ViewProps, "children" | "pointerEvent
 	 * finally starts — which is the whole artefact this is here to avoid.
 	 */
 	coverTop?: number;
-	/** Points of solid colour below the gradient, for chrome floating at the end. */
+	/**
+	 * Points of solid colour below the gradient, for chrome floating at the end
+	 * above the footer. The footer itself needs none: the fade already starts at
+	 * its top edge, and an `overlay` footer is painted solid beneath.
+	 */
 	coverBottom?: number;
 	className?: string;
 };
@@ -88,9 +94,17 @@ export type ScreenScrollShadowProps = Omit<ViewProps, "children" | "pointerEvent
  * `SectionList`, `LegendList` and `ChatList` all publish to the same context.
  *
  * **It places itself against the screen's own chrome.** The top fade starts at
- * the navbar's measured height and the bottom above the footer's, both read from
- * the same context, so it is correct under either placement without a caller
- * measuring anything.
+ * the navbar's measured height — its outer box, safe-area band included — and the
+ * bottom at the footer's top edge: its measured content plus its padding, its
+ * floating gap and the safe-area inset (`resolveScrollShadowBottom`). Anchoring at
+ * the content height alone hid the band behind the footer, where it peeked out
+ * at a floating tab bar's rounded ends.
+ *
+ * **Under an `overlay` footer it paints solid down to the screen edge.** That
+ * footer draws no backing, so a fade ending at its top edge would let rows run
+ * crisp again behind the footer and the home indicator. A `static` footer is
+ * opaque chrome and gets no fill. Mount this BEFORE the footer: paint order is
+ * source order, and a fill mounted after an overlay footer covers it.
  *
  * **`coverTop` extends the band, it does not move it.** Chrome floating between
  * the navbar and the body — a tab bar, say — wants the content already gone
@@ -119,7 +133,15 @@ export type ScreenScrollShadowProps = Omit<ViewProps, "children" | "pointerEvent
  *
  * @example
  * // Under a bar floating over the content.
- * <Screen.ScrollShadow insetTop={barHeight} />
+ * <Screen.ScrollShadow coverTop={barHeight} />
+ *
+ * @example
+ * // Over a floating footer: the fade sits above it, solid beneath.
+ * <Screen>
+ *   <Screen.ScrollArea>{rows}</Screen.ScrollArea>
+ *   <Screen.ScrollShadow />
+ *   <Screen.Footer>{tabBar}</Screen.Footer>
+ * </Screen>
  */
 export function ScreenScrollShadow({
 	size = SCROLL_SHADOW_SIZE,
@@ -130,9 +152,11 @@ export function ScreenScrollShadow({
 	coverBottom = 0,
 	className,
 	style,
+	testID,
 	...props
 }: ScreenScrollShadowProps): ReactElement {
 	const { scrollY, contentHeight, layoutHeight, navbar, footer } = useScreenPart("Screen.ScrollShadow");
+	const { bottom: safeAreaBottom } = useSafeAreaInsets();
 	const background = useThemeColor("background");
 	const paint = color ?? background;
 	const faded = transparentOf(paint);
@@ -147,22 +171,53 @@ export function ScreenScrollShadow({
 		top: anchor === "parent" ? 0 : navbar.height.value,
 	}));
 
-	const bottomStyle = useAnimatedStyle(() => {
-		const maxScroll = contentHeight.value - layoutHeight.value;
-		const bottom = anchor === "parent" ? 0 : footer.height.value + footer.overlayHeight.value;
-		if (maxScroll <= 0) return { bottom, opacity: 0 };
-
-		return { bottom, opacity: interpolate(scrollY.value, [maxScroll - ramp, maxScroll], [1, 0], "clamp") };
+	// The band starts at the footer's top edge and, under an overlay footer,
+	// a solid fill reaches from there to the screen edge. Both share one opacity
+	// so a short page, or the end of a long one, shows neither.
+	const bottomEdge = useDerivedValue(() => {
+		if (anchor === "parent") return { anchor: 0, fill: false };
+		return resolveScrollShadowBottom({
+			footerHeight: footer.height.value,
+			footerOverlayHeight: footer.overlayHeight.value,
+			footerPlacement: footer.placement.value,
+			safeAreaBottom,
+		});
 	});
+
+	const bottomOpacity = useDerivedValue(() => {
+		const maxScroll = contentHeight.value - layoutHeight.value;
+		if (maxScroll <= 0) return 0;
+		return interpolate(scrollY.value, [maxScroll - ramp, maxScroll], [1, 0], "clamp");
+	});
+
+	const bottomStyle = useAnimatedStyle(() => ({ bottom: bottomEdge.value.anchor, opacity: bottomOpacity.value }));
+
+	// One point taller than the anchor, so the fill tucks under the band's
+	// opaque edge rather than leaving a hairline seam where two views meet.
+	const fillStyle = useAnimatedStyle(() => ({
+		height: bottomEdge.value.fill ? bottomEdge.value.anchor + 1 : 0,
+		opacity: bottomOpacity.value,
+	}));
+
+	const partTestID = (part: "top" | "bottom" | "fill") => (testID ? `${testID}-${part}` : undefined);
 
 	// Without a colour to fade from there is no honest gradient to draw, and the
 	// keyword `transparent` is not a substitute — see `transparentOf`.
 	if (!(paint && faded)) return <View />;
 
 	return (
-		<View className={className} pointerEvents="none" style={[StyleSheet.absoluteFill, style]} {...props}>
+		<View
+			className={className}
+			pointerEvents="none"
+			style={[StyleSheet.absoluteFill, style]}
+			testID={testID}
+			{...props}
+		>
 			{edges === "bottom" ? null : (
-				<Animated.View style={[{ height: coverTop + size, left: 0, position: "absolute", right: 0 }, topStyle]}>
+				<Animated.View
+					style={[{ height: coverTop + size, left: 0, position: "absolute", right: 0 }, topStyle]}
+					testID={partTestID("top")}
+				>
 					<LinearGradient
 						colors={[paint, paint, faded]}
 						locations={[0, coverTop / (coverTop + size), 1]}
@@ -172,7 +227,17 @@ export function ScreenScrollShadow({
 			)}
 
 			{edges === "top" ? null : (
-				<Animated.View style={[{ height: coverBottom + size, left: 0, position: "absolute", right: 0 }, bottomStyle]}>
+				<Animated.View
+					style={[{ backgroundColor: paint, bottom: 0, left: 0, position: "absolute", right: 0 }, fillStyle]}
+					testID={partTestID("fill")}
+				/>
+			)}
+
+			{edges === "top" ? null : (
+				<Animated.View
+					style={[{ height: coverBottom + size, left: 0, position: "absolute", right: 0 }, bottomStyle]}
+					testID={partTestID("bottom")}
+				>
 					<LinearGradient
 						colors={[faded, paint, paint]}
 						locations={[0, size / (coverBottom + size), 1]}

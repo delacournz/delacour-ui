@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { useState } from "react";
+import { AccessibilityInfo, Platform } from "react-native";
+import { resetAnnouncer } from "../../hooks/use-announce";
+import { LabelsProvider } from "../../hooks/use-labels";
 import { fireEvent, renderWithProviders, screen } from "../../test/render";
 import { Field } from "../field";
 import { NumberInput } from "./number-input";
@@ -7,11 +10,16 @@ import type { NumberInputValue } from "./number-input.format";
 
 const FIELD = "Quantity";
 
+const originalOS = Platform.OS;
+function setPlatform(os: typeof Platform.OS) {
+	Object.defineProperty(Platform, "OS", { configurable: true, get: () => os });
+}
+
 function adjust(name: "increment" | "decrement") {
 	return fireEvent(screen.getByRole("adjustable"), "accessibilityAction", { nativeEvent: { actionName: name } });
 }
 
-function pressStepper(label: "Increase" | "Decrease") {
+function pressStepper(label: string) {
 	return fireEvent(screen.getByRole("button", { name: label }), "accessibilityAction", {
 		nativeEvent: { actionName: "activate" },
 	});
@@ -334,6 +342,42 @@ describe("NumberInput", () => {
 	});
 
 	describe("inside a Field", () => {
+		test("a required, invalid Field reaches the field as name and hint", async () => {
+			await renderWithProviders(
+				<Field isInvalid isRequired>
+					<Field.Label>Guests</Field.Label>
+					<NumberInput defaultValue={2} />
+					<Field.Description>Up to 10.</Field.Description>
+					<Field.Error>Too many</Field.Error>
+				</Field>
+			);
+			const field = screen.getByRole("adjustable");
+			expect(field).toHaveProp("accessibilityLabel", "Guests, required");
+			expect(field).toHaveProp("accessibilityHint", "Invalid: Too many. Up to 10.");
+			expect(screen.getByText(/Guests/, { includeHiddenElements: true })).toHaveProp(
+				"importantForAccessibility",
+				"no-hide-descendants"
+			);
+		});
+
+		test("its own accessibilityLabel wins and the label stays readable", async () => {
+			await renderWithProviders(
+				<Field>
+					<Field.Label>Guests</Field.Label>
+					<NumberInput accessibilityLabel="Party size" defaultValue={2} />
+				</Field>
+			);
+			expect(screen.getByRole("adjustable")).toHaveProp("accessibilityLabel", "Party size");
+			expect(screen.getByText("Guests")).toHaveProp("importantForAccessibility", "auto");
+		});
+
+		test("outside a Field the name is the one given and there is no hint", async () => {
+			await renderWithProviders(<NumberInput accessibilityLabel={FIELD} defaultValue={2} />);
+			const field = screen.getByRole("adjustable");
+			expect(field).toHaveProp("accessibilityLabel", FIELD);
+			expect(field.props.accessibilityHint).toBeUndefined();
+		});
+
 		test("the Field.Label text becomes the accessible name", async () => {
 			await renderWithProviders(
 				<Field>
@@ -359,7 +403,7 @@ describe("NumberInput", () => {
 					/>
 				</Field>
 			);
-			await fireEvent(screen.getByTestId("row"), "accessibilityTap");
+			await fireEvent.press(screen.getByTestId("row"));
 			expect(focus).toHaveBeenCalledTimes(1);
 		});
 
@@ -422,5 +466,180 @@ describe("NumberInput", () => {
 				"step must be greater than 0"
 			);
 		});
+	});
+});
+
+describe("NumberInput announcements", () => {
+	let spoken: jest.SpiedFunction<typeof AccessibilityInfo.announceForAccessibilityWithOptions>;
+
+	beforeEach(() => {
+		resetAnnouncer();
+		setPlatform("ios");
+		jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => {});
+		spoken = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions").mockImplementation(() => {});
+		spoken.mockClear();
+	});
+
+	afterEach(() => {
+		setPlatform(originalOS);
+		jest.restoreAllMocks();
+	});
+
+	test("a stepper activation speaks the formatted value", async () => {
+		await renderWithProviders(<NumberInput accessibilityLabel={FIELD} defaultValue={1233} />);
+		await pressStepper("Increase");
+		expect(spoken).toHaveBeenCalledTimes(1);
+		expect(spoken).toHaveBeenCalledWith("1,234", { queue: true });
+	});
+
+	test("reaching a bound names it", async () => {
+		await renderWithProviders(<NumberInput accessibilityLabel={FIELD} defaultValue={9} max={10} />);
+		await pressStepper("Increase");
+		expect(spoken).toHaveBeenLastCalledWith("10, maximum", { queue: true });
+	});
+
+	test("a burst of steps is heard as its first and last value", async () => {
+		jest.useFakeTimers();
+		try {
+			await renderWithProviders(<NumberInput accessibilityLabel={FIELD} defaultValue={0} />);
+			await pressStepper("Increase");
+			await pressStepper("Increase");
+			await pressStepper("Increase");
+			expect(spoken).toHaveBeenCalledTimes(1);
+			await jest.advanceTimersByTimeAsync(600);
+			expect(spoken.mock.calls.map(([message]) => message)).toEqual(["1", "3"]);
+		} finally {
+			jest.useRealTimers();
+		}
+	});
+
+	test("the field's own adjustable actions are not announced", async () => {
+		await renderWithProviders(<NumberInput accessibilityLabel={FIELD} defaultValue={2} />);
+		await adjust("increment");
+		expect(spoken).not.toHaveBeenCalled();
+	});
+
+	test("a controlled value change is not announced", async () => {
+		const { rerender } = await renderWithProviders(<NumberInput accessibilityLabel={FIELD} value={1} />);
+		await rerender(<NumberInput accessibilityLabel={FIELD} value={5} />);
+		expect(spoken).not.toHaveBeenCalled();
+	});
+
+	test("announce={false} is silent", async () => {
+		await renderWithProviders(<NumberInput accessibilityLabel={FIELD} announce={false} defaultValue={1} />);
+		await pressStepper("Increase");
+		expect(spoken).not.toHaveBeenCalled();
+	});
+
+	test("Android speaks through announceForAccessibility", async () => {
+		setPlatform("android");
+		const android = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => {});
+		android.mockClear();
+		await renderWithProviders(<NumberInput accessibilityLabel={FIELD} defaultValue={1} />);
+		await pressStepper("Increase");
+		expect(android).toHaveBeenCalledWith("2");
+	});
+});
+
+describe("NumberInput labels", () => {
+	const FRENCH = {
+		decrease: "Diminuer",
+		increase: "Augmenter",
+		limit: (text: string, bound: "max" | "min") =>
+			`${text}, ${bound === "max" ? "maximum atteint" : "minimum atteint"}`,
+	};
+
+	beforeEach(() => {
+		resetAnnouncer();
+		setPlatform("ios");
+		jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => {});
+	});
+
+	afterEach(() => {
+		setPlatform(originalOS);
+		jest.restoreAllMocks();
+	});
+
+	test("the labels prop renames the steppers and the limit announcement", async () => {
+		const spoken = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions").mockImplementation(() => {});
+		await renderWithProviders(<NumberInput accessibilityLabel={FIELD} defaultValue={9} labels={FRENCH} max={10} />);
+		expect(screen.getByRole("button", { name: "Diminuer" })).toBeOnTheScreen();
+		await pressStepper("Augmenter");
+		expect(spoken).toHaveBeenLastCalledWith("10, maximum atteint", { queue: true });
+	});
+
+	test("the provider's labels rename the steppers", async () => {
+		await renderWithProviders(
+			<LabelsProvider labels={{ numberInput: { increase: "Augmenter" } }}>
+				<NumberInput accessibilityLabel={FIELD} defaultValue={1} />
+			</LabelsProvider>
+		);
+		expect(screen.getByRole("button", { name: "Augmenter" })).toBeOnTheScreen();
+		expect(screen.getByRole("button", { name: "Decrease" })).toBeOnTheScreen();
+	});
+
+	test("the prop wins over the provider", async () => {
+		await renderWithProviders(
+			<LabelsProvider labels={{ numberInput: { increase: "Augmenter" } }}>
+				<NumberInput accessibilityLabel={FIELD} defaultValue={1} labels={{ increase: "Mehr" }} />
+			</LabelsProvider>
+		);
+		expect(screen.getByRole("button", { name: "Mehr" })).toBeOnTheScreen();
+	});
+
+	test("a stepper's own accessibilityLabel wins over the labels", async () => {
+		await renderWithProviders(
+			<NumberInput accessibilityLabel={FIELD} defaultValue={1} labels={FRENCH}>
+				<NumberInput.Decrement accessibilityLabel="Moins" />
+				<NumberInput.Field />
+				<NumberInput.Increment />
+			</NumberInput>
+		);
+		expect(screen.getByRole("button", { name: "Moins" })).toBeOnTheScreen();
+		expect(screen.getByRole("button", { name: "Augmenter" })).toBeOnTheScreen();
+	});
+});
+
+describe("NumberInput in a Field", () => {
+	let spoken: jest.SpiedFunction<typeof AccessibilityInfo.announceForAccessibilityWithOptions>;
+
+	beforeEach(() => {
+		resetAnnouncer();
+		setPlatform("ios");
+		jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => {});
+		spoken = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions").mockImplementation(() => {});
+		spoken.mockClear();
+	});
+
+	afterEach(() => {
+		setPlatform(originalOS);
+		jest.restoreAllMocks();
+	});
+
+	function InvalidTerm() {
+		const [months, setMonths] = useState<NumberInputValue>(14);
+		return (
+			<Field isInvalid={months !== null && months > 12}>
+				<Field.Label>Term in months</Field.Label>
+				<NumberInput commitMode="validate" max={12} min={1} onValueChange={setMonths} value={months} />
+				<Field.Description>Between 1 and 12.</Field.Description>
+				<Field.Error>A term runs at most 12 months.</Field.Error>
+			</Field>
+		);
+	}
+
+	test("an invalid value speaks its Field.Error once at mount", async () => {
+		await renderWithProviders(<InvalidTerm />);
+		const errors = spoken.mock.calls.filter(([message]) => message === "A term runs at most 12 months.");
+		expect(errors).toHaveLength(1);
+		expect(spoken).toHaveBeenCalledTimes(1);
+	});
+
+	test("the group box is not a focus stop and the parts are reachable by role and name", async () => {
+		await renderWithProviders(<InvalidTerm />);
+		expect(screen.getByRole("button", { name: "Decrease" })).toBeOnTheScreen();
+		expect(screen.getByRole("button", { name: "Increase" })).toBeOnTheScreen();
+		expect(screen.getByRole("adjustable", { name: "Term in months" })).toBeOnTheScreen();
+		expect(screen.getAllByRole("button")).toHaveLength(2);
 	});
 });

@@ -1,7 +1,10 @@
 import { type ReactElement, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { TextInputInstance } from "react-native";
+import { useAnnounce } from "../../hooks/use-announce";
 import { useControllableState } from "../../hooks/use-controllable-state";
+import { useLabels } from "../../hooks/use-labels";
 import { cn } from "../../lib/cn";
+import type { NumberInputLabels } from "../../lib/labels";
 import { useFieldContext } from "../field/field.context";
 import type { InputSize, InputVariant } from "../input/input.variants";
 import { InputGroup } from "../input/input-group";
@@ -25,7 +28,7 @@ import {
 	toEditableString,
 } from "./number-input.format";
 import type { NumberInputFieldOwnProps } from "./number-input.types";
-import { NUMBER_INPUT_GROUP_CLASS } from "./number-input.variants";
+import { NUMBER_INPUT_GROUP_CLASS, resolveStepAnnouncement } from "./number-input.variants";
 import { NumberInputDecrement } from "./number-input-decrement";
 import { NumberInputField } from "./number-input-field";
 import { NumberInputIncrement } from "./number-input-increment";
@@ -68,15 +71,23 @@ export type NumberInputProps = {
 	isDisabled?: boolean;
 	/** The value can be read and selected but not changed: the steppers are off and the field takes no typing. */
 	isReadOnly?: boolean;
+	/**
+	 * Speaks the new value after a stepper press — a tap, a hold (first and last value only) or a
+	 * screen reader's activation — because focus stays on the stepper. Typing and controlled changes
+	 * are never announced. Default `true`.
+	 */
+	announce?: boolean;
 	/** Played on each step. A step that reaches a limit plays `light` instead. `false` silences both. */
 	haptic?: false | HapticFeedback;
 	placeholder?: string;
 	/** Merged onto the `Input.Group` row. */
 	className?: string;
-	/** Read by a screen reader. Defaults to an enclosing `Field.Label`'s text. */
+	/** Read by a screen reader. Defaults to an enclosing `Field.Label`'s text, with "required" when the `Field` is. */
 	accessibilityLabel?: string;
 	/** Forwarded to the `TextInput` — `testID`, `returnKeyType`, focus and submit handlers. */
 	inputProps?: NumberInputFieldOwnProps;
+	/** Overrides for the spoken strings (stepper names, the limit announcement). Merged over the provider's and the English defaults. */
+	labels?: Partial<NumberInputLabels>;
 	/** A custom anatomy. Defaults to `Decrement`, `Field`, `Increment`. */
 	children?: ReactNode;
 };
@@ -99,11 +110,13 @@ function NumberInputRoot({
 	isInvalid,
 	isDisabled,
 	isReadOnly = false,
+	announce: shouldAnnounce = true,
 	haptic = "selection",
 	placeholder,
 	className,
 	accessibilityLabel,
 	inputProps,
+	labels: labelsProp,
 	children,
 }: NumberInputProps): ReactElement {
 	if (process.env.NODE_ENV !== "production" && !(step > 0)) {
@@ -171,6 +184,18 @@ function NumberInputRoot({
 			return result;
 		},
 		[commit, commitDraft, config, locale, precision, setDraft]
+	);
+
+	const labels = useLabels("numberInput", labelsProp);
+	const speak = useAnnounce();
+	const announceStep = useCallback(
+		(result: StepResult, direction: 1 | -1) => {
+			const text = formatNumber(result.value, { formatOptions, locale, precision });
+			speak(resolveStepAnnouncement({ direction, reachedLimit: result.reachedLimit, text }, labels), {
+				enabled: shouldAnnounce,
+			});
+		},
+		[formatOptions, labels, locale, precision, shouldAnnounce, speak]
 	);
 
 	const setValue = useCallback(
@@ -245,10 +270,14 @@ function NumberInputRoot({
 
 	const context = useMemo<NumberInputInternalContextValue>(
 		() => ({
-			accessibilityLabel: accessibilityLabel ?? field?.label ?? undefined,
+			// Only the caller's own name. An enclosing `Field`'s label, required state,
+			// error and description reach the `Input` inside the field part itself,
+			// which claims the label once.
+			accessibilityLabel,
 			// A screen reader reads what is on screen: the draft while editing, so a
 			// half-typed entry is not announced as the value it replaces.
 			accessibilityText: displayText,
+			announceStep,
 			canDecrement,
 			canIncrement,
 			config,
@@ -262,6 +291,7 @@ function NumberInputRoot({
 			isFocused,
 			isInvalid: resolvedIsInvalid,
 			isReadOnly,
+			labels,
 			largeStepMultiplier,
 			locale,
 			max,
@@ -279,17 +309,18 @@ function NumberInputRoot({
 		}),
 		[
 			accessibilityLabel,
+			announceStep,
 			canDecrement,
 			canIncrement,
 			config,
 			displayText,
 			draft,
-			field?.label,
 			haptic,
 			inputProps,
 			isEditable,
 			isFocused,
 			isReadOnly,
+			labels,
 			largeStepMultiplier,
 			locale,
 			max,

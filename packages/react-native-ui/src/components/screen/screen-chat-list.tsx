@@ -235,11 +235,12 @@ const ScreenChatListFlat = forwardRef(function ScreenChatListFlatRender<ItemT>(
 		ListHeaderComponent: ListHeaderComponentProp,
 		ListFooterComponent: ListFooterComponentProp,
 		contentContainerStyle,
+		isActive,
 		...props
 	}: ScreenChatListFlatProps<ItemT>,
 	ref: ForwardedRef<FlatList<ItemT>>
 ): ReactElement {
-	const { scrollHandler, insetTopAnimatedStyle } = useScreenScrollInsets("chat");
+	const { scrollHandler, insetTopAnimatedStyle } = useScreenScrollInsets("chat", undefined, { isActive });
 	const composerSpacer = useChatComposerBaseSpacerHeight(composerBaseHeight);
 	const composerGrowthPadding = useChatComposerGrowthPadding();
 	const { bottom } = useSafeAreaInsets();
@@ -374,11 +375,12 @@ const ScreenChatListLegend = forwardRef(function ScreenChatListLegendRender<Item
 		initialScrollAtEnd = true,
 		maintainScrollAtEnd = true,
 		maintainVisibleContentPosition,
+		isActive,
 		...props
 	}: ScreenChatListLegendProps<ItemT>,
 	ref: ForwardedRef<LegendListRef>
 ): ReactElement {
-	const { insetTopAnimatedStyle, scrollHandler } = useScreenScrollInsets("chat");
+	const { insetTopAnimatedStyle, scrollHandler } = useScreenScrollInsets("chat", undefined, { isActive });
 	const composerSpacer = useChatComposerBaseSpacerHeight(composerBaseHeight);
 	const composerGrowthPadding = useChatComposerGrowthPadding();
 	const { bottom } = useSafeAreaInsets();

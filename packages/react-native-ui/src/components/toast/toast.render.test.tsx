@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import type { ReactElement, ReactNode } from "react";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, Platform } from "react-native";
 import { State } from "react-native-gesture-handler";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { makeMutable, type SharedValue } from "react-native-reanimated";
+import { resetAnnouncer } from "../../hooks/use-announce";
+import { LabelsProvider } from "../../hooks/use-labels";
 import { act, fireEvent, renderWithProviders, screen } from "../../test/render";
 import { OverlayProvider } from "../overlay";
 import { Toast } from "./toast";
@@ -11,6 +13,11 @@ import { createToastOffsetStore, type ToastOffsetStore } from "./toast.offset";
 import { createToastApi, createToastStore, type ToastApi, type ToastStore } from "./toast.store";
 import { ToastViewport } from "./toast-viewport";
 import { useToastOffset } from "./use-toast-offset";
+
+const originalOS = Platform.OS;
+function setPlatform(os: typeof Platform.OS) {
+	Object.defineProperty(Platform, "OS", { configurable: true, get: () => os });
+}
 
 function Overlays({ children }: { children: ReactNode }): ReactElement {
 	return <OverlayProvider>{children}</OverlayProvider>;
@@ -46,10 +53,12 @@ async function advance(ms: number): Promise<void> {
 describe("Toast", () => {
 	beforeEach(() => {
 		jest.useFakeTimers();
+		resetAnnouncer();
 	});
 
 	afterEach(() => {
 		jest.useRealTimers();
+		setPlatform(originalOS);
 	});
 
 	test("renders nothing until a toast is shown", async () => {
@@ -77,7 +86,7 @@ describe("Toast", () => {
 		expect(screen.getByText("Link copied")).toBeOnTheScreen();
 	});
 
-	test("the card is one accessible element with a polite live region", async () => {
+	test("a message toast is one accessible element with no live region of its own", async () => {
 		const harness = makeHarness();
 		await mountViewport(harness);
 		await act(async () => {
@@ -85,7 +94,7 @@ describe("Toast", () => {
 		});
 		const card = screen.getByTestId(/^toast-toast-\d+$/);
 		expect(card.props.accessible).toBe(true);
-		expect(card.props.accessibilityLiveRegion).toBe("polite");
+		expect(card.props.accessibilityLiveRegion).toBe("none");
 		expect(card.props.accessibilityRole).toBe("none");
 	});
 
@@ -98,21 +107,69 @@ describe("Toast", () => {
 		expect(screen.getByRole("alert")).toBeOnTheScreen();
 	});
 
-	test("each revision is announced to a screen reader", async () => {
-		const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
-		const announceWithOptions = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
+	test("each revision is announced once, on Android through the announcement route only", async () => {
+		setPlatform("android");
+		const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => {});
+		announce.mockClear();
+		const harness = makeHarness();
+		await mountViewport(harness);
+		let id = "";
+		await act(async () => {
+			({ id } = harness.toast({ title: "Saving", isLoading: true }));
+		});
+		expect(announce).toHaveBeenCalledTimes(1);
+		expect(announce).toHaveBeenLastCalledWith("Saving");
+		await advance(600);
+		await act(async () => {
+			harness.toast.update(id, { title: "Saved", isLoading: false, status: "success" });
+		});
+		expect(announce).toHaveBeenCalledTimes(2);
+		expect(announce).toHaveBeenLastCalledWith("Saved");
+		announce.mockRestore();
+	});
+
+	test("announce: false silences a toast on every platform", async () => {
+		setPlatform("ios");
+		const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => {});
+		const announceWithOptions = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
+			.mockImplementation(() => {});
+		announce.mockClear();
+		announceWithOptions.mockClear();
 		const harness = makeHarness();
 		await mountViewport(harness);
 		await act(async () => {
-			harness.toast.success("Saved");
+			harness.toast({ title: "Saved", announce: false });
 		});
-		expect(announce.mock.calls.length + announceWithOptions.mock.calls.length).toBeGreaterThan(0);
+		expect(announce).not.toHaveBeenCalled();
+		expect(announceWithOptions).not.toHaveBeenCalled();
 		announce.mockRestore();
 		announceWithOptions.mockRestore();
 	});
 
+	test("toasts shown together are each announced on iOS, queued behind each other", async () => {
+		setPlatform("ios");
+		const announceWithOptions = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
+			.mockImplementation(() => {});
+		announceWithOptions.mockClear();
+		const harness = makeHarness();
+		await mountViewport(harness);
+		await act(async () => {
+			harness.toast.success("First");
+			harness.toast.success("Second");
+		});
+		expect(announceWithOptions).toHaveBeenCalledWith("First", { queue: true });
+		expect(announceWithOptions).toHaveBeenCalledWith("Second", { queue: true });
+		announceWithOptions.mockRestore();
+	});
+
 	test("on iOS a plain toast queues its announcement behind VoiceOver speech", async () => {
-		const announceWithOptions = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
+		setPlatform("ios");
+		const announceWithOptions = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
+			.mockImplementation(() => {});
+		announceWithOptions.mockClear();
 		const harness = makeHarness();
 		await mountViewport(harness);
 		await act(async () => {
@@ -123,7 +180,11 @@ describe("Toast", () => {
 	});
 
 	test("on iOS a failure interrupts VoiceOver speech", async () => {
-		const announceWithOptions = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
+		setPlatform("ios");
+		const announceWithOptions = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
+			.mockImplementation(() => {});
+		announceWithOptions.mockClear();
 		const harness = makeHarness();
 		await mountViewport(harness);
 		await act(async () => {
@@ -153,6 +214,15 @@ describe("Toast", () => {
 		});
 		await fireEvent(screen.getByRole("button", { name: "Dismiss" }), "accessibilityTap");
 		expect(harness.store.getSnapshot()[0]?.isExiting).toBe(true);
+	});
+
+	test("a loading toast's spinner adds no name to the card", async () => {
+		const harness = makeHarness();
+		await mountViewport(harness);
+		await act(async () => {
+			harness.toast.show({ title: "Saving", isLoading: true });
+		});
+		expect(screen.queryByLabelText("Loading", { includeHiddenElements: true })).not.toBeOnTheScreen();
 	});
 
 	test("a loading toast has no close control", async () => {
@@ -693,5 +763,77 @@ describe("Toast offset", () => {
 		});
 		await settle();
 		expect(liftOf("toast-stack-top")).toBe(44);
+	});
+});
+
+describe("Toast labels", () => {
+	beforeEach(() => {
+		jest.useFakeTimers();
+		resetAnnouncer();
+	});
+
+	afterEach(() => {
+		jest.useRealTimers();
+		setPlatform(originalOS);
+	});
+
+	const german = {
+		dismiss: "Schließen",
+		action: "Aktion",
+		announcement: (title: string, description: string) => `${title} – ${description}`,
+	};
+
+	test("the labels prop names the close control, the dismiss action and a non-string action", async () => {
+		await renderWithProviders(
+			<Toast testID="card" labels={german}>
+				<Toast.Title>Fehler</Toast.Title>
+				<Toast.Action>{<Toast.Title>Go</Toast.Title>}</Toast.Action>
+				<Toast.Close />
+			</Toast>
+		);
+		expect(screen.getByRole("button", { name: "Schließen" })).toBeOnTheScreen();
+		expect(screen.getByRole("button", { name: "Aktion" })).toBeOnTheScreen();
+		const actions = (screen.getByTestId("card").props as { accessibilityActions: { name: string; label?: string }[] })
+			.accessibilityActions;
+		expect(actions.find((entry) => entry.name === "dismiss")?.label).toBe("Schließen");
+	});
+
+	test("a LabelsProvider changes them too, and the prop wins key by key", async () => {
+		await renderWithProviders(
+			<LabelsProvider labels={{ toast: german }}>
+				<Toast labels={{ dismiss: "Zu" }}>
+					<Toast.Close />
+				</Toast>
+			</LabelsProvider>
+		);
+		expect(screen.getByRole("button", { name: "Zu" })).toBeOnTheScreen();
+	});
+
+	test("an accessibilityLabel beats labels", async () => {
+		await renderWithProviders(
+			<Toast labels={german}>
+				<Toast.Close accessibilityLabel="Weg" />
+			</Toast>
+		);
+		expect(screen.getByRole("button", { name: "Weg" })).toBeOnTheScreen();
+	});
+
+	test("the viewport announces through the provider's announcement", async () => {
+		const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions").mockImplementation(() => {});
+		announce.mockClear();
+		setPlatform("ios");
+		const harness = makeHarness();
+		await renderWithProviders(
+			<LabelsProvider labels={{ toast: german }}>
+				<ToastViewport store={harness.store} />
+			</LabelsProvider>,
+			{ wrapper: Overlays }
+		);
+		await act(async () => {
+			harness.toast({ title: "Fehler", description: "Bank" });
+		});
+		expect(announce).toHaveBeenCalledWith("Fehler – Bank", expect.anything());
+		announce.mockRestore();
+		setPlatform(originalOS);
 	});
 });

@@ -1,6 +1,8 @@
 import { type ComponentRef, createContext, type ReactElement, type ReactNode, type RefObject, use } from "react";
 import type Animated from "react-native-reanimated";
 import type { SharedValue } from "react-native-reanimated";
+import type { SectionProgressLabels } from "../../lib/labels";
+import type { ModalContainerAccessibility } from "../../lib/modal-accessibility";
 import type { SectionProgressColor, SectionProgressPlacement } from "./section-progress.variants";
 
 export type SectionProgressContextValue = {
@@ -21,12 +23,22 @@ export type SectionProgressContextValue = {
 	color: SectionProgressColor;
 	/** The ring's fill, 0–1, read on the UI thread. */
 	progress: SharedValue<number>;
+	/** The spoken strings, resolved once on the root. */
+	labels: SectionProgressLabels;
 	/** The pill's accessible name. */
 	accessibilityLabel: string;
 	/** "Pricing, 42 percent". */
 	accessibilityValue: string;
 	/** The active item's view, so opening the panel can move screen-reader focus to it. */
 	activeItemRef: RefObject<ComponentRef<typeof Animated.View> | null>;
+	/** The first item's view — where focus lands when no item is active yet. */
+	firstItemRef: RefObject<ComponentRef<typeof Animated.View> | null>;
+	/** The first item's `value`, or null with no items. */
+	firstValue: string | null;
+	/** The pill's view — where screen-reader focus returns when the panel closes. */
+	pillRef: RefObject<ComponentRef<typeof Animated.View> | null>;
+	/** `accessibilityViewIsModal` and the escape scrub for the panel, from `useModalAccessibility`. */
+	containerProps: ModalContainerAccessibility;
 	/** `${testID}-pill` when the root has a `testID` — the pill, closed or as the open panel's edge row. */
 	pillTestID: string | undefined;
 };

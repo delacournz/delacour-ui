@@ -48,8 +48,8 @@ const MESSAGES = [
  * own — content scrolls under it. That is why the list is sized to end above the
  * button rather than run past it: a still photograph of a row sliced in half by
  * a floating capsule reads as a bug, where on a device it is just a list mid
- * scroll. A screen that really does run long wants a `Screen.ScrollShadow` with
- * `coverBottom`, which is what `apps/playground`'s own `/theme` footer uses.
+ * scroll. A screen that really does run long wants a `Screen.ScrollShadow`,
+ * mounted before the footer — see the floating tab bar demo.
  */
 export function Demo(): ReactElement {
 	const [readIds, setReadIds] = useState<string[]>([]);

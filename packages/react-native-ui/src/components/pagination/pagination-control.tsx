@@ -4,10 +4,9 @@ import { IconChevronLeft, IconChevronRight } from "../../icons/central";
 import { Icon, IconDefaultsProvider } from "../icon";
 import { Pressable } from "../pressable";
 import { Text } from "../text";
-import { usePaginationPart } from "./pagination.context";
+import { usePaginationHitSlop, usePaginationPart } from "./pagination.context";
 import type { PaginationTargetProps } from "./pagination.types";
 import {
-	PAGINATION_HIT_SLOP,
 	type PaginationDirection,
 	paginationVariants,
 	resolveControlForeground,
@@ -17,16 +16,6 @@ import {
 export type PaginationControlProps = PaginationTargetProps & {
 	/** Shows "Previous" / "Next" beside the chevron. Defaults to true under the `simple` variant. */
 	hasLabel?: boolean;
-};
-
-const ACCESSIBILITY_LABEL: Record<PaginationDirection, string> = {
-	next: "Next page",
-	previous: "Previous page",
-};
-
-const VISIBLE_LABEL: Record<PaginationDirection, string> = {
-	next: "Next",
-	previous: "Previous",
 };
 
 /**
@@ -53,6 +42,7 @@ export function PaginationControl({
 	...props
 }: PaginationControlProps & { direction: PaginationDirection }): ReactElement {
 	const root = usePaginationPart(direction === "previous" ? "Pagination.Previous" : "Pagination.Next");
+	const minimumHitSlop = usePaginationHitSlop(root.size);
 	const canMove = direction === "previous" ? root.canPrevious : root.canNext;
 	const isDisabled = root.isDisabled || disabled === true || !canMove;
 	const showLabel = hasLabel ?? root.variant === "simple";
@@ -68,16 +58,19 @@ export function PaginationControl({
 		onPress?.();
 	}, [direction, onPress, page, select]);
 
-	const label = showLabel ? <Text className={slots.controlLabel()}>{VISIBLE_LABEL[direction]}</Text> : null;
+	const { labels } = root;
+	const spokenName = direction === "previous" ? labels.previousPage : labels.nextPage;
+	const visibleName = direction === "previous" ? labels.previous : labels.next;
+	const label = showLabel ? <Text className={slots.controlLabel()}>{visibleName}</Text> : null;
 
 	return (
 		<Pressable
-			accessibilityLabel={ACCESSIBILITY_LABEL[direction]}
+			accessibilityLabel={spokenName}
 			className={slots.control({ className })}
 			disabled={isDisabled}
 			feedback={feedback}
 			haptic={haptic ?? root.haptic}
-			hitSlop={hitSlop ?? (PAGINATION_HIT_SLOP[root.size] || undefined)}
+			hitSlop={hitSlop ?? minimumHitSlop}
 			onPress={handlePress}
 			{...props}
 		>

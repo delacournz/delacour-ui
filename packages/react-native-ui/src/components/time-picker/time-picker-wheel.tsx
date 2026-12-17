@@ -1,6 +1,7 @@
 import { Fragment, type ReactElement, useCallback, useMemo, useState } from "react";
 import { View } from "react-native";
 import { Presets } from "react-native-pulsar";
+import { useLabels } from "../../hooks/use-labels";
 import { useFieldContext } from "../field/field.context";
 import { Text } from "../text";
 import {
@@ -14,6 +15,7 @@ import {
 } from "./time-picker.time";
 import type { TimePickerWheelProps } from "./time-picker.types";
 import {
+	resolveColumnAccessibilityLabel,
 	resolveTimeFromColumn,
 	resolveTimeWheelColumns,
 	resolveWheelPadding,
@@ -62,9 +64,14 @@ export function TimePickerWheel({
 	size = "md",
 	visibleRows = TIME_PICKER_DEFAULT_VISIBLE_ROWS,
 	isDisabled,
+	accessibilityLabel,
+	accessibilityHint,
+	isRequired,
+	labels: labelsProp,
 	className,
 	testID,
 }: TimePickerWheelProps): ReactElement {
+	const labels = useLabels("timePicker", labelsProp);
 	const field = useFieldContext();
 	const resolvedDisabled = isDisabled ?? field?.isDisabled ?? false;
 	const cycle = useMemo(() => (hourCycle === "auto" ? resolveHourCycle(locale) : hourCycle), [hourCycle, locale]);
@@ -111,7 +118,15 @@ export function TimePickerWheel({
 				return (
 					<Fragment key={column.kind}>
 						<TimeWheelColumn
+							accessibilityHint={accessibilityHint}
+							accessibilityLabel={resolveColumnAccessibilityLabel({
+								isRequired,
+								kind: column.kind,
+								label: accessibilityLabel,
+								labels,
+							})}
 							isDisabled={resolvedDisabled}
+							labels={labels}
 							kind={column.kind}
 							onSettle={handleSettle}
 							rowHeight={rowHeight}

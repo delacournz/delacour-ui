@@ -133,10 +133,26 @@ imports this folder's maths leaf rather than copying it.
 - **`Splitter.Handle` is `adjustable`.** Its value is the pane before it —
   `{ min: 0, max: 100, now, text: "35 percent" }` — and its label defaults to
   "Resize". Say which panes: `accessibilityLabel="Resize sidebar"`.
+- **The spoken strings are the `labels` prop, not literals**: eight keys from `lib/labels`
+  through `useLabels("splitter", labels)` on the root — `handle` (the default name), `value`
+  (`(percent) => "35 percent"`), `resetAction`, `collapseAction`, `expandAction`, and the
+  announcements `reset`, `collapsed`, `expanded`. Precedence is a handle's own
+  `accessibilityLabel` ← the root's `labels` ← `DelacourProvider` `labels` ← English. The
+  resolved set rides the part context, so `Splitter.Handle` reads it. `formatSplitterValue` and
+  `resolveSplitterAnnouncement` take `labels` as a defaulted trailing argument. The handle's base
+  actions are memoised on `labels.resetAction`, keeping the array stable between commits.
 - **Actions**: `increment` / `decrement` move the seam by `step` and land on the
   step grid; `reset` ("Reset sizes"); and `collapse` / `expand` when a pane beside
   the handle is collapsible. `resolveSplitterAction` maps an action to what the
   root does, as a discriminated union, so the mapping is unit-testable.
+- **A reset, collapse or expand is announced once.** Custom actions and the double
+  tap re-read nothing, so a screen reader user would hear silence after them.
+  `Splitter.Handle` speaks "Sizes reset", "Pane collapsed" or "Pane expanded"
+  through `useAnnounce` (`resolveSplitterAnnouncement` holds the strings), one
+  route per platform. A collapse nothing can absorb moves nothing and says
+  nothing. Increment and decrement stay silent — the platform reads the new
+  `accessibilityValue` itself — and a drag never speaks frame by frame.
+  `announce={false}` on the handle opts out for an app that speaks it itself.
 - **`accessibilityState.expanded`** reports the adjacent collapsible pane;
   `disabled` reports a frozen seam.
 - **A collapsed pane is hidden from screen readers**, with everything in it —

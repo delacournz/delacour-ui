@@ -92,18 +92,30 @@ Root plus `Input.Group` and its parts: `Prefix`, `Suffix`, `Button`,
 - **Pressing the group focuses the field.** A lone field is its own tap target
   edge to edge; a grouped one only covers the middle of the box, so the group is
   a `Pressable` with `feedback="none"` whose press focuses the field through the
-  ref it shares on context. A `Button` inside a decorator still receives its own
-  press.
+  ref it shares on context. A `Button` inside a decorator still receives its own press.
+- **The box is no accessibility element.** It is `accessible={false}`, which
+  makes [`Pressable`](../pressable/AGENTS.md) drop its `button` role and its
+  activation, so TalkBack no longer stops on an unnamed button in front of the
+  field and the controls inside it (NumberInput's steppers included). The gutter
+  press is a touch convenience; a screen reader focuses the field itself.
 - **There is no `Input.Label`, `Input.Description` or `Input.ErrorMessage`.**
   [`Text.Label`](../text/AGENTS.md) and `Text.Caption` already are those, and a label defined twice is
   a type scale that can drift. `apps/playground`'s `/input/form` is what the
   trade looks like at a call site.
-- **A `Field.Label` names the field.** `resolveInputAccessibilityLabel` takes an
-  explicit `accessibilityLabel` first and the enclosing [`Field`](../field/AGENTS.md)'s
-  `field.label` second, so the documented `<Field><Field.Label>Email</Field.Label><Input /></Field>`
-  announces "Email" under VoiceOver rather than an unnamed text field. The
-  same fallback [`OtpInput`](../otp-input/AGENTS.md) makes; `Textarea` renders
-  an `Input`, so it gets it too. With neither it stays `undefined`, not `""`.
+- **A `Field` names, and qualifies, the field.** `Input` makes the one
+  `useFieldControlAccessibility` call (see [`Field`](../field/AGENTS.md)) and
+  spreads its `accessibilityLabel`, `accessibilityHint` and
+  `accessibilityLabelledBy` on the `TextInput`. An explicit `accessibilityLabel`
+  wins verbatim; otherwise the `Field.Label` text names it, with ", required"
+  when `isRequired` (own, else the field's), so the documented
+  `<Field><Field.Label>Email</Field.Label><Input /></Field>` announces "Email"
+  rather than an unnamed text field, and `Field.Label` steps out of the tree so it
+  is not read twice. Invalid, the `Field.Error` text and the `Field.Description`
+  text become the hint — "Invalid: Enter a valid email. We never share it." The
+  invalid ladder is the visual one: group → own → field. Only the inner `Input`
+  calls the hook, so an `Input.Group` makes one claim. `Textarea` renders an
+  `Input`, so it gets all of it. With no name at all the label stays `undefined`,
+  not `""`.
 - **`--spacing-input-*` is its own scale**, matching `--spacing-button-*` in
   value and not in name — this is the case [Sizing](../../../AGENTS.md#sizing)
   anticipated. A token test asserts the two stay level, so either can be retuned
@@ -155,6 +167,17 @@ or drops its focus.
   (`resolveGroupButtonClass` adds `opacity-100`): the box already faded once.
   Its press is its own and does not focus the field. Icon-only without an
   `accessibilityLabel` warns in development.
+- **A group button against the border sits as far from the side as from the
+  top and bottom.** The box's gutter (`px-2.5/3/3.5`) is a text inset; a button
+  left there sat 10–14pt from the side but 3pt from the top. The group tells
+  each direct row child which row edge it touches (`resolveRowEdges`,
+  `InputGroupRowEdgeProvider`), and a button at an edge pulls into the gutter by
+  `resolveGroupButtonEdgeInset`, from the theme's resolved `--spacing-input-*`,
+  `--spacing-button-*` and `--spacing` so a denser style stays square. The
+  margin sits on a plain `View` around the `Button` (no runtime number can be a
+  compiled class, and `Button` takes no `style`), always rendered so the button
+  never remounts when its edge changes. A decorator resets the edge to `none`,
+  and a multiline box skips it — its row is top-aligned.
 - **A `Textarea` can be the group's field.** It reads the group context like an
   `Input`, takes the group's size, and its height counts only its lines because
   the box draws the padding and border. A multiline field reports itself through

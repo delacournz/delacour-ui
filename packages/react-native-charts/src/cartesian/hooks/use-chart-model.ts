@@ -8,24 +8,35 @@ import { getChartBounds, hasArea } from "../../core/geometry/chart-bounds";
 import {
 	type AxisPlan,
 	axisRanges,
+	type ChartPlan,
 	pickAxisRoles,
 	placeAxisRoles,
+	placeYAxes,
 	planAxis,
+	planSecondaryAxis,
 	resolveChartFrame,
 } from "../../core/geometry/chart-layout";
 import { type DomainPadding, resolveDomain, resolveDomainPadding } from "../../core/geometry/domain";
 import { collectStackedYValues, stackSeries } from "../../core/geometry/stack";
 import { resolveStep } from "../../core/geometry/step";
 import { collectYValues, transformInputData } from "../../core/geometry/transform-input-data";
+import { resolveYAxisBinding } from "../../core/geometry/value-axis";
 import { resolveXValues } from "../../core/geometry/x-values";
 import { scaleValue } from "../../core/scale/scale";
-import type { DomainTuple, RangeTuple, ScaleType } from "../../core/scale/scale.types";
+import type { DomainTuple, RangeTuple, ScaleDescriptor, ScaleType } from "../../core/scale/scale.types";
 import { categoricalTickFormat, defaultTickFormat } from "../../core/text/format-tick";
 import { DEFAULT_TICK_COUNT } from "../../core/ticks/tick-count";
 import type { SidedNumber } from "../../core/util/sided-number";
 import type { ChartScrubState } from "../../gesture/gesture.types";
 import { fontMetrics, measureLabelWidths } from "../../skia/font";
-import type { AxisLabelFormatter, AxisOptions, ChartContextValue, ChartOrientation } from "../cartesian-chart.types";
+import type {
+	AxisLabelFormatter,
+	AxisOptions,
+	ChartContextValue,
+	ChartOrientation,
+	SecondaryYAxisOptions,
+	YAxisOptions,
+} from "../cartesian-chart.types";
 
 export type UseChartModelOptions = {
 	readonly data: readonly ChartRow[];
@@ -47,7 +58,8 @@ export type UseChartModelOptions = {
 	readonly curve?: CurveType;
 	readonly animation?: ChartAnimation;
 	readonly xAxis?: AxisOptions;
-	readonly yAxis?: AxisOptions;
+	readonly yAxis?: YAxisOptions;
+	readonly secondaryYAxis?: SecondaryYAxisOptions;
 	readonly font?: SkFont | null;
 	readonly scrub?: ChartScrubState;
 };
@@ -83,10 +95,12 @@ export function useChartModel(options: UseChartModelOptions): ChartContextValue 
 		animation = DEFAULT_CHART_ANIMATION,
 		xAxis,
 		yAxis,
+		secondaryYAxis,
 		font = null,
 		scrub,
 	} = options;
 
+	const yAxisSide = yAxis?.side ?? "left";
 	const yKeySignature = yKeys.join(" ");
 	const stackSignature = (stackKeys ?? []).join(" ");
 
@@ -96,7 +110,14 @@ export function useChartModel(options: UseChartModelOptions): ChartContextValue 
 	return useMemo<ChartContextValue>(() => {
 		const keys = splitSignature(yKeySignature);
 		const stackedKeys = splitSignature(stackSignature);
-		const unstackedKeys = keys.filter((key) => !stackedKeys.includes(key));
+		const yAxisOf = resolveYAxisBinding({
+			yKeys: keys,
+			secondaryKeys: secondaryYAxis?.keys,
+			stackKeys: stackedKeys,
+			orientation,
+		});
+		const secondaryKeys = keys.filter((key) => yAxisOf[key] === "secondary");
+		const unstackedKeys = keys.filter((key) => !stackedKeys.includes(key) && yAxisOf[key] !== "secondary");
 		const { values: xValues, isCategorical, raw } = resolveXValues(data, xKey);
 		const pad = resolveDomainPadding(domainPadding);
 		const xStepValue = resolveStep(xValues);
@@ -119,7 +140,7 @@ export function useChartModel(options: UseChartModelOptions): ChartContextValue 
 		const outer = getChartBounds(canvas, padding);
 		const ranges = axisRanges(outer, orientation);
 		const axes = pickAxisRoles(xAxis, yAxis, orientation);
-		const plan = placeAxisRoles(
+		const roles = placeAxisRoles(
 			planCategoryAxis({
 				domain: xDomain,
 				kind: xKind,
@@ -142,18 +163,39 @@ export function useChartModel(options: UseChartModelOptions): ChartContextValue 
 			}),
 			orientation
 		);
+		const plan = withSecondaryPlan(roles, {
+			options: secondaryYAxis,
+			keys: secondaryKeys,
+			data,
+			padding: pad.y,
+			nice: niceDomain,
+		});
 
 		const metrics = fontMetrics(font);
 		const lineHeight = metrics.ascent + metrics.descent;
+		const yLabelWidths = measureLabelWidths(font, plan.y.labels);
+		const showYAxis = yAxis?.show ?? true;
+		const { yAxes, primarySide, secondarySide } = placeYAxes({
+			plan,
+			side: yAxisSide,
+			showPrimary: showYAxis,
+			primary: { labelWidths: yLabelWidths, tickPadding: yAxis?.tickPadding },
+			secondary: {
+				labelWidths: measureLabelWidths(font, plan.secondaryY?.labels ?? []),
+				tickPadding: secondaryYAxis?.tickPadding,
+			},
+			showSecondary: secondaryYAxis?.show ?? true,
+		});
 		const frame = resolveChartFrame({
 			canvas,
 			padding,
 			plan,
 			xLabelWidths: measureLabelWidths(font, plan.x.labels),
-			yLabelWidths: measureLabelWidths(font, plan.y.labels),
+			yLabelWidths,
+			yAxes,
 			lineHeight,
 			showXAxis: xAxis?.show ?? true,
-			showYAxis: yAxis?.show ?? true,
+			showYAxis,
 			orientation,
 		});
 
@@ -164,6 +206,7 @@ export function useChartModel(options: UseChartModelOptions): ChartContextValue 
 			xScale: frame.xScale,
 			yScale: frame.yScale,
 			orientation,
+			valueScales: secondaryValueScales(secondaryKeys, frame.secondaryYScale),
 		});
 
 		const { category: categoryScale, value: valueScale } = pickAxisRoles(frame.xScale, frame.yScale, orientation);
@@ -189,6 +232,12 @@ export function useChartModel(options: UseChartModelOptions): ChartContextValue 
 			yTicks: frame.yTicks,
 			xLabels: plan.x.labels,
 			yLabels: plan.y.labels,
+			yAxisSide: primarySide,
+			secondaryYAxisSide: secondarySide,
+			secondaryYScale: frame.secondaryYScale,
+			secondaryYTicks: frame.secondaryYTicks,
+			secondaryYLabels: plan.secondaryY?.labels ?? [],
+			yAxisOf,
 			yKeys: keys,
 			font,
 			lineHeight,
@@ -217,6 +266,8 @@ export function useChartModel(options: UseChartModelOptions): ChartContextValue 
 		animation,
 		xAxis,
 		yAxis,
+		yAxisSide,
+		secondaryYAxis,
 		font,
 		scrub,
 	]);
@@ -248,6 +299,43 @@ function planCategoryAxis(options: PlanCategoryAxisOptions): AxisPlan {
 		format: axis?.formatLabel ?? categoricalOrValueFormat(isCategorical, raw, kind, domain),
 		show,
 	});
+}
+
+type SecondaryPlanInput = {
+	readonly options: SecondaryYAxisOptions | undefined;
+	readonly keys: readonly string[];
+	readonly data: readonly ChartRow[];
+	readonly padding: number;
+	readonly nice: boolean | undefined;
+};
+
+/** The plan, with a secondary y axis planned onto the primary's gridlines when any key is bound to it. */
+function withSecondaryPlan(roles: ChartPlan, input: SecondaryPlanInput): ChartPlan {
+	const { options, keys, data, padding, nice } = input;
+	if (keys.length === 0) return roles;
+	return {
+		...roles,
+		secondaryY: planSecondaryAxis({
+			primary: roles.y,
+			values: collectYValues(data, keys),
+			domain: options?.domain,
+			padding,
+			includeZero: options?.includeZero,
+			tickValues: options?.tickValues,
+			format: options?.formatLabel ?? defaultTickFormat("linear", 0),
+			show: options?.show ?? true,
+			nice,
+		}),
+	};
+}
+
+/** The secondary scale for each key bound to it, for `transformInputData`. */
+function secondaryValueScales(
+	keys: readonly string[],
+	scale: ScaleDescriptor | null
+): Readonly<Record<string, ScaleDescriptor>> | undefined {
+	if (scale === null || keys.length === 0) return undefined;
+	return Object.fromEntries(keys.map((key) => [key, scale]));
 }
 
 /** A joined key signature back into keys; the empty signature is no keys. */

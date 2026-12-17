@@ -10,6 +10,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { useCalmMotion } from "../../hooks/use-calm-motion";
+import type { TimePickerLabels } from "../../lib/labels";
 import type { InputSize } from "../input/input.variants";
 import { playHaptic } from "../pressable";
 import { Text } from "../text";
@@ -19,7 +20,6 @@ import {
 	resolveColumnAccessibilityValue,
 	resolveWheelPadding,
 	resolveWheelRowAppearance,
-	TIME_WHEEL_COLUMN_LABELS,
 	type TimeWheelColumnKind,
 	type TimeWheelRow,
 	timePickerVariants,
@@ -32,6 +32,12 @@ import {
 const STILL_RELEASE_VELOCITY = 0.05;
 
 export type TimeWheelColumnProps = {
+	/** The column's spoken name, already resolved — "Hour", or "Reminder, Hour, required". */
+	accessibilityLabel: string;
+	/** The picker's resolved strings, for the column's spoken value. */
+	labels: TimePickerLabels;
+	/** Spoken after the value, on every column of a field. */
+	accessibilityHint?: string;
 	kind: TimeWheelColumnKind;
 	rows: readonly TimeWheelRow[];
 	/** The row the column should rest on. A change scrolls to it. */
@@ -74,6 +80,9 @@ export type TimeWheelColumnProps = {
  * hidden; swiping up or down steps one row and settles exactly as a scroll does.
  */
 export function TimeWheelColumn({
+	accessibilityHint,
+	accessibilityLabel,
+	labels,
 	kind,
 	rows,
 	selectedIndex,
@@ -163,10 +172,11 @@ export function TimeWheelColumn({
 	return (
 		<View
 			accessibilityActions={isDisabled ? undefined : ACCESSIBILITY_ACTIONS}
-			accessibilityLabel={TIME_WHEEL_COLUMN_LABELS[kind]}
+			accessibilityHint={accessibilityHint}
+			accessibilityLabel={accessibilityLabel}
 			accessibilityRole="adjustable"
 			accessibilityState={{ disabled: isDisabled }}
-			accessibilityValue={{ text: current ? resolveColumnAccessibilityValue(kind, current.label) : "" }}
+			accessibilityValue={{ text: current ? resolveColumnAccessibilityValue(kind, current.label, labels) : "" }}
 			accessible
 			className={slots.column()}
 			onAccessibilityAction={handleAccessibilityAction}

@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import { View } from "react-native";
+import { useMinimumHitTarget } from "../../hooks/use-minimum-hit-target";
 import { IconArrowDown, IconArrowUp, IconSortArrowUpDown } from "../../icons/central";
 import { Icon, type IconComponent } from "../icon";
 import { Pressable, type PressableProps } from "../pressable";
@@ -11,6 +12,7 @@ import {
 	resolveCellLayout,
 	resolveTableSortAccessibility,
 	resolveTableSortGlyph,
+	resolveTableSortHitSlop,
 	type TableHeadSort,
 	type TableSortGlyph,
 	tableVariants,
@@ -53,8 +55,9 @@ export function TableHead({
 	children,
 	...props
 }: TableHeadProps): ReactElement {
-	const { columns, size } = useTablePart("Table.Head");
+	const { columns, labels, size } = useTablePart("Table.Head");
 	const cell = useTableCell();
+	const minimumHitTarget = useMinimumHitTarget();
 	const layout = resolveCellLayout(columns, cell?.index ?? 0, column);
 	const glyph = resolveTableSortGlyph(sort);
 	const isSorted = glyph === "asc" || glyph === "desc";
@@ -68,7 +71,7 @@ export function TableHead({
 			<Text.Label className={slots.headText({ className: labelClassName })}>{text}</Text.Label>
 		);
 
-	const a11y = resolveTableSortAccessibility(sort);
+	const a11y = resolveTableSortAccessibility(sort, labels);
 	const content =
 		sort && a11y.isSortable && glyph !== "none" ? (
 			<Pressable
@@ -77,6 +80,7 @@ export function TableHead({
 				className={slots.sort()}
 				feedback="fade"
 				haptic={haptic}
+				hitSlop={resolveTableSortHitSlop(size, minimumHitTarget)}
 				onPress={sort.onPress}
 			>
 				{label}

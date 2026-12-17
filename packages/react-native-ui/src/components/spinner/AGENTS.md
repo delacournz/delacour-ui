@@ -16,7 +16,7 @@ that rotates.
 | `spinner.context.tsx` | `SpinnerContext`, `useSpinner()`, `useSpinnerContext()` |
 | `spinner.variants.ts` | Pure `tv()` slots + resolvers, no RN imports |
 | `spinner.variants.test.ts` | |
-| `spinner.render.test.tsx` | Mounted under Jest — busy progressbar semantics, `isLoading`, glyph wrapping, context, `useSpinner` outside root |
+| `spinner.render.test.tsx` | Mounted under Jest — busy progressbar semantics, `isLoading`, glyph wrapping, context, `useSpinner` outside root, exit fade on hide but not on unmount |
 
 ## Design
 
@@ -68,9 +68,24 @@ that rotates.
   `gradientUnits="userSpaceOnUse"` then keeps the endpoints exact, where an
   object bounding box would leave open whether a given renderer includes the
   stroke — which shifts both ends off 0 and 1 and clips the head and the tail.
+- **The exit fade belongs to `isLoading` alone.** Reanimated runs a view's
+  `exiting` whenever it leaves the tree, an ancestor's unmount included, so a
+  card removed with its spinner left the spinner fading over whatever replaced
+  it. The root wraps the conditional `Animated.View` in an always-mounted
+  `LayoutAnimationConfig skipExiting`: `isLoading={false}` removes only the
+  view, and the fade plays; unmounting the spinner unmounts the config, which
+  tells native to skip the view's exit. The view must stay the config's **only
+  direct child** — it clones a ref onto it to find the native tag — and the
+  config must stay **outside** the `isLoading` conditional, or hiding takes it
+  down too and the fade is lost. Call sites that swap a spinner for other
+  content by conditional render (`Button`, `Steps.Indicator`, `AnimatedBadge`,
+  `Toast`) therefore swap instantly; one that wants the fade passes
+  `isLoading`, as `SlideButton` does. The render test pins both paths.
 - **The rotation sets `ReduceMotion.Never` deliberately.** Under the default
   `System` policy `withTiming` completes instantly while the OS reduce-motion
   setting is on, so `withRepeat(-1)` would spin a zero-length animation forever.
   A status indicator is not decorative motion.
 
 - **The root is `accessible`.** It is one `progressbar` element, busy, so a screen reader announces the spinner as a single unit rather than walking the SVG glyph; it is also what makes a role query find it. The glyph is decorative and never needs focus of its own.
+- **The root is named "Loading" by default.** An unnamed progressbar is read as a bare "progress bar", so `SPINNER_DEFAULT_LABEL` fills in and `accessibilityLabel` overrides it (an empty string included). Inside an `accessible` parent (`Button`, `SlideButton`) the label is merged into the parent's own, which an explicit parent label replaces; `Steps.Indicator` hides its descendants, so it adds no stop.
+- **A spinner appearing is not announced.** WCAG 4.1.3 asks for status messages, but a spinner is nearly always composed under a parent or screen that already speaks the state (a busy button, a `Screen.Loading`), and a standalone one would double-speak with no opt-out worth its cost. A caller who wants it heard calls `useAnnounce()` where the load starts, with the words for what is loading.

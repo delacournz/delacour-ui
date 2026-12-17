@@ -115,8 +115,13 @@ and a card beside it explains it; Next, Back and Skip move through the steps. Co
 
 - **The card's text is one element**, labelled by `resolveTourAnnouncement` — "Step 2 of 5.
   Search. Find anything in your library." — and focus moves to it once the card is placed
-  (`AccessibilityInfo.sendAccessibilityEvent(…, "focus")`). The card is
-  `accessibilityViewIsModal`.
+  through `useModalAccessibility`'s `focusInitial` (header, then the card). The card spreads its
+  `containerProps` (`accessibilityViewIsModal`, `onAccessibilityEscape`). The hook lives in `hooks/`,
+  not `overlay/`, so the tour takes no dependency on Overlay or its optional teleport peer. The tour draws in a `Modal` or inline, never `Overlay.Portal`, so no `id` is passed and
+  the app is hidden by the wrapper below.
+- **Focus returns on close** (finish, skip, escape, dim tap) to the control the last step
+  spotlit — the tour has no trigger of its own, and that is where a reader resumes. It is moved
+  a frame after the tour closes, once the `Modal` has gone.
 - **The app is hidden only in non-interactive mode** (`importantForAccessibility=
   "no-hide-descendants"` and `accessibilityElementsHidden` on the wrapper around `children`). An
   interactive tour's spotlit control has to stay reachable.
@@ -133,8 +138,11 @@ and a card beside it explains it; Next, Back and Skip move through the steps. Co
   overflow a 320pt phone at the 44pt button height the touch-target rule requires. The footer holds
   the three actions; Skip sits at the start.
 - **Skip is hidden on the last step**, where Done already ends the tour (`resolveTourFooter`).
-- **`TourLabels` gains `announcement`** ("Step 2 of 5"), so the spoken position is translatable
-  alongside the visible one.
+- **Spoken strings are the `labels` prop.** `TourLabels` lives in `lib/labels.ts` (`next`, `back`, `skip`,
+  `finish`, `progress`, `announcement`), resolved once in `Tour` by `useLabels("tour", labels)`: English,
+  then `DelacourProvider`'s `labels`, then the prop. The card reads it; `TOUR_DEFAULT_LABELS` aliases
+  the English and `resolveTourLabels` still merges a partial over it. `announcement` ("Step 2 of 5")
+  makes the spoken position translatable alongside the visible one.
 - **An explicit `placement` flips when only the other side fits**, rather than running the card off
   screen.
 - **`haptic` and `className`** are added to `TourProps`, per the category rule that a component

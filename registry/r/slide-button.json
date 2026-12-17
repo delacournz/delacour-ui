@@ -10,11 +10,14 @@
 	"registryDependencies": [
 		"icon",
 		"icons",
+		"labels",
 		"pressable",
 		"spinner",
 		"text",
 		"tv",
+		"use-announce",
 		"use-controllable-state",
+		"use-labels",
 		"use-theme-color"
 	],
 	"dependencies": [
@@ -41,7 +44,13 @@
 		{
 			"path": "packages/react-native-ui/src/components/slide-button/index.ts",
 			"target": "slide-button/index.ts",
-			"namespace": "ui"
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../lib/labels",
+					"to": "@registry/lib/labels"
+				}
+			]
 		},
 		{
 			"path": "packages/react-native-ui/src/components/slide-button/slide-button-label.tsx",
@@ -88,8 +97,20 @@
 			"namespace": "ui",
 			"rewrites": [
 				{
+					"from": "../../hooks/use-announce",
+					"to": "@registry/hooks/use-announce"
+				},
+				{
 					"from": "../../hooks/use-controllable-state",
 					"to": "@registry/hooks/use-controllable-state"
+				},
+				{
+					"from": "../../hooks/use-labels",
+					"to": "@registry/hooks/use-labels"
+				},
+				{
+					"from": "../../lib/labels",
+					"to": "@registry/lib/labels"
 				},
 				{
 					"from": "../pressable",
@@ -102,6 +123,10 @@
 			"target": "slide-button/slide-button.variants.ts",
 			"namespace": "ui",
 			"rewrites": [
+				{
+					"from": "../../lib/labels",
+					"to": "@registry/lib/labels"
+				},
 				{
 					"from": "../../lib/tv",
 					"to": "@registry/lib/tv"
@@ -134,6 +159,14 @@
 			"target": "slide-button/slide-button.render.test.tsx",
 			"namespace": "ui",
 			"rewrites": [
+				{
+					"from": "../../hooks/use-announce",
+					"to": "@registry/hooks/use-announce"
+				},
+				{
+					"from": "../../hooks/use-labels",
+					"to": "@registry/hooks/use-labels"
+				},
 				{
 					"from": "../../test/render",
 					"to": "@registry/lib/test/render"

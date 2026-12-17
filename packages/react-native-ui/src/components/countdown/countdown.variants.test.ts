@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { DELACOUR_DEFAULT_LABELS } from "../../lib/labels";
 import {
 	COUNTDOWN_DEFAULT_LABELS,
 	COUNTDOWN_DIGIT_TEXT_VARIANT,
@@ -12,6 +13,7 @@ import {
 	isCountdownUrgent,
 	msUntilNextTick,
 	resolveCountdownAccessibilityLabel,
+	resolveCountdownAnnouncement,
 	resolveCountdownUnits,
 	secondsUntil,
 	splitCountdown,
@@ -279,5 +281,71 @@ describe("countdownVariants", () => {
 
 	test("every unit has a default caption", () => {
 		for (const unit of COUNTDOWN_UNITS) expect(COUNTDOWN_DEFAULT_LABELS[unit].length).toBeGreaterThan(0);
+	});
+});
+
+describe("resolveCountdownAnnouncement", () => {
+	test("speaks only at the milestones, never on the seconds between", () => {
+		const spoken = Array.from({ length: 2 * HOUR + 1 }, (_, i) => i).filter(
+			(s) => resolveCountdownAnnouncement(s, ALL) !== null
+		);
+		expect(spoken).toEqual([0, 10, 30, 60, 5 * MINUTE, 10 * MINUTE, HOUR]);
+	});
+
+	test("a milestone is the coarse label for that moment", () => {
+		expect(resolveCountdownAnnouncement(HOUR, ALL)).toBe("1 hour left");
+		expect(resolveCountdownAnnouncement(MINUTE, ALL)).toBe("1 minute left");
+		expect(resolveCountdownAnnouncement(30, ALL)).toBe("30 seconds left");
+		expect(resolveCountdownAnnouncement(10, ALL)).toBe("10 seconds left");
+	});
+
+	test("expiry is Time is up", () => {
+		expect(resolveCountdownAnnouncement(0, ALL)).toBe("Time is up");
+		expect(resolveCountdownAnnouncement(0, ["minutes"])).toBe("Time is up");
+	});
+
+	test("a seconds milestone is skipped when seconds are not shown", () => {
+		expect(resolveCountdownAnnouncement(30, ["hours", "minutes"])).toBeNull();
+		expect(resolveCountdownAnnouncement(10, ["hours", "minutes"])).toBeNull();
+		expect(resolveCountdownAnnouncement(MINUTE, ["hours", "minutes"])).toBe("1 minute left");
+	});
+
+	test("names units with the caller's labels", () => {
+		expect(resolveCountdownAnnouncement(30, ALL, { seconds: "secs" })).toMatch(/secs/);
+	});
+});
+
+describe("custom labels", () => {
+	const german = {
+		...DELACOUR_DEFAULT_LABELS.countdown,
+		dayCount: (n: number) => `${n} Tage`,
+		hourCount: (n: number) => `${n} Std.`,
+		secondCount: (n: number) => `${n} Sek.`,
+		timeUp: "Zeit abgelaufen",
+		remaining: (amounts: readonly string[]) => `noch ${amounts.join(" und ")}`,
+		inlineDays: (n: number) => `${n}T`,
+	};
+
+	test("the spoken label speaks through the catalog", () => {
+		expect(resolveCountdownAccessibilityLabel(2 * DAY + HOUR, ALL, {}, german)).toBe("noch 2 Tage und 1 Std.");
+		expect(resolveCountdownAccessibilityLabel(0, ALL, {}, german)).toBe("Zeit abgelaufen");
+		expect(resolveCountdownAccessibilityLabel(30, ALL, {}, german)).toBe("noch 30 Sek.");
+	});
+
+	test("an own caption wins over the count unless its count is set too", () => {
+		expect(resolveCountdownAccessibilityLabel(2 * DAY, ALL, { days: "Tage" }, german)).toBe("noch 2 Tage");
+		expect(resolveCountdownAccessibilityLabel(2 * DAY, ALL, { days: "X", dayCount: german.dayCount }, german)).toBe(
+			"noch 2 Tage"
+		);
+	});
+
+	test("the announcement uses them", () => {
+		expect(resolveCountdownAnnouncement(0, ALL, {}, german)).toBe("Zeit abgelaufen");
+		expect(resolveCountdownAnnouncement(30, ALL, {}, german)).toBe("noch 30 Sek.");
+	});
+
+	test("the inline run uses inlineDays", () => {
+		const parts = { days: 2, hours: 14, minutes: 3, seconds: 22 };
+		expect(formatCountdownInline(parts, ALL, german)).toBe("2T 14:03:22");
 	});
 });

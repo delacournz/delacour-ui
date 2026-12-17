@@ -1,4 +1,5 @@
 import type { VariantProps } from "tailwind-variants";
+import { DELACOUR_DEFAULT_LABELS, type TextareaLabels } from "../../lib/labels";
 import { tv } from "../../lib/tv";
 import type { InputSize } from "../input/input.variants";
 
@@ -179,12 +180,69 @@ export type TextareaCount = {
  *
  * Pure, so it is unit-testable. See AGENTS.md.
  */
-export function resolveTextareaCount({ length, maxLength }: { length: number; maxLength: number }): TextareaCount {
+export function resolveTextareaCount(
+	{ length, maxLength }: { length: number; maxLength: number },
+	labels: TextareaLabels = DELACOUR_DEFAULT_LABELS.textarea
+): TextareaCount {
 	const isAtLimit = length >= maxLength;
 	return {
-		accessibilityLabel: `${length} of ${maxLength} characters`,
+		accessibilityLabel: labels.count(length, maxLength),
 		color: isAtLimit ? "destructive" : "muted",
 		isAtLimit,
 		label: `${length}/${maxLength}`,
 	};
+}
+
+/**
+ * The most characters remaining that still count as the warning band.
+ *
+ * The band is a tenth of the limit, capped here, and never less than one
+ * character — so a 100 limit warns at 10 left, a 280 or 4000 one at 20, a 10 one at 1.
+ */
+export const TEXTAREA_WARNING_MAX_REMAINING = 20;
+
+/** Where a length sits against the limit: clear of it, close to it, or at it. */
+export type TextareaBand = "none" | "warning" | "limit";
+
+/**
+ * Which band a length is in.
+ *
+ * Pure, so it is unit-testable. See AGENTS.md.
+ */
+export function resolveTextareaBand({ length, maxLength }: { length: number; maxLength: number }): TextareaBand {
+	if (length >= maxLength) return "limit";
+	const warnAt = Math.min(TEXTAREA_WARNING_MAX_REMAINING, Math.max(1, Math.ceil(maxLength / 10)));
+	return maxLength - length <= warnAt ? "warning" : "none";
+}
+
+/** What to say, and how urgently. */
+export type TextareaThresholdAnnouncement = { message: string; politeness: "polite" | "assertive" };
+
+/**
+ * What to speak when a length moves from `previous` band, or null for silence.
+ *
+ * Only entering a band speaks: staying in it is silent, and so is leaving it,
+ * which re-arms it — deleting back out and typing in again is heard again.
+ * Reaching the limit is assertive because typing has just silently stopped
+ * working; the warning is polite so it waits behind the typing echo.
+ *
+ * Pure, so it is unit-testable. See AGENTS.md.
+ */
+export function resolveTextareaThresholdAnnouncement(
+	{
+		previous,
+		length,
+		maxLength,
+	}: {
+		previous: TextareaBand;
+		length: number;
+		maxLength: number;
+	},
+	labels: TextareaLabels = DELACOUR_DEFAULT_LABELS.textarea
+): TextareaThresholdAnnouncement | null {
+	const next = resolveTextareaBand({ length, maxLength });
+	if (next === previous || next === "none") return null;
+	if (next === "limit") return { message: labels.limitReached, politeness: "assertive" };
+	if (previous === "limit") return null;
+	return { message: labels.remaining(maxLength - length), politeness: "polite" };
 }

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { createRef } from "react";
+import { LabelsProvider } from "../../hooks/use-labels";
 import { act, fireEvent, renderWithProviders, screen } from "../../test/render";
 import { Field } from "../field";
 import { SearchBar } from "./search-bar";
@@ -45,6 +46,47 @@ describe("SearchBar", () => {
 			</Field>
 		);
 		expect(await screen.findByLabelText("Directory")).toBeOnTheScreen();
+	});
+
+	test("inside an invalid, required Field it reads the label, the error and the description", async () => {
+		await renderWithProviders(
+			<Field isInvalid isRequired>
+				<Field.Label>Directory</Field.Label>
+				<SearchBar defaultValue="ab" />
+				<Field.Description>Names only.</Field.Description>
+				<Field.Error>Too short</Field.Error>
+			</Field>
+		);
+		const input = await screen.findByLabelText("Directory, required");
+		expect(input).toHaveProp("accessibilityHint", "Invalid: Too short. Names only.");
+		expect(screen.getByRole("button", { name: "Clear search" }).props.accessibilityHint).toBeUndefined();
+		expect(screen.getByText("Directory", { exact: false, includeHiddenElements: true })).toBeOnTheScreen();
+	});
+
+	test("Field.Label is hidden from assistive tech once the bar takes its name", async () => {
+		await renderWithProviders(
+			<Field>
+				<Field.Label>Directory</Field.Label>
+				<SearchBar />
+			</Field>
+		);
+		expect(screen.queryByText("Directory")).not.toBeOnTheScreen();
+	});
+
+	test("an own accessibilityLabel still beats the Field and keeps Field.Label readable", async () => {
+		await renderWithProviders(
+			<Field isRequired>
+				<Field.Label>Directory</Field.Label>
+				<SearchBar accessibilityLabel="Find people" />
+			</Field>
+		);
+		expect(screen.getByLabelText("Find people")).toBeOnTheScreen();
+		expect(screen.getByText("Directory", { exact: false })).toBeOnTheScreen();
+	});
+
+	test("outside a Field it has no hint", async () => {
+		await renderWithProviders(<SearchBar />);
+		expect(screen.getByLabelText("Search").props.accessibilityHint).toBeUndefined();
 	});
 
 	test("search keyboard defaults are set and overridable", async () => {
@@ -372,6 +414,42 @@ describe("SearchBar", () => {
 			await expect(renderWithProviders(<SearchBar.Cancel />)).rejects.toThrow(
 				"SearchBar.Cancel must be rendered inside a <SearchBar>."
 			);
+		});
+	});
+
+	describe("labels", () => {
+		const german = {
+			cancel: "Abbrechen",
+			clear: "Suche leeren",
+			placeholder: "Suchen",
+			removeToken: (label: string) => `${label} entfernen`,
+		};
+
+		test("the labels prop changes what a screen reader hears", async () => {
+			await renderWithProviders(
+				<SearchBar cancel="always" defaultValue="a" labels={german} onTokenRemove={() => undefined} tokens={TOKENS} />
+			);
+			expect(screen.getByPlaceholderText("Suchen")).toBeOnTheScreen();
+			expect(screen.getByRole("button", { name: "Suche leeren" })).toBeOnTheScreen();
+			expect(screen.getByRole("button", { name: "Open entfernen" })).toBeOnTheScreen();
+			expect(screen.getByText("Abbrechen", { includeHiddenElements: true })).toBeOnTheScreen();
+		});
+
+		test("DelacourProvider labels reach the bar and its parts", async () => {
+			await renderWithProviders(<SearchBar defaultValue="a" onTokenRemove={() => undefined} tokens={TOKENS} />, {
+				wrapper: ({ children }) => <LabelsProvider labels={{ searchBar: german }}>{children}</LabelsProvider>,
+			});
+			expect(screen.getByLabelText("Suchen")).toBeOnTheScreen();
+			expect(screen.getByRole("button", { name: "Suche leeren" })).toBeOnTheScreen();
+			expect(screen.getByRole("button", { name: "Mine entfernen" })).toBeOnTheScreen();
+		});
+
+		test("an explicit prop still wins over labels", async () => {
+			await renderWithProviders(
+				<SearchBar clearAccessibilityLabel="Leeren" defaultValue="a" labels={german} placeholder="Name" />
+			);
+			expect(screen.getByRole("button", { name: "Leeren" })).toBeOnTheScreen();
+			expect(screen.getByPlaceholderText("Name")).toBeOnTheScreen();
 		});
 	});
 });

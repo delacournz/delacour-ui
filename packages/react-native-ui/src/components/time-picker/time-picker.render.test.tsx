@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import type { ReactElement, ReactNode } from "react";
+import { LabelsProvider } from "../../hooks/use-labels";
 import { fireEvent, renderWithProviders, screen } from "../../test/render";
 import { BottomSheetProvider } from "../bottom-sheet";
+import { Field } from "../field";
 import { OverlayProvider } from "../overlay";
 import { type HourCycle, TimePicker, TimePickerWheel, type TimeValue } from "./index";
 
@@ -461,6 +463,114 @@ describe("TimePicker", () => {
 			expect(screen.getByText("Custom")).toBeOnTheScreen();
 			expect(screen.getByRole("button", { name: "Clear" })).toBeOnTheScreen();
 			expect(screen.queryByRole("button", { name: "Done" })).not.toBeOnTheScreen();
+		});
+	});
+	describe("field validity", () => {
+		test("the trigger reads required and the field's error and description, then what a press does", async () => {
+			await renderWithProviders(
+				<Field isInvalid isRequired>
+					<Field.Label>Reminder</Field.Label>
+					<TimePicker />
+					<Field.Description>Pick a time.</Field.Description>
+					<Field.Error>Choose a time</Field.Error>
+				</Field>,
+				sheets
+			);
+			const trigger = screen.getByRole("button", { name: "Reminder, required" });
+			expect(trigger).toHaveProp("accessibilityHint", "Invalid: Choose a time. Pick a time. Opens time picker");
+		});
+
+		test("stays named Time with only the press hint outside a Field", async () => {
+			await renderWithProviders(<TimePicker />, sheets);
+			const trigger = screen.getByRole("button", { name: "Time" });
+			expect(trigger).toHaveProp("accessibilityHint", "Opens time picker");
+		});
+
+		test("an explicit accessibilityLabel wins and keeps Field.Label readable", async () => {
+			await renderWithProviders(
+				<Field>
+					<Field.Label>Reminder</Field.Label>
+					<TimePicker accessibilityLabel="Alarm time" />
+				</Field>,
+				sheets
+			);
+			expect(screen.getByRole("button", { name: "Alarm time" })).toBeOnTheScreen();
+			expect(screen.getByText("Reminder")).toHaveProp("importantForAccessibility", "auto");
+		});
+
+		test("inline, every column leads with the field's name and carries the hint", async () => {
+			await renderWithProviders(
+				<Field isInvalid isRequired>
+					<Field.Label>Reminder</Field.Label>
+					<TimePicker hourCycle={12} presentation="inline" />
+					<Field.Error>Choose a time</Field.Error>
+				</Field>
+			);
+			for (const column of ["Hour", "Minute", "AM or PM"]) {
+				const wheel = screen.getByRole("adjustable", { name: `Reminder, ${column}, required` });
+				expect(wheel).toHaveProp("accessibilityHint", "Invalid: Choose a time");
+			}
+		});
+
+		test("an inline picker outside a Field keeps the bare column names", async () => {
+			await renderWithProviders(<TimePicker hourCycle={24} presentation="inline" />);
+			expect(screen.getByRole("adjustable", { name: "Hour" })).toBeOnTheScreen();
+		});
+	});
+	describe("labels", () => {
+		test("the labels prop names the trigger, its hint, value and placeholder", async () => {
+			await renderWithProviders(
+				<TimePicker
+					labels={{ trigger: "Uhrzeit", triggerHint: "Öffnet", notSet: "leer", placeholder: "Zeit wählen" }}
+				/>,
+				sheets
+			);
+			const trigger = screen.getByRole("button", { name: "Uhrzeit" });
+			expect(trigger).toHaveProp("accessibilityHint", "Öffnet");
+			expect(trigger).toHaveAccessibilityValue({ text: "leer" });
+			expect(screen.getByText("Zeit wählen")).toBeOnTheScreen();
+		});
+
+		test("a LabelsProvider supplies them and the prop wins over it", async () => {
+			await renderWithProviders(
+				<LabelsProvider labels={{ timePicker: { trigger: "Uhrzeit", placeholder: "Zeit wählen" } }}>
+					<TimePicker labels={{ placeholder: "Wählen" }} />
+				</LabelsProvider>,
+				sheets
+			);
+			expect(screen.getByRole("button", { name: "Uhrzeit" })).toBeOnTheScreen();
+			expect(screen.getByText("Wählen")).toBeOnTheScreen();
+		});
+
+		test("placeholder and accessibilityLabel still win over labels", async () => {
+			await renderWithProviders(
+				<TimePicker
+					accessibilityLabel="Alarm"
+					labels={{ trigger: "Uhrzeit", placeholder: "Zeit wählen" }}
+					placeholder="Pick"
+				/>,
+				sheets
+			);
+			expect(screen.getByRole("button", { name: "Alarm" })).toBeOnTheScreen();
+			expect(screen.getByText("Pick")).toBeOnTheScreen();
+		});
+
+		test("the inline wheel names its columns and speaks their values from labels", async () => {
+			await renderWithProviders(
+				<TimePicker
+					defaultValue={{ hour: 9, minute: 30 }}
+					hourCycle={24}
+					labels={{ hour: "Stunde", minute: "Minute", minuteValue: (m) => `${m} min`, hourValue: (h) => `${h} Uhr` }}
+					presentation="inline"
+				/>
+			);
+			expect(screen.getByRole("adjustable", { name: "Stunde" })).toHaveAccessibilityValue({ text: "9 Uhr" });
+			expect(screen.getByRole("adjustable", { name: "Minute" })).toHaveAccessibilityValue({ text: "30 min" });
+		});
+
+		test("the sheet's wheel reads them too", async () => {
+			await renderWithProviders(<TimePicker defaultOpen hourCycle={24} labels={{ hour: "Stunde" }} />, sheets);
+			expect(screen.getByRole("adjustable", { name: "Stunde" })).toBeOnTheScreen();
 		});
 	});
 });

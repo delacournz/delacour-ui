@@ -36,6 +36,12 @@ are selected.
   `accent-foreground`.** `resolveTreeForeground` names the token a composed `Icon` gets and
   the suite asserts the `label` slot emits `text-<that token>` and that `theme.css` declares
   it — the `Steps` pattern, so a numeral and a glyph can never drift apart.
+- **Selection is never colour alone** (WCAG 1.4.1, 1.4.11). The `accent` fill is ~1.1:1
+  against the page, so a selected row also gets a `font-semibold` label and a 4pt
+  `bg-primary` bar down its start edge (the `marker` slot, absolute, `start-0`, hidden from
+  assistive technology, drawn only under `single`/`multiple`). The suite holds the bar's
+  `primary` at 3:1 against both `background` and `accent`, light and dark, via
+  `contrastRatio`. `accessibilityState.selected` is unchanged.
 - **The chevron is a step quieter than the label** (`muted-foreground`) until the row is
   selected, when both are `accent-foreground` — a muted glyph on an accent fill reads as
   disabled.
@@ -83,10 +89,12 @@ are selected.
 - **`single` keeps a re-pressed node selected.** `Radio.Group`'s rule: a stray tap never
   leaves the tree with nothing chosen, and `onValueChange` is not called for a change that
   did not happen. `multiple` toggles, as a flat set.
-- **The indicator's column is narrower than a touch target**, so it takes a symmetric hit
-  slop out to 44pt on both axes (`resolveTreeIndicatorHitSlop`). Where that slop overlaps
-  the body, the body is later in the tree and wins the touch; the slop's real reach is into
-  the indent.
+- **The indicator's column is narrower than a touch target**, so it takes a symmetric
+  *horizontal* hit slop out to the app's minimum touch target (`resolveTreeIndicatorHitSlop`,
+  44pt, 48 on Material). **It never grows vertically**: rows abut with no gap, so a vertical
+  slop would reach into the next row's press and take touches from it. Where the horizontal
+  slop overlaps the body, the body is later in the tree and wins the touch; the slop's real
+  reach is into the indent.
 - **`className` styles the outer row; every other prop reaches the body**, as on
   `Steps.Item` — `testID` and the accessibility props belong to what is pressed.
 
@@ -127,6 +135,11 @@ are selected.
 - **A branch offers `expand` or `collapse` as a custom action** — only the one that
   applies, and none while disabled. `resolveTreeAccessibilityAction` refuses an action that
   would change nothing.
+- **The spoken strings are the `labels` prop, not literals**: `level` (a function,
+  "Level 2"), `expand` and `collapse` come from `lib/labels` through `useLabels("tree", labels)`.
+  Precedence is the root's `labels` <- `DelacourProvider` `labels` <- English. The resolved
+  set rides `TreeContextValue`; only `Tree.Trigger` reads it. `resolveTreeAccessibility` takes
+  a defaulted `labels` field in its options object; `resolveTreeAccessibilityAction` takes none.
 - **The chevron and the guide lines are hidden from assistive technology.** They restate
   what the row already announces.
 

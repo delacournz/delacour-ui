@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import type { ReactElement } from "react";
+import { AccessibilityInfo } from "react-native";
+import { LabelsProvider } from "../../hooks/use-labels";
 import { fireEvent, renderWithProviders, screen } from "../../test/render";
 import { Button } from "../button";
 import { Tour, type TourProps } from "./tour";
@@ -129,6 +131,17 @@ describe("Tour", () => {
 		expect(screen.getByRole("header", { name: /^Stop 1\/3\. Search\./ })).toBeOnTheScreen();
 	});
 
+	test("a LabelsProvider names the actions and the prop wins over it", async () => {
+		await renderWithProviders(
+			<LabelsProvider labels={{ tour: { next: "Weiter", skip: "Überspringen" } }}>
+				<Steps defaultOpen labels={{ skip: "Später" }} />
+			</LabelsProvider>
+		);
+		expect(screen.getByRole("button", { name: "Weiter" })).toBeOnTheScreen();
+		expect(screen.getByRole("button", { name: "Später" })).toBeOnTheScreen();
+		expect(screen.queryByRole("button", { name: "Überspringen" })).not.toBeOnTheScreen();
+	});
+
 	test("defaultStep opens on that step", async () => {
 		await renderWithProviders(<Steps defaultOpen defaultStep={2} />);
 		expect(screen.getByRole("header", { name: /^Step 2 of 3\. New note/ })).toBeOnTheScreen();
@@ -189,6 +202,33 @@ describe("Tour", () => {
 		await renderWithProviders(<Steps defaultOpen isInteractive />);
 		expect(screen.getByTestId("tour-card")).toBeOnTheScreen();
 		expect(screen.getByRole("button", { name: "Next" })).toBeOnTheScreen();
+	});
+
+	test("the card is modal to VoiceOver and its escape scrub skips", async () => {
+		const onSkip = jest.fn();
+		await renderWithProviders(<Steps defaultOpen onSkip={onSkip} />);
+		const card = screen.getByTestId("tour-card");
+		expect(card.props.accessibilityViewIsModal).toBe(true);
+		await fireEvent(card, "accessibilityEscape");
+		expect(onSkip).toHaveBeenCalledTimes(1);
+	});
+
+	test("escape is inert when the tour is not dismissible", async () => {
+		await renderWithProviders(<Steps defaultOpen isDismissible={false} />);
+		expect(screen.getByTestId("tour-card").props.onAccessibilityEscape).toBeUndefined();
+	});
+
+	test("focus returns to the last step's target when the tour closes", async () => {
+		const spy = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation(() => undefined);
+		try {
+			await renderWithProviders(<Steps defaultOpen />);
+			spy.mockClear();
+			await press("tour-skip");
+			jest.runOnlyPendingTimers();
+			expect(spy).toHaveBeenCalledWith(expect.anything(), "focus");
+		} finally {
+			spy.mockRestore();
+		}
 	});
 
 	test("Tour.Step outside a Tour throws its documented error", async () => {

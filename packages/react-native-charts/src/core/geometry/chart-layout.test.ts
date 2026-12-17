@@ -1,6 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { formatNumberTick } from "../text/format-tick";
-import { axisRanges, type ChartPlan, pickAxisRoles, placeAxisRoles, planAxis, resolveChartFrame } from "./chart-layout";
+import {
+	axisRanges,
+	type ChartPlan,
+	pickAxisRoles,
+	placeAxisRoles,
+	placeYAxes,
+	planAxis,
+	planSecondaryAxis,
+	resolveChartFrame,
+} from "./chart-layout";
 
 const canvas = { width: 300, height: 200 };
 
@@ -107,6 +116,30 @@ describe("resolveChartFrame", () => {
 		const hidden = frame({ showXAxis: false, showYAxis: false, xLabelWidths: [], yLabelWidths: [] });
 		expect(hidden.bounds.left).toBeLessThan(shown.bounds.left);
 		expect(hidden.bounds.bottom).toBeGreaterThan(shown.bounds.bottom);
+	});
+
+	test("moves the y gutter to the right when the axis draws there", () => {
+		const left = frame();
+		const right = frame({ yAxes: { right: { labelWidths: [8, 16, 24] } } });
+		expect(canvas.width - right.bounds.right).toBe(30);
+		// The left keeps only half the first x label.
+		expect(right.bounds.left).toBe(5);
+		expect(right.bounds.left).toBeLessThan(left.bounds.left);
+	});
+
+	test("follows the labels' width on the right, rather than a fixed number", () => {
+		const short = frame({ yAxes: { right: { labelWidths: [10] } } });
+		const long = frame({ yAxes: { right: { labelWidths: [90] } } });
+		expect(short.bounds.right - long.bounds.right).toBe(80);
+	});
+
+	test("reserves both sides for two axes on opposite sides", () => {
+		const resolved = frame({
+			xLabelWidths: [],
+			yAxes: { left: { labelWidths: [20] }, right: { labelWidths: [40] } },
+		});
+		expect(resolved.bounds.left).toBe(26);
+		expect(canvas.width - resolved.bounds.right).toBe(46);
 	});
 
 	test("is stable: measuring the same labels twice gives the same rect", () => {
@@ -226,5 +259,208 @@ describe("axis roles", () => {
 			const picked = pickAxisRoles(1, 2, orientation);
 			expect(placeAxisRoles(picked.category, picked.value, orientation)).toEqual({ x: 1, y: 2 });
 		}
+	});
+});
+
+describe("planSecondaryAxis", () => {
+	const primary = planAxis({
+		domain: [0, 96],
+		kind: "linear",
+		range: [200, 0],
+		tickCount: 5,
+		format: formatNumberTick,
+		show: true,
+		nice: true,
+	});
+
+	const secondary = (overrides: Partial<Parameters<typeof planSecondaryAxis>[0]> = {}) =>
+		planSecondaryAxis({
+			primary,
+			values: [0.8, 2.1, 3.4],
+			format: formatNumberTick,
+			show: true,
+			nice: true,
+			...overrides,
+		});
+
+	test("ticks at the primary's count, so every label sits on a gridline", () => {
+		expect(primary.tickValues).toEqual([0, 20, 40, 60, 80, 100]);
+		expect(secondary().tickValues).toHaveLength(primary.tickValues.length);
+	});
+
+	test("nices its own domain to round labels on those gridlines", () => {
+		const plan = secondary();
+		expect(plan.domain).toEqual([0, 5]);
+		expect(plan.tickValues).toEqual([0, 1, 2, 3, 4, 5]);
+		expect(plan.labels).toEqual(["0", "1", "2", "3", "4", "5"]);
+	});
+
+	test("lands each tick at the primary tick's fraction of the axis", () => {
+		const plan = secondary({ values: [120, 1840] });
+		const fraction = (values: readonly number[], [lo, hi]: readonly [number, number]) =>
+			values.map((value) => (value - lo) / (hi - lo));
+		expect(fraction(plan.tickValues, plan.domain)).toEqual(fraction(primary.tickValues, primary.domain));
+	});
+
+	test("measures only its own values, whatever the primary holds", () => {
+		const plan = secondary({ values: [1000, 1800] });
+		expect(plan.domain[0]).toBeGreaterThan(primary.domain[1]);
+	});
+
+	test("pulls zero in and pads when asked", () => {
+		expect(secondary({ values: [30, 70], includeZero: true }).domain[0]).toBe(0);
+		expect(secondary({ values: [30, 70], padding: 0.5, nice: false }).domain).toEqual([10, 90]);
+	});
+
+	test("keeps an explicit domain and maps the primary's fractions across it", () => {
+		const plan = secondary({ domain: [0, 3] });
+		expect(plan.domain).toEqual([0, 3]);
+		expect(plan.tickValues).toEqual([0, 0.6, 1.2, 1.8, 2.4, 3]);
+	});
+
+	test("follows an un-niced primary's ticks wherever they fall", () => {
+		const loose = planAxis({
+			domain: [10, 90],
+			kind: "linear",
+			range: [200, 0],
+			tickCount: 4,
+			format: String,
+			show: true,
+		});
+		const plan = planSecondaryAxis({ primary: loose, values: [0, 8], format: String, show: true, nice: true });
+		expect(plan.domain).toEqual([0, 8]);
+		expect(plan.tickValues).toEqual(loose.tickValues.map((value) => ((value - 10) / 80) * 8));
+	});
+
+	test("honours explicit tick values, at the caller's own risk", () => {
+		expect(secondary({ tickValues: [0, 2, 4] }).tickValues).toEqual([0, 2, 4]);
+	});
+
+	test("keeps the values but writes no labels when hidden", () => {
+		const plan = secondary({ show: false });
+		expect(plan.labels).toEqual([]);
+		expect(plan.tickValues).toHaveLength(6);
+	});
+
+	test("is always linear", () => {
+		expect(secondary().kind).toBe("linear");
+	});
+});
+
+describe("resolveChartFrame with a secondary y axis", () => {
+	const y = planAxis({
+		domain: [0, 100],
+		kind: "linear",
+		range: [200, 0],
+		tickCount: 4,
+		tickValues: [0, 50, 100],
+		format: String,
+		show: true,
+	});
+	const plan: ChartPlan = {
+		x: planAxis({
+			domain: [0, 10],
+			kind: "linear",
+			range: [0, 300],
+			tickCount: 3,
+			tickValues: [0, 5, 10],
+			format: String,
+			show: true,
+		}),
+		y,
+		secondaryY: planSecondaryAxis({ primary: y, values: [0, 4], format: String, show: true }),
+	};
+	const frame = (show = true) =>
+		resolveChartFrame({
+			canvas,
+			plan,
+			xLabelWidths: [10, 10, 10],
+			yLabelWidths: [20, 20, 20],
+			yAxes: show
+				? { left: { labelWidths: [20, 20, 20] }, right: { labelWidths: [40, 40, 40] } }
+				: { left: { labelWidths: [20, 20, 20] } },
+			lineHeight: 12,
+			showXAxis: true,
+			showYAxis: true,
+		});
+
+	test("builds a second value scale over the same pixels", () => {
+		const resolved = frame();
+		expect(resolved.secondaryYScale?.domain).toEqual([0, 4]);
+		expect(resolved.secondaryYScale?.range).toEqual(resolved.yScale.range);
+	});
+
+	test("puts every secondary tick on a primary gridline", () => {
+		const resolved = frame();
+		expect(resolved.secondaryYTicks.map((tick) => tick.position)).toEqual(resolved.yTicks.map((tick) => tick.position));
+	});
+
+	test("reserves the right gutter for the secondary labels", () => {
+		expect(frame().bounds.right).toBe(canvas.width - 46);
+		expect(frame(false).bounds.right).toBeGreaterThan(canvas.width - 46);
+	});
+
+	test("has no secondary scale without a secondary plan", () => {
+		const resolved = resolveChartFrame({
+			canvas,
+			plan: { x: plan.x, y },
+			xLabelWidths: [],
+			yLabelWidths: [],
+			lineHeight: 12,
+			showXAxis: true,
+			showYAxis: true,
+		});
+		expect(resolved.secondaryYScale).toBeNull();
+		expect(resolved.secondaryYTicks).toEqual([]);
+	});
+});
+
+describe("placeYAxes", () => {
+	const y = planAxis({ domain: [0, 100], kind: "linear", range: [200, 0], tickCount: 4, format: String, show: true });
+	const withSecondary: ChartPlan = {
+		x: y,
+		y,
+		secondaryY: planSecondaryAxis({ primary: y, values: [0, 4], format: String, show: true }),
+	};
+	const primary = { labelWidths: [20] };
+	const secondary = { labelWidths: [40] };
+	const place = (overrides: Partial<Parameters<typeof placeYAxes>[0]> = {}) =>
+		placeYAxes({
+			plan: withSecondary,
+			side: "left",
+			showPrimary: true,
+			primary,
+			secondary,
+			showSecondary: true,
+			...overrides,
+		});
+
+	test("puts the secondary opposite the primary, each with its own labels", () => {
+		expect(place()).toEqual({
+			yAxes: { left: primary, right: secondary },
+			primarySide: "left",
+			secondarySide: "right",
+		});
+		expect(place({ side: "right" }).yAxes).toEqual({ left: secondary, right: primary });
+	});
+
+	test("takes the right from a primary mirrored onto both", () => {
+		expect(place({ side: "both" })).toEqual({
+			yAxes: { left: primary, right: secondary },
+			primarySide: "left",
+			secondarySide: "right",
+		});
+	});
+
+	test("reserves nothing for a hidden secondary", () => {
+		expect(place({ showSecondary: false }).yAxes).toEqual({ left: primary });
+	});
+
+	test("leaves a chart without a secondary as the primary alone", () => {
+		expect(place({ plan: { x: y, y }, side: "both" })).toEqual({
+			yAxes: { left: primary, right: primary },
+			primarySide: "both",
+			secondarySide: "right",
+		});
 	});
 });

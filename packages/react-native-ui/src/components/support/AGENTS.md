@@ -30,7 +30,7 @@ above the composer and the closing question. Compound root plus seventeen option
 | `support.context.tsx` | `SupportProvider`, `useSupport()`, `useSupportContext()`, `SupportTopicsProvider`, `useSupportTopics()` |
 | `support.types.ts` | `SupportAvailability`, `SupportTicketStatus`, their tuples, `SupportSectionProps` |
 | `support.variants.ts` | The slotted `tv()`, the badge/chip/icon-token constants, `resolveReplyColor` |
-| `support.utils.ts` | Labels, spoken labels, the dot and the topic resolvers — no RN imports |
+| `support.utils.ts` | Spoken labels (all strings come from `labels`), the dot and the topic resolvers — no RN imports |
 | `support.render.test.tsx` | Mounted under Jest — availability, channel/conversation/article/ticket presses, topics radiogroup (controlled, uncontrolled, disabled, outside-root error), agent typing and handoff announcements, replies, resolution |
 | `support.variants.test.ts` | |
 | `support.utils.test.ts` | |
@@ -101,14 +101,20 @@ above the composer and the closing question. Compound root plus seventeen option
   `useValidAriaRole`. The spec said `role`; the collision is why it is not.
 - **`Agent` while `typing` replaces its status line** with three dots and "Omar is typing" — the
   two answer the same question and the live one wins. The spoken label becomes
-  `"Omar Haddad is typing"` and is announced **once**: a polite live region on Android and
-  `announceForAccessibility` on iOS, which has no live regions. Never per dot frame.
+  `"Omar Haddad is typing"` and is announced **once** through `useAnnouncement` on the announcement channel
+  (a live region would also speak the label when typing stops, and iOS has none). Never per dot
+  frame. `announce={false}` opts out.
+- **`Status` speaks a change of availability on both platforms.** A live region alone left iOS
+  silent, so it uses `useAnnouncement` (live region on Android, announcement on iOS), changes only,
+  never on mount; `announce={false}` opts out.
 - **The typing dots are the only loop**, and decorative. Under `useCalmMotion()` (reduce motion or
   `isMotionCalm`) they hold still at `1, 0.6, 0.3`, which still reads as typing. The timings run with
   `ReduceMotion.Never` on purpose: under `System` a `withTiming` completes instantly while reduce
   motion is on, and `withRepeat(-1)` would spin a zero-length animation forever. Calm is honoured
   one level up, by never starting the loop.
-- **`Handoff` announces on mount** so a screen-reader user hears the change of hands exactly when it
+- **`Handoff` announces on mount, by one route per platform** (`useAnnouncement`, announcement
+  channel, `onMount`) — it used to be `announceForAccessibility` beside a polite live region, which
+  Android spoke twice. So a screen-reader user hears the change of hands exactly when it
   happens in the transcript. `announce={false}` is for a handoff loaded as history, so opening a
   thread does not read every past one. It fades in once.
 - **`Note` sits above the composer, not in the transcript**, because it describes the next message,
@@ -148,3 +154,8 @@ a `<Preview id>` for an uncaptured demo throws at render.
 - `disabled-channel`: the shut "Call us" row is present, dimmed and `enabled: false`.
 - `help-screen`: unread (accent) and updated (grey) dots differ, and both rows speak the dot and
   status in their label.
+
+## Spoken strings
+
+- **The spoken strings are the `labels` prop, not literals.** `Support` takes `labels?: Partial<SupportLabels>` (catalog key `support`, `lib/labels`) and carries it on its context; every speaking part (`Agent`, `Status`, `Conversation`, `Ticket`, `Topic`, `Reply`) takes its own. Precedence: a part's own `accessibilityLabel` / `accessibilityHint` / `replyTime` ← the part's `labels` ← the root's `labels` ← `DelacourProvider` `labels` ← English. Parts resolve through `useSupportLabels(own)` in `support.context.tsx`, which also works with no root.
+- **Every `resolve*` in `support.utils.ts` takes `labels` as a defaulted trailing argument** (`= DELACOUR_DEFAULT_LABELS.support`) and stays pure; `resolveConversationA11yLabel`, `resolveAgentStatusLine` and `resolveAgentA11yLabel` take it after their options object. The `TICKET_STATUS` map keeps only `color` and `needsReader`; the words are `labels.ticketStatus`. Spoken (lowercase) words are their own keys, `availabilitySpoken` and `ticketStatusSpoken`, never `toLowerCase()`.

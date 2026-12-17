@@ -12,7 +12,10 @@ import {
 } from "react";
 import { Platform, TextInput, type TextInputInstance, type TextInputProps, View } from "react-native";
 import { useControllableState } from "../../hooks/use-controllable-state";
+import { useLabels } from "../../hooks/use-labels";
+import type { OtpInputLabels } from "../../lib/labels";
 import { useFieldContext } from "../field/field.context";
+import { useFieldControlAccessibility } from "../field/field-control";
 import type { InputSize, InputVariant } from "../input/input.variants";
 import { type HapticFeedback, playHaptic } from "../pressable";
 import { type OtpInputContextValue, OtpInputProvider } from "./otp-input.context";
@@ -21,7 +24,6 @@ import {
 	clampOtpLength,
 	type OtpPattern,
 	resolveAccessibilityHint,
-	resolveAccessibilityLabel,
 	resolveAccessibilityValue,
 	resolveActiveIndex,
 	resolveAutofill,
@@ -78,6 +80,8 @@ export type OtpInputProps = {
 	isInvalid?: boolean;
 	/** Blocks editing and fades the row. Inherited from an enclosing `Field`. */
 	isDisabled?: boolean;
+	/** Adds "required" to the spoken name. Inherited from an enclosing `Field`. */
+	isRequired?: boolean;
 	/** Focusable and readable, but not editable. */
 	isReadOnly?: boolean;
 	/** Dismisses the keyboard when the code completes. */
@@ -90,8 +94,12 @@ export type OtpInputProps = {
 	className?: string;
 	/** Falls back to the enclosing `Field.Label`'s text, then "Verification code". */
 	accessibilityLabel?: string;
+	/** Kept after the Field's error and description; defaults to "Enter the 6 digit code". */
+	accessibilityHint?: string;
 	/** Lands on the hidden `TextInput` — the element a test types into. */
 	testID?: string;
+	/** The spoken name, hint and value strings, over the provider's and the English defaults. */
+	labels?: Partial<OtpInputLabels>;
 	/** A custom anatomy of `OtpInput.Group`, `OtpInput.Slot` and `OtpInput.Separator`. */
 	children?: ReactNode;
 	ref?: Ref<OtpInputRef>;
@@ -113,6 +121,7 @@ function OtpInputRoot({
 	variant = OTP_DEFAULT_VARIANT,
 	isInvalid,
 	isDisabled,
+	isRequired,
 	isReadOnly = false,
 	blurOnComplete = true,
 	haptic = "success",
@@ -121,13 +130,25 @@ function OtpInputRoot({
 	onSubmitEditing,
 	className,
 	accessibilityLabel,
+	accessibilityHint,
 	testID,
+	labels: labelsProp,
 	children,
 	ref,
 }: OtpInputProps): ReactElement {
+	const labels = useLabels("otpInput", labelsProp);
 	const field = useFieldContext();
 	const axes = resolveOtpAxes({ field, own: { isDisabled, isInvalid } });
 	const total = clampOtpLength(length);
+	// The one hook call: the hidden `TextInput` is the only accessible element, so it alone takes
+	// the name, required state, error and description and claims `Field.Label` from the tree.
+	const a11y = useFieldControlAccessibility({
+		accessibilityHint: accessibilityHint ?? resolveAccessibilityHint(total, pattern, labels),
+		accessibilityLabel,
+		fallbackLabel: labels.defaultLabel,
+		isInvalid,
+		isRequired,
+	});
 	const uppercase = resolveUppercase(pattern, autoCapitalize);
 
 	const [initial] = useState(() => sanitizeOtp(defaultValue, { length: total, pattern, uppercase }));
@@ -151,9 +172,15 @@ function OtpInputRoot({
 		[blurOnComplete, code, haptic, onComplete, setRaw, total]
 	);
 
+	// `editable={false}` is the platform's guard; text can still reach the handler — a paste or an
+	// autofill on some platforms — so a field that is not editable drops it here as well.
+	const isLocked = axes.isDisabled || isReadOnly;
 	const handleChangeText = useCallback(
-		(text: string) => commit(sanitizeOtp(text, { length: total, pattern, uppercase })),
-		[commit, pattern, total, uppercase]
+		(text: string) => {
+			if (isLocked) return;
+			commit(sanitizeOtp(text, { length: total, pattern, uppercase }));
+		},
+		[commit, isLocked, pattern, total, uppercase]
 	);
 
 	const focus = useCallback(() => inputRef.current?.focus(), []);
@@ -252,10 +279,13 @@ function OtpInputRoot({
 					{anatomy}
 				</View>
 				<TextInput
-					accessibilityHint={resolveAccessibilityHint(total, pattern)}
-					accessibilityLabel={resolveAccessibilityLabel(accessibilityLabel, field?.label)}
+					accessibilityHint={a11y.accessibilityHint}
+					accessibilityLabel={a11y.accessibilityLabel}
+					accessibilityLabelledBy={a11y.accessibilityLabelledBy}
 					accessibilityState={{ disabled: axes.isDisabled }}
-					accessibilityValue={{ text: resolveAccessibilityValue({ isMasked, length: total, pattern, value: code }) }}
+					accessibilityValue={{
+						text: resolveAccessibilityValue({ isMasked, labels, length: total, pattern, value: code }),
+					}}
 					autoCapitalize={uppercase ? "characters" : "none"}
 					autoComplete={resolveAutofill(Platform.OS)}
 					autoCorrect={false}

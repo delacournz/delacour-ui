@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { ViewProps } from "react-native";
+import type { DatePickerLabels } from "../../lib/labels";
 import type { CalendarDate, CalendarDateRange, DateMatcher, Weekday } from "../calendar/calendar.date";
 import type { CalendarCaptionLayout } from "../calendar/calendar.types";
 import type { CalendarSize, CalendarView } from "../calendar/calendar.variants";
@@ -24,6 +25,12 @@ export type DatePickerSelectionProps =
 			defaultValue?: CalendarDate | null;
 			/** Fires when a day is picked, and with `null` on Clear. */
 			onValueChange?: (value: CalendarDate | null) => void;
+			/**
+			 * Fires on every pick, after `onValueChange`, including a re-tap of the shown day, which
+			 * closes the sheet without `onValueChange`. Never on Clear or a dismiss. Lets a form move on
+			 * after the user confirms the day it already holds.
+			 */
+			onConfirm?: (value: CalendarDate) => void;
 	  }
 	| {
 			mode: "range";
@@ -34,6 +41,8 @@ export type DatePickerSelectionProps =
 			 * held inside the sheet and never reported.
 			 */
 			onValueChange?: (value: CalendarDateRange) => void;
+			/** Single mode only. */
+			onConfirm?: never;
 	  }
 	| {
 			mode: "multiple";
@@ -41,6 +50,8 @@ export type DatePickerSelectionProps =
 			defaultValue?: readonly CalendarDate[];
 			/** Fires on every toggle, sorted earliest first. */
 			onValueChange?: (value: readonly CalendarDate[]) => void;
+			/** Single mode only. */
+			onConfirm?: never;
 	  };
 
 export type DatePickerProps = Omit<ViewProps, "children"> &
@@ -119,8 +130,15 @@ export type DatePickerProps = Omit<ViewProps, "children"> &
 		clearLabel?: string;
 		/** Offers Clear. Omitted, on for a range or several days and off for one. */
 		isClearable?: boolean;
-		/** The trigger's accessible name. Omitted, the enclosing `Field.Label`'s text, else "Date". */
+		/** The trigger's accessible name. Omitted, the enclosing `Field.Label`'s text, else `labels.trigger` ("Date"). */
 		accessibilityLabel?: string;
+		/**
+		 * Some of the visible and spoken strings: the title, Done and Clear, the placeholders, the
+		 * trigger's name and hint, and how a value is counted and read. Laid over `DelacourProvider`'s
+		 * `labels`, which sit over the English defaults. `title`, `doneLabel`, `clearLabel`,
+		 * `placeholder` and `accessibilityLabel` still win for their string.
+		 */
+		labels?: Partial<DatePickerLabels>;
 		className?: string;
 		/** A custom anatomy. Omitted, the trigger and the sheet — or, inline, the calendar. */
 		children?: ReactNode;

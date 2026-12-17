@@ -8,14 +8,7 @@ import {
 	useRef,
 	useState,
 } from "react";
-import {
-	type AccessibilityActionEvent,
-	AccessibilityInfo,
-	Modal,
-	StatusBar,
-	useWindowDimensions,
-	View,
-} from "react-native";
+import { type AccessibilityActionEvent, Modal, StatusBar, useWindowDimensions, View } from "react-native";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, {
 	cancelAnimation,
@@ -28,6 +21,8 @@ import Animated, {
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { useCalmMotion } from "../../hooks/use-calm-motion";
+import { useModalAccessibility } from "../../hooks/use-modal-accessibility";
+import type { ImageViewerLabels } from "../../lib/labels";
 import { resolvePanOrigin, resolvePanPosition, resolveSettleTarget, resolveVisibleRange } from "../../lib/paging";
 import type { ImageViewerOrigin } from "./image-viewer.context";
 import type { ImageViewerImage, ImageViewerRenderImage } from "./image-viewer.types";
@@ -71,6 +66,7 @@ export type ImageViewerLayerProps = {
 	/** Overrides the Trigger's own corner for the flight. */
 	cornerRadius?: number;
 	renderImage?: ImageViewerRenderImage;
+	labels: ImageViewerLabels;
 	/** Measures the Trigger of the image at `index` now — for the flight home. */
 	measureOrigin: (index: number, callback: (origin: ImageViewerOrigin | null) => void) => void;
 	onIndexChange: (index: number) => void;
@@ -84,14 +80,6 @@ const MODE_NONE = 0;
 const MODE_PAGE = 1;
 const MODE_DISMISS = 2;
 const MODE_ZOOM = 3;
-
-const ZOOM_ACTIONS = [
-	{ label: "Next image", name: "increment" },
-	{ label: "Previous image", name: "decrement" },
-	{ label: "Zoom in", name: "zoomIn" },
-	{ label: "Zoom out", name: "zoomOut" },
-	{ label: "Reset zoom", name: "resetZoom" },
-];
 
 const ABSOLUTE_FILL = { bottom: 0, left: 0, position: "absolute", right: 0, top: 0 } as const;
 
@@ -125,6 +113,7 @@ export function ImageViewerLayer({
 	showsChrome,
 	cornerRadius,
 	renderImage,
+	labels,
 	measureOrigin,
 	onIndexChange,
 	onClose,
@@ -502,14 +491,15 @@ export function ImageViewerLayer({
 
 	const stageStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
 
+	// A Modal is its own native window and is not drawn through `Overlay.Portal`,
+	// so there is no `id`: it is its own top, and Android containment is the window's.
 	const pagerRef = useRef<ComponentRef<typeof View>>(null);
+	const modal = useModalAccessibility({ initialFocus: [pagerRef], isOpen, onEscape: onClose });
+	const { focusInitial } = modal;
 	useEffect(() => {
-		const timer = setTimeout(() => {
-			const node = pagerRef.current;
-			if (node) AccessibilityInfo.sendAccessibilityEvent(node, "focus");
-		}, VIEWER_CLOSE_DURATION_MS);
+		const timer = setTimeout(focusInitial, VIEWER_CLOSE_DURATION_MS);
 		return () => clearTimeout(timer);
-	}, []);
+	}, [focusInitial]);
 
 	const handleAccessibilityAction = useCallback(
 		(event: AccessibilityActionEvent) => {
@@ -551,6 +541,17 @@ export function ImageViewerLayer({
 		[corner, dismissY, exitScale, origin, position, progress, scale, translateX, translateY]
 	);
 
+	const zoomActions = useMemo(
+		() => [
+			{ label: labels.nextImage, name: "increment" },
+			{ label: labels.previousImage, name: "decrement" },
+			{ label: labels.zoomIn, name: "zoomIn" },
+			{ label: labels.zoomOut, name: "zoomOut" },
+			{ label: labels.resetZoom, name: "resetZoom" },
+		],
+		[labels]
+	);
+
 	const visible = resolveVisibleRange(index, count, false, 1);
 	const slots = imageViewerVariants();
 	const label = activeImage ? [activeImage.alt, activeImage.caption].filter(Boolean).join(". ") : undefined;
@@ -569,12 +570,12 @@ export function ImageViewerLayer({
 					<StatusBar animated barStyle="light-content" />
 					<Animated.View className={slots.backdrop()} style={backdropStyle} />
 					<GestureDetector gesture={gesture}>
-						<Animated.View accessibilityViewIsModal style={[ABSOLUTE_FILL, stageStyle]}>
+						<Animated.View {...modal.containerProps} style={[ABSOLUTE_FILL, stageStyle]}>
 							<View
-								accessibilityActions={ZOOM_ACTIONS}
+								accessibilityActions={zoomActions}
 								accessibilityLabel={label}
 								accessibilityRole="adjustable"
-								accessibilityValue={{ text: resolveViewerA11yValue(index, count) }}
+								accessibilityValue={{ text: resolveViewerA11yValue(index, count, labels) }}
 								accessible
 								onAccessibilityAction={handleAccessibilityAction}
 								ref={pagerRef}
@@ -585,6 +586,7 @@ export function ImageViewerLayer({
 									if (!image) return null;
 									return (
 										<ImageViewerPage
+											failedText={labels.loadFailed}
 											fitted={fittedFor(image, pageIndex)}
 											image={image}
 											isActive={pageIndex === index}
@@ -610,6 +612,7 @@ export function ImageViewerLayer({
 									fade={fade}
 									index={index}
 									insets={insets}
+									counter={labels.counter}
 									isVisible={isChromeVisible}
 									progress={progress}
 									scale={scale}

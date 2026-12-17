@@ -175,6 +175,10 @@ DisplayNames: `DelacourUI.Sketch`, `.Sketch.Canvas`, `.Toolbar`, `.Tool`,
 - **A swatch is the one sub-44 target: 36pt around a 24pt dot.** Six swatches
   have to fit a 360pt row with the gutter off. The ring always reserves its
   border and is coloured only when selected, so selection moves nothing.
+- **Swatch hit slop is 2pt a side, half the 4pt row gap** (`SKETCH_SWATCH_SLOP_CAP`), so a swatch
+  reaches 40 of 44pt and neighbouring slop never overlaps and steals a tap. Reaching 44 would
+  need an 8pt gap, which the 360pt row cannot afford. The tool and undo buttons are `icon-md`
+  (44pt); a caller's `icon-sm` gets `Button`'s own slop.
 - **A colour that resolves to nothing is not offered.** `resolveSketchSwatches`
   drops it, and a repeated colour appears once. Ink is never `undefined`.
 - **Disabled fades the toolbar, never the canvas.** The marks stay readable.
@@ -198,11 +202,25 @@ Drawing is a pointer task; the goal is operable and honest, not equivalent.
 - **The canvas is an `image`** labelled `"Drawing, empty"` / `"Drawing, 3 marks"`
   (erasers count). Its content is not described — nothing could, honestly.
 - **The canvas has `undo` and `clear` actions**, so a screen-reader user can
-  reverse and reset. Drawing by touch exploration is not supported; an
+  reverse and reset — offered only while there is a mark and the sketch is not
+  disabled (`resolveSketchAccessibilityActions`). Drawing by touch exploration is not supported; an
   accessibility-critical flow should offer another input path.
+- **The canvas is one merged stop and its `children` are decorative** (an image
+  being annotated, an empty-state hint): a `Pressable` or other control composed
+  into `Sketch.Canvas` is unreachable, and development warns once
+  (`warnInteractiveChildInAccessible`). Put controls beside the canvas, in the
+  toolbar. The library draws no control inside the canvas.
 - **Undo announces "Undone".** No announcement per stroke — it would be noise.
-- **Labels come from `SKETCH_LABELS`**, a `Record` over every tool and shape, so a
-  new shape fails the typecheck until it is named.
+- **The spoken strings are the `labels` prop, not literals.** `labels?: Partial<SketchLabels>`
+  on `Sketch` — `tool(name)`, `size`, `drawing(count)`, `swatchToken(token)`,
+  `swatchPosition(n, count)`, `undo`, `clear`, `undone` — resolved once with
+  `useLabels("sketch", labels)`: explicit `accessibilityLabel` on a part ← root
+  `labels` ← `DelacourProvider` `labels` ← English. Parts read the result from the
+  context (`labels`); the canvas' actions come from `resolveSketchAccessibilityActions` with the labels,
+  and `undo()` announces `labels.undone`. `resolveSketchAccessibilityLabel`,
+  `resolveSketchAccessibilityActions`, `resolveSwatchLabel` and `resolveSketchSwatches` take `labels` as their last
+  parameter. `SKETCH_LABELS` / `SKETCH_SIZE_LABEL` stay exported, deprecated, derived
+  from the English catalog; a new shape fails the typecheck until `SketchToolName` names it.
 - **Swatches are radios in a radiogroup**; tokens are named ("Primary"), literals
   by position ("Colour 3 of 6").
 

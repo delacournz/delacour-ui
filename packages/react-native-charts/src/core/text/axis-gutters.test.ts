@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { resolveAxisGutters } from "./axis-gutters";
+import { resolveAxisGutters, resolveYAxisReservation, yAxesOnSides } from "./axis-gutters";
 
 const base = { yLabelWidths: [10, 24, 18], xLabelWidths: [30, 30, 30], fontHeight: 12 };
 
@@ -66,5 +66,81 @@ describe("resolveAxisGutters", () => {
 			top: 0,
 			bottom: 0,
 		});
+	});
+
+	test("reserves the y labels on the right, and only the x overhang on the left, when the axis draws right", () => {
+		const gutters = resolveAxisGutters({ ...base, yAxes: { right: { labelWidths: [10, 24, 18] } } });
+		expect(gutters.right).toBe(30);
+		// Nothing for the y labels on the left — only half the first x label.
+		expect(gutters.left).toBe(15);
+	});
+
+	test("reserves nothing on the empty side when there are no x labels either", () => {
+		const gutters = resolveAxisGutters({ ...base, xLabelWidths: [], yAxes: { right: { labelWidths: [40] } } });
+		expect(gutters.left).toBe(0);
+		expect(gutters.right).toBe(46);
+	});
+
+	test("reserves each side for its own labels when two axes draw on opposite sides", () => {
+		const gutters = resolveAxisGutters({
+			...base,
+			xLabelWidths: [],
+			yAxes: { left: { labelWidths: [12, 20] }, right: { labelWidths: [64, 50] } },
+		});
+		expect(gutters.left).toBe(26);
+		expect(gutters.right).toBe(70);
+	});
+
+	test("reads each side's own tick padding, falling back to the shared one", () => {
+		const gutters = resolveAxisGutters({
+			...base,
+			xLabelWidths: [],
+			tickPadding: 4,
+			yAxes: { left: { labelWidths: [20] }, right: { labelWidths: [20], tickPadding: 10 } },
+		});
+		expect(gutters.left).toBe(24);
+		expect(gutters.right).toBe(30);
+	});
+
+	test("reserves no y space when no side has an axis", () => {
+		const gutters = resolveAxisGutters({ ...base, xLabelWidths: [], yAxes: {} });
+		expect(gutters).toEqual({ left: 0, right: 0, top: 0, bottom: 0 });
+	});
+
+	test("lets the per-side map win over the single-axis fields", () => {
+		const gutters = resolveAxisGutters({ ...base, xLabelWidths: [], yAxes: { right: { labelWidths: [24] } } });
+		// `yLabelWidths` from `base` would put 30 on the left; the map says right.
+		expect(gutters.left).toBe(0);
+		expect(gutters.right).toBe(30);
+	});
+});
+
+describe("resolveYAxisReservation", () => {
+	test("is the widest label plus the padding on each side that has an axis", () => {
+		expect(resolveYAxisReservation({ left: { labelWidths: [8, 30] }, right: { labelWidths: [12] } }, 6)).toEqual({
+			left: 36,
+			right: 18,
+		});
+	});
+
+	test("is zero for a side with no axis, and for an axis with no labels", () => {
+		expect(resolveYAxisReservation({ left: { labelWidths: [] } }, 6)).toEqual({ left: 0, right: 0 });
+	});
+});
+
+describe("yAxesOnSides", () => {
+	const labels = { labelWidths: [20] };
+
+	test("puts one label set on the side it names", () => {
+		expect(yAxesOnSides("left", labels)).toEqual({ left: labels });
+		expect(yAxesOnSides("right", labels)).toEqual({ right: labels });
+	});
+
+	test("mirrors the set onto both sides", () => {
+		expect(yAxesOnSides("both", labels)).toEqual({ left: labels, right: labels });
+	});
+
+	test("puts it nowhere when the axis is not drawn", () => {
+		expect(yAxesOnSides(null, labels)).toEqual({});
 	});
 });

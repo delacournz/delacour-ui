@@ -126,6 +126,55 @@ describe("Input", () => {
 			expect(await screen.findByLabelText("Legal name")).toBeOnTheScreen();
 		});
 
+		test("required, invalid, error and description reach the TextInput", async () => {
+			await renderWithProviders(
+				<Field isInvalid isRequired>
+					<Field.Label>Email</Field.Label>
+					<Input />
+					<Field.Description>We never share it.</Field.Description>
+					<Field.Error>Enter a valid email</Field.Error>
+				</Field>
+			);
+			const input = screen.getByLabelText("Email, required");
+			expect(input).toHaveProp("accessibilityHint", "Invalid: Enter a valid email. We never share it.");
+		});
+
+		test("an Input.Group's isInvalid still reaches the hint, with one name", async () => {
+			await renderWithProviders(
+				<Field>
+					<Field.Label>Amount</Field.Label>
+					<Input.Group isInvalid>
+						<Input.Group.Prefix>$</Input.Group.Prefix>
+						<Input />
+					</Input.Group>
+					<Field.Error>Too much</Field.Error>
+				</Field>
+			);
+			const input = screen.getByLabelText("Amount");
+			expect(input).toHaveProp("accessibilityHint", "Invalid: Too much");
+			expect(screen.getAllByLabelText("Amount")).toHaveLength(1);
+		});
+
+		test("an Input.Group inside an invalid Field passes the Field's invalid state and error to the hint", async () => {
+			await renderWithProviders(
+				<Field isInvalid>
+					<Field.Label>Email</Field.Label>
+					<Input.Group>
+						<Input.Group.Prefix>@</Input.Group.Prefix>
+						<Input defaultValue="not-an-email" />
+					</Input.Group>
+					<Field.Error>Enter a valid email address.</Field.Error>
+				</Field>
+			);
+			expect(screen.getByLabelText("Email")).toHaveProp("accessibilityHint", "Invalid: Enter a valid email address.");
+		});
+
+		test("an own accessibilityLabel is kept verbatim, required or not", async () => {
+			await renderWithProviders(<Input accessibilityLabel="Name" isRequired />);
+			expect(screen.getByLabelText("Name")).toBeOnTheScreen();
+			expect(screen.getByLabelText("Name").props.accessibilityHint).toBeUndefined();
+		});
+
 		test("a disabled Field disables the input, and an own isDisabled={false} opts out", async () => {
 			await renderWithProviders(
 				<Field isDisabled>
@@ -150,6 +199,38 @@ describe("Input", () => {
 			expect(screen.getByLabelText("Amount")).toBeOnTheScreen();
 			expect(screen.getByText("$", { includeHiddenElements: true })).toBeOnTheScreen();
 			expect(screen.getByText("NZD", { includeHiddenElements: true })).toBeOnTheScreen();
+		});
+
+		test("the box is not a focus stop: no role, no actions, only the controls inside are reachable", async () => {
+			await renderWithProviders(
+				<Input.Group>
+					<Input accessibilityLabel="Search" />
+					<Input.Group.Button accessibilityLabel="Clear" onPress={() => {}}>
+						Go
+					</Input.Group.Button>
+				</Input.Group>
+			);
+			expect(screen.getAllByRole("button")).toHaveLength(1);
+			const field = screen.getByLabelText("Search");
+			const box = field.parent?.parent;
+			expect(box).toBeTruthy();
+			expect(box?.props.accessibilityRole).toBeUndefined();
+			expect(box?.props.accessibilityActions ?? []).toHaveLength(0);
+			expect(box?.props.accessible).not.toBe(true);
+		});
+
+		test("a press on the box's gutter still focuses the field", async () => {
+			const focus = jest.spyOn(TextInput.prototype, "focus");
+			await renderWithProviders(
+				<Input.Group>
+					<Input accessibilityLabel="Search" />
+				</Input.Group>
+			);
+			const box = screen.getByLabelText("Search").parent?.parent;
+			if (!box) throw new Error("no box");
+			await fireEvent.press(box);
+			expect(focus).toHaveBeenCalled();
+			focus.mockRestore();
 		});
 
 		test("a text affix is hidden from the accessibility tree", async () => {

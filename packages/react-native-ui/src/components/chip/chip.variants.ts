@@ -7,6 +7,12 @@ import {
 	type BadgeColor,
 	type BadgeSize,
 } from "../badge/badge.variants";
+import {
+	type HitSlopInsets,
+	MIN_HIT_TARGET,
+	normalizeHitSlop,
+	resolveMinimumHitSlop,
+} from "../pressable/pressable.variants";
 
 /**
  * How an unselected chip is painted.
@@ -85,13 +91,97 @@ export const CHIP_HIT_SLOP: Record<ChipSize, { top: number; bottom: number; left
 };
 
 /**
- * Slop around the close glyph, on every side.
- *
- * The glyph is 14–18 points; this is what makes it something a thumb can find.
- * It reaches into the chip's own padding and past its edge — both are the
- * chip's space, and the inner detector claims the tap before the root sees it.
+ * What the close glyph draws at: the chip's icon step (14 / 16 / 18), bare — the
+ * button has no padding or size of its own.
  */
-export const CHIP_CLOSE_HIT_SLOP: Record<ChipSize, number> = { sm: 8, md: 10, lg: 12 };
+export const CHIP_CLOSE_SIZE: Record<ChipSize, number> = { sm: 14, md: 16, lg: 18 };
+
+const CHIP_ICON_STEPS = { sm: "xs", md: "sm", lg: "md" } as const satisfies Record<ChipSize, string>;
+
+/** The theme variable the close glyph's edge is drawn from at `size`: `--spacing-icon-xs` for `sm`, and so on. */
+export function chipCloseSizeVariable(size: ChipSize): `--spacing-icon-${(typeof CHIP_ICON_STEPS)[ChipSize]}` {
+	return `--spacing-icon-${CHIP_ICON_STEPS[size]}`;
+}
+
+/**
+ * The chip's drawn height in points: line height + `py` + the border (26 / 34 /
+ * 42). Not a token, so it is restated here and pinned by a test.
+ */
+export const CHIP_HEIGHTS: Record<ChipSize, number> = { sm: 26, md: 34, lg: 42 };
+
+/**
+ * Room between the glyph's trailing edge and its chip's, plus half a `gap-2`:
+ * the `px-*` + border − the glyph's `-mr-*`, then 4. The vertical room depends
+ * on the glyph's edge, so see {@link resolveChipCloseHitCap}.
+ */
+const CHIP_CLOSE_TRAILING_ROOM: Record<ChipSize, number> = { sm: 13, md: 13, lg: 15 };
+
+/**
+ * How far the close glyph's slop may reach on any side for a glyph of edge
+ * `closeSize`: the tighter of the room above and below it (inside the chip, then
+ * half a `gap-2`) and the room trailing it. A smaller glyph under a denser theme
+ * has more room above and below, never more than the trailing edge allows.
+ * At the default glyph this is {@link CHIP_CLOSE_HIT_CAP}.
+ */
+export function resolveChipCloseHitCap(size: ChipSize, closeSize: number = CHIP_CLOSE_SIZE[size]): number {
+	const vertical = (CHIP_HEIGHTS[size] - closeSize) / 2 + 4;
+	return Math.max(0, Math.min(vertical, CHIP_CLOSE_TRAILING_ROOM[size]));
+}
+
+/**
+ * How far the close glyph's slop may reach on any side, in points, at the
+ * default glyph size.
+ *
+ * The glyph sits inside its chip, so slop is free up to the chip's own edge
+ * and then half a `gap-2` (4) beyond it, no further: past that it lands on the
+ * next chip or row, and the later sibling wins the press. The chip's height is
+ * its line height plus `py` plus the border (26 / 34 / 42); the tightest side
+ * is vertical for `sm` and `md`, the trailing edge for `lg`.
+ */
+export const CHIP_CLOSE_HIT_CAP: Record<ChipSize, number> = { sm: 10, md: 13, lg: 15 };
+
+/**
+ * How far the close glyph's slop may reach towards the label, in points: half
+ * the root's `gap-1` / `gap-1.5` / `gap-2`.
+ *
+ * In a pressable chip the label is the chip's own target, and the close button
+ * is the inner one, hit-tested first: slop past half the gap removes the chip
+ * on a press meant to toggle it. A close button placed somewhere other than
+ * last by hand keeps the same cap on its leading side.
+ */
+export const CHIP_CLOSE_LEADING_CAP: Record<ChipSize, number> = { sm: 2, md: 3, lg: 4 };
+
+/**
+ * The close glyph's trailing, top and bottom slop at the default 44pt minimum:
+ * half the shortfall, held to {@link CHIP_CLOSE_HIT_CAP}. The leading side is
+ * held to {@link CHIP_CLOSE_LEADING_CAP} as well — see
+ * {@link resolveChipCloseHitSlop}, which the component reaches with the app's
+ * minimum, so an Android app on Material's 48 gets more where the caps allow.
+ */
+export const CHIP_CLOSE_HIT_SLOP: Record<ChipSize, number> = {
+	sm: Math.min(CHIP_CLOSE_HIT_CAP.sm, (MIN_HIT_TARGET - CHIP_CLOSE_SIZE.sm) / 2),
+	md: Math.min(CHIP_CLOSE_HIT_CAP.md, (MIN_HIT_TARGET - CHIP_CLOSE_SIZE.md) / 2),
+	lg: Math.min(CHIP_CLOSE_HIT_CAP.lg, (MIN_HIT_TARGET - CHIP_CLOSE_SIZE.lg) / 2),
+};
+
+/**
+ * The close glyph's `hitSlop` at `size` for a minimum target of `min`: half the
+ * shortfall on each side, held to {@link resolveChipCloseHitCap}, and the leading
+ * side (left, or right when `isRTL`) held to {@link CHIP_CLOSE_LEADING_CAP} so
+ * it stays off the label. `closeSize` is the glyph's edge under the resolved
+ * theme (default: the default token's). Pure, so it is unit-testable.
+ */
+export function resolveChipCloseHitSlop(
+	size: ChipSize,
+	min: number = MIN_HIT_TARGET,
+	{ isRTL = false, closeSize = CHIP_CLOSE_SIZE[size] }: { isRTL?: boolean; closeSize?: number } = {}
+): HitSlopInsets {
+	const insets = normalizeHitSlop(
+		resolveMinimumHitSlop(closeSize, min, { cap: resolveChipCloseHitCap(size, closeSize) })
+	) ?? { bottom: 0, left: 0, right: 0, top: 0 };
+	const leading = Math.min(CHIP_CLOSE_LEADING_CAP[size], isRTL ? insets.right : insets.left);
+	return isRTL ? { ...insets, right: leading } : { ...insets, left: leading };
+}
 
 /**
  * Styling for every part of a chip.

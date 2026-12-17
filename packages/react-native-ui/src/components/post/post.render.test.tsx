@@ -1,6 +1,9 @@
-import { describe, expect, jest, test } from "@jest/globals";
-import { Platform } from "react-native";
+import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
+import { AccessibilityInfo, Platform } from "react-native";
+import { resetAnnouncer } from "../../hooks/use-announce";
+import { LabelsProvider } from "../../hooks/use-labels";
 import { IconBubble2, IconHeart } from "../../icons/central";
+import type { PostLabels } from "../../lib/labels";
 import { fireEvent, renderWithProviders, screen } from "../../test/render";
 import { Post } from "./post";
 import { usePost } from "./post.context";
@@ -35,52 +38,101 @@ describe("Post", () => {
 		expect(screen.getByLabelText("r/reactnative, 5h ago")).toBeOnTheScreen();
 	});
 
-	test("a card with onPress reports it, and not when disabled", async () => {
+	test("a card with onPress reports a press", async () => {
 		const onPress = jest.fn();
-		const onLongPress = jest.fn();
-		const view = await renderWithProviders(
-			<Post onLongPress={onLongPress} onPress={onPress} testID="card">
+		await renderWithProviders(
+			<Post onLongPress={() => {}} onPress={onPress} testID="card">
 				<Post.Body>Hi</Post.Body>
 			</Post>
 		);
-		const card = screen.getByTestId("card");
-		await fireEvent(card, "accessibilityTap");
-		expect(onPress).toHaveBeenCalledTimes(1);
-
-		await view.rerender(
-			<Post disabled onLongPress={onLongPress} onPress={onPress} testID="card">
-				<Post.Body>Hi</Post.Body>
-			</Post>
-		);
-		await fireEvent(screen.getByTestId("card"), "accessibilityTap");
+		await fireEvent.press(screen.getByTestId("card"));
 		expect(onPress).toHaveBeenCalledTimes(1);
 	});
 
-	test("on Android the card answers activate and longpress, and ignores them when disabled", async () => {
+	test("a pressable card has one carrier and the body carries no actions", async () => {
+		const onPress = jest.fn();
+		const onLongPress = jest.fn();
+		const originalOS = Platform.OS;
+		await renderWithProviders(
+			<Post onLongPress={onLongPress} onPress={onPress} testID="card">
+				<Post.Body testID="body">Hi</Post.Body>
+			</Post>
+		);
+		const carrier = screen.getByTestId("post-card-action");
+		expect(carrier.props.accessibilityLabel).toBe("Open post");
+		expect(carrier.props.accessible).toBe(true);
+		expect(carrier.props.pointerEvents).toBe("none");
+		expect(screen.getByTestId("body").props.accessibilityActions).toBeUndefined();
+		expect(screen.getByTestId("body").props.onAccessibilityAction).toBeUndefined();
+		expect(carrier.props.accessibilityActions).toEqual(
+			expect.arrayContaining([{ name: "longpress", label: "More options" }])
+		);
+
+		await fireEvent(carrier, "accessibilityAction", { nativeEvent: { actionName: "longpress" } });
+		expect(onLongPress).toHaveBeenCalledTimes(1);
+
+		try {
+			Platform.OS = "ios";
+			await renderWithProviders(
+				<Post onPress={onPress}>
+					<Post.Body>Hi</Post.Body>
+				</Post>
+			);
+			const iosCarrier = screen.getAllByTestId("post-card-action").at(-1);
+			if (!iosCarrier) throw new Error("no carrier");
+			await fireEvent(iosCarrier, "accessibilityTap");
+			expect(onPress).toHaveBeenCalledTimes(1);
+
+			Platform.OS = "android";
+			await renderWithProviders(
+				<Post onPress={onPress}>
+					<Post.Body>Hi</Post.Body>
+				</Post>
+			);
+			const androidCarrier = screen.getAllByTestId("post-card-action").at(-1);
+			if (!androidCarrier) throw new Error("no carrier");
+			await fireEvent(androidCarrier, "accessibilityAction", { nativeEvent: { actionName: "activate" } });
+			expect(onPress).toHaveBeenCalledTimes(2);
+		} finally {
+			Platform.OS = originalOS;
+		}
+	});
+
+	test("a carrier exists only for a pressable, enabled card", async () => {
+		const view = await renderWithProviders(<Post testID="card" />);
+		expect(screen.queryByTestId("post-card-action")).not.toBeOnTheScreen();
+		await view.rerender(<Post disabled onPress={jest.fn()} />);
+		expect(screen.queryByTestId("post-card-action")).not.toBeOnTheScreen();
+		await view.rerender(<Post onPress={jest.fn()} />);
+		expect(screen.getByTestId("post-card-action")).toBeOnTheScreen();
+	});
+
+	test("warns when an accessible card wraps a control", async () => {
+		const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+		try {
+			await renderWithProviders(
+				<Post accessible>
+					<Post.Action accessibilityLabel="More" onPress={jest.fn()} />
+				</Post>
+			);
+			expect(warn).toHaveBeenCalled();
+		} finally {
+			warn.mockRestore();
+		}
+	});
+
+	test("on Android the card itself is no stop: no role-bearing actions, the carrier is the way in", async () => {
 		const platform = Platform.OS;
 		Platform.OS = "android";
 		try {
-			const onPress = jest.fn();
-			const onLongPress = jest.fn();
-			const view = await renderWithProviders(
-				<Post onLongPress={onLongPress} onPress={onPress} testID="card">
+			await renderWithProviders(
+				<Post onLongPress={() => {}} onPress={() => {}} testID="card">
 					<Post.Body>Hi</Post.Body>
 				</Post>
 			);
-			await fireEvent(screen.getByTestId("card"), "accessibilityAction", { nativeEvent: { actionName: "activate" } });
-			await fireEvent(screen.getByTestId("card"), "accessibilityAction", { nativeEvent: { actionName: "longpress" } });
-			expect(onPress).toHaveBeenCalledTimes(1);
-			expect(onLongPress).toHaveBeenCalledTimes(1);
-
-			await view.rerender(
-				<Post disabled onLongPress={onLongPress} onPress={onPress} testID="card">
-					<Post.Body>Hi</Post.Body>
-				</Post>
-			);
-			await fireEvent(screen.getByTestId("card"), "accessibilityAction", { nativeEvent: { actionName: "activate" } });
-			await fireEvent(screen.getByTestId("card"), "accessibilityAction", { nativeEvent: { actionName: "longpress" } });
-			expect(onPress).toHaveBeenCalledTimes(1);
-			expect(onLongPress).toHaveBeenCalledTimes(1);
+			const card = screen.getByTestId("card");
+			expect(card.props.accessibilityActions).toBeUndefined();
+			expect(card.props.importantForAccessibility).toBe("no");
 		} finally {
 			Platform.OS = platform;
 		}
@@ -279,13 +331,21 @@ describe("Post", () => {
 			expect(screen.queryByTestId("body-more")).not.toBeOnTheScreen();
 
 			await fireEvent(twin, "textLayout", lines(4));
-			expect(screen.getByRole("button", { name: "more" })).toBeOnTheScreen();
+			expect(screen.getByRole("button", { name: "Show more" })).toBeOnTheScreen();
 
-			await fireEvent.press(screen.getByRole("button", { name: "more" }));
-			expect(screen.getByRole("button", { name: "less" })).toBeOnTheScreen();
+			expect(screen.getByRole("button", { name: "Show more" }).props.accessibilityState).toMatchObject({
+				expanded: false,
+			});
+			expect(screen.getAllByRole("button")).toHaveLength(1);
+			expect(screen.getByText("more").props.onPress).toBeUndefined();
+			await fireEvent.press(screen.getByTestId("body-more"));
+			expect(screen.getByRole("button", { name: "Show less" })).toBeOnTheScreen();
+			expect(screen.getByRole("button", { name: "Show less" }).props.accessibilityState).toMatchObject({
+				expanded: true,
+			});
 
-			await fireEvent.press(screen.getByRole("button", { name: "less" }));
-			expect(screen.getByRole("button", { name: "more" })).toBeOnTheScreen();
+			await fireEvent.press(screen.getByRole("button", { name: "Show less" }));
+			expect(screen.getByRole("button", { name: "Show more" })).toBeOnTheScreen();
 		});
 	});
 
@@ -452,5 +512,157 @@ describe("Post", () => {
 			await fireEvent(screen.getByRole("button", { name: "Downvote" }), "accessibilityTap");
 			expect(onVote).not.toHaveBeenCalled();
 		});
+
+		describe("announcing", () => {
+			const original = Object.getOwnPropertyDescriptor(Platform, "OS");
+			const setOS = (os: "ios" | "android") =>
+				Object.defineProperty(Platform, "OS", { configurable: true, get: () => os });
+			let polite: ReturnType<typeof jest.spyOn>;
+			let withOptions: ReturnType<typeof jest.spyOn>;
+
+			beforeEach(() => {
+				resetAnnouncer();
+				polite = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => {});
+				withOptions = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions").mockImplementation(() => {});
+				polite.mockClear();
+				withOptions.mockClear();
+			});
+
+			afterEach(() => {
+				if (original) Object.defineProperty(Platform, "OS", original);
+			});
+
+			const tree = (props: { score: number; vote?: "up" | "down" | null; announce?: boolean }) => (
+				<Post variant="vote">
+					<Post.Votes {...props} />
+				</Post>
+			);
+
+			test("iOS speaks the new state and score once after a press", async () => {
+				setOS("ios");
+				const view = await renderWithProviders(tree({ score: 5 }));
+				await fireEvent(screen.getByRole("button", { name: "Upvote" }), "accessibilityTap");
+				await view.rerender(tree({ score: 6, vote: "up" }));
+				expect(withOptions).toHaveBeenCalledTimes(1);
+				expect(withOptions).toHaveBeenCalledWith("Upvoted, score 6", expect.anything());
+			});
+
+			test("Android speaks through the announcer once, with no live region", async () => {
+				setOS("android");
+				const view = await renderWithProviders(tree({ score: 5 }));
+				expect(screen.getByLabelText("Score 5").props.accessibilityLiveRegion).toBeUndefined();
+				const onDownvote = screen.getByRole("button", { name: "Downvote" });
+				await fireEvent.press(onDownvote);
+				await view.rerender(tree({ score: 4, vote: "down" }));
+				expect(polite).toHaveBeenCalledTimes(1);
+				expect(polite).toHaveBeenCalledWith("Downvoted, score 4");
+			});
+
+			test("a score refresh that lands before the cast vote is silent, and the vote landing is still heard", async () => {
+				setOS("ios");
+				const view = await renderWithProviders(tree({ score: 5 }));
+				await fireEvent(screen.getByRole("button", { name: "Upvote" }), "accessibilityTap");
+				await view.rerender(tree({ score: 6 }));
+				expect(withOptions).not.toHaveBeenCalled();
+				await view.rerender(tree({ score: 6, vote: "up" }));
+				expect(withOptions).toHaveBeenCalledTimes(1);
+				expect(withOptions).toHaveBeenCalledWith("Upvoted, score 6", expect.anything());
+			});
+
+			test("a score that changes without a press is silent", async () => {
+				setOS("ios");
+				const view = await renderWithProviders(tree({ score: 5 }));
+				await view.rerender(tree({ score: 9 }));
+				expect(withOptions).not.toHaveBeenCalled();
+				expect(polite).not.toHaveBeenCalled();
+			});
+
+			test("announce={false} opts out", async () => {
+				setOS("ios");
+				const view = await renderWithProviders(tree({ score: 5, announce: false }));
+				await fireEvent(screen.getByRole("button", { name: "Upvote" }), "accessibilityTap");
+				await view.rerender(tree({ score: 6, vote: "up", announce: false }));
+				expect(withOptions).not.toHaveBeenCalled();
+			});
+		});
+	});
+});
+
+describe("Post labels", () => {
+	const german = {
+		openPost: "Beitrag öffnen",
+		moreOptions: "Weitere Optionen",
+		upvote: "Positiv",
+		downvote: "Negativ",
+		score: (score: string) => `Punkte ${score}`,
+		showMore: "Mehr zeigen",
+		more: "mehr",
+		community: (name: string, meta: string | undefined) => (meta === undefined ? name : `${name} von ${meta}`),
+		author: ({ name, spokenTime }: { name: string; spokenTime: string }) => `${name} schrieb ${spokenTime}`,
+		timeSpoken: () => "vor kurzem",
+		stat: (label: string, value: string) => `${label}: ${value}`,
+	};
+
+	function tree(rootLabels?: Partial<PostLabels>) {
+		return (
+			<Post labels={rootLabels} onLongPress={jest.fn()} onPress={jest.fn()} variant="vote">
+				<Post.Header>
+					<Post.Community meta="5h" name="r/rn" />
+					<Post.Author date={new Date(Date.now() - 5000)} name="Aria" />
+				</Post.Header>
+				<Post.Footer>
+					<Post.Stat icon={IconHeart} label="Like" value={1234} />
+					<Post.Votes score={1240} />
+				</Post.Footer>
+			</Post>
+		);
+	}
+
+	test("the root labels prop changes what a screen reader hears", async () => {
+		await renderWithProviders(tree(german));
+		expect(screen.getByTestId("post-card-action").props.accessibilityLabel).toBe("Beitrag öffnen");
+		expect(screen.getByTestId("post-card-action").props.accessibilityActions).toEqual(
+			expect.arrayContaining([{ name: "longpress", label: "Weitere Optionen" }])
+		);
+		expect(screen.getByLabelText("r/rn von 5h")).toBeOnTheScreen();
+		expect(screen.getByLabelText("Aria schrieb vor kurzem")).toBeOnTheScreen();
+		expect(screen.getByLabelText("Like: 1,234")).toBeOnTheScreen();
+		expect(screen.getByLabelText("Punkte 1,240")).toBeOnTheScreen();
+		expect(screen.getByRole("button", { name: "Positiv" })).toBeOnTheScreen();
+		expect(screen.getByRole("button", { name: "Negativ" })).toBeOnTheScreen();
+	});
+
+	test("a LabelsProvider's post labels do too", async () => {
+		await renderWithProviders(<LabelsProvider labels={{ post: german }}>{tree()}</LabelsProvider>);
+		expect(screen.getByTestId("post-card-action").props.accessibilityLabel).toBe("Beitrag öffnen");
+		expect(screen.getByLabelText("Punkte 1,240")).toBeOnTheScreen();
+	});
+
+	test("the body toggle's name and word come from the labels", async () => {
+		await renderWithProviders(
+			<Post labels={german}>
+				<Post.Body expandable numberOfLines={1} testID="body">
+					Hi
+				</Post.Body>
+			</Post>
+		);
+		const twin = screen
+			.getAllByText("Hi", { includeHiddenElements: true })
+			.find((node) => typeof node.props.onTextLayout === "function");
+		if (!twin) throw new Error("the measuring twin did not render");
+		await fireEvent(twin, "textLayout", { nativeEvent: { lines: [{ text: "a" }, { text: "b" }] } });
+		expect(screen.getByRole("button", { name: "Mehr zeigen" })).toBeOnTheScreen();
+		expect(screen.getByText("mehr")).toBeOnTheScreen();
+	});
+
+	test("an explicit accessibilityLabel on a part still wins", async () => {
+		await renderWithProviders(
+			<Post labels={german}>
+				<Post.Community accessibilityLabel="Mine" meta="5h" name="r/rn" />
+				<Post.Votes accessibilityLabel="Score!" score={3} />
+			</Post>
+		);
+		expect(screen.getByLabelText("Mine")).toBeOnTheScreen();
+		expect(screen.getByLabelText("Score!")).toBeOnTheScreen();
 	});
 });

@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { Text } from "react-native";
+import { Gesture } from "react-native-gesture-handler";
+import { getByGestureTestId } from "react-native-gesture-handler/jest-utils";
+import { LabelsProvider } from "../../hooks/use-labels";
 import { fireEvent, renderWithProviders, screen } from "../../test/render";
 import { Field } from "../field";
 import { Calendar } from "./calendar";
 import type { CalendarDate } from "./calendar.date";
+import { resolveYearListGesture } from "./calendar-picker";
 
 const day = (year: number, month: number, d: number): CalendarDate => ({ day: d, month, year });
 
@@ -381,6 +385,27 @@ describe("Calendar", () => {
 			expect(onSelect).toHaveBeenLastCalledWith(day(1990, 3, 23));
 		});
 
+		test("yearListBlocksGesture wraps the year list in a pan that blocks the gesture given", async () => {
+			const external = Gesture.Pan();
+			await renderWithProviders(
+				<Calendar initialView="years" locale="en" testID="cal" yearListBlocksGesture={external} />
+			);
+			expect(screen.getByTestId("cal-years")).toBeOnTheScreen();
+			expect(getByGestureTestId("cal-years-pan").config.blocksHandlers).toEqual([external]);
+
+			await fireEvent(screen.getByTestId("cal-year-1990"), "accessibilityTap");
+			expect(screen.getByRole("button", { name: "1990" })).toBeOnTheScreen();
+		});
+
+		test("without yearListBlocksGesture the year list is a plain scroll view", async () => {
+			await renderWithProviders(<Calendar initialView="years" locale="en" testID="cal" />);
+			expect(screen.getByTestId("cal-years")).toBeOnTheScreen();
+			expect(() => getByGestureTestId("cal-years-pan")).toThrow();
+
+			await fireEvent(screen.getByTestId("cal-year-1990"), "accessibilityTap");
+			expect(screen.getByRole("button", { name: "1990" })).toBeOnTheScreen();
+		});
+
 		test('initialView="months" opens on the months of the visible year', async () => {
 			await renderWithProviders(<Calendar initialView="months" locale="en" testID="cal" />);
 			expect(screen.getByRole("button", { name: "2026" })).toBeOnTheScreen();
@@ -438,6 +463,73 @@ describe("Calendar", () => {
 			} finally {
 				spy.mockRestore();
 			}
+		});
+	});
+});
+
+describe("resolveYearListGesture", () => {
+	test("runs the native scroll beside a pan that blocks the external gesture", () => {
+		const external = Gesture.Pan();
+		const [native, blocker] = resolveYearListGesture(external).toGestureArray();
+		expect(native?.handlerName).toBe("NativeViewGestureHandler");
+		expect(native?.config.simultaneousWith).toEqual([external]);
+		expect(native?.config.blocksHandlers).toBeUndefined();
+		expect(blocker?.handlerName).toBe("PanGestureHandler");
+		expect(blocker?.config.blocksHandlers).toEqual([external]);
+	});
+	describe("labels", () => {
+		const german = {
+			previousMonth: "Voriger Monat",
+			nextMonth: "Nächster Monat",
+			openMonths: "Öffnet die Monatsauswahl",
+			today: "Heute",
+		};
+
+		test("the labels prop changes the arrows, the hint and a day's state word", async () => {
+			await renderWithProviders(
+				<Calendar defaultMonth={OCT} labels={german} locale="en" testID="cal" today={day(2026, 10, 14)} />
+			);
+			expect(screen.getByRole("button", { name: "Voriger Monat" })).toBeOnTheScreen();
+			expect(screen.getByRole("button", { name: "Nächster Monat" })).toBeOnTheScreen();
+			expect(screen.getByRole("button", { name: "October 2026" }).props.accessibilityHint).toBe(
+				"Öffnet die Monatsauswahl"
+			);
+			expect(screen.getByTestId("cal-day-2026-10-14").props.accessibilityLabel).toContain("Heute");
+		});
+
+		test("a LabelsProvider changes them too", async () => {
+			await renderWithProviders(
+				<LabelsProvider labels={{ calendar: german }}>
+					<Calendar defaultMonth={OCT} locale="en" />
+				</LabelsProvider>
+			);
+			expect(screen.getByRole("button", { name: "Voriger Monat" })).toBeOnTheScreen();
+		});
+
+		test("the prop wins over the provider, key by key", async () => {
+			await renderWithProviders(
+				<LabelsProvider labels={{ calendar: german }}>
+					<Calendar defaultMonth={OCT} labels={{ nextMonth: "Weiter" }} locale="en" />
+				</LabelsProvider>
+			);
+			expect(screen.getByRole("button", { name: "Weiter" })).toBeOnTheScreen();
+			expect(screen.getByRole("button", { name: "Voriger Monat" })).toBeOnTheScreen();
+		});
+
+		test("a Nav label still wins over the labels", async () => {
+			await renderWithProviders(
+				<Calendar defaultMonth={OCT} labels={german} locale="en">
+					<Calendar.Nav direction="prev" label="Zurück" />
+				</Calendar>
+			);
+			expect(screen.getByRole("button", { name: "Zurück" })).toBeOnTheScreen();
+		});
+
+		test("the months view names its arrows by year", async () => {
+			await renderWithProviders(
+				<Calendar defaultMonth={OCT} initialView="months" labels={{ nextYear: "Nächstes Jahr" }} locale="en" />
+			);
+			expect(screen.getByRole("button", { name: "Nächstes Jahr" })).toBeOnTheScreen();
 		});
 	});
 });

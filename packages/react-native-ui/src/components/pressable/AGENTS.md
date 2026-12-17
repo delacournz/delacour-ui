@@ -13,7 +13,7 @@ and only `onPress` and `onLongPress` cross back to JS.
 | `index.ts` | → `@delacour/react-native-ui/pressable` |
 | `pressable.tsx` | The Gesture API primitive |
 | `pressable.variants.ts` | Shared feedback vocabulary and screen-reader activation routing, no RN imports |
-| `pressable.variants.test.ts` | Feedback, rest opacity, accessibility state, activation and action-dispatch matrices |
+| `pressable.variants.test.ts` | Feedback, rest opacity, accessibility state, activation and action-dispatch matrices, minimum hit target and slop |
 | `pressable.render.test.tsx` | Mounted under Jest — role and name, disabled and busy state, iOS tap and Android `activate` / `longpress` routing, caller-owned actions, `asChild` and its errors |
 
 ## Design
@@ -72,6 +72,16 @@ and only `onPress` and `onLongPress` cross back to JS.
   `ProgressButton` — owns it on both platforms and the pressable wires nothing;
   a caller's own `onAccessibilityTap` wins the same way. A caller's other
   actions and its `onAccessibilityAction` are merged in, never replaced.
+- **`accessible={false}` makes it layout that takes a touch, not a control.**
+  It drops the `button` role, the `accessibilityState`, the appended
+  `activate` / `longpress` and the iOS `onAccessibilityTap`, and defaults
+  `importantForAccessibility` to `"no"` (a caller's value, such as a scrim's
+  `"no-hide-descendants"`, still wins). Before, `accessible={false}` changed
+  only the iOS merge: Android still saw a clickable `button` node, and TalkBack
+  stopped on it, unnamed, in front of whatever it wrapped — a
+  [`Field`](../field/AGENTS.md)'s row, an [`Input.Group`](../input/AGENTS.md)'s box.
+  A caller's own `accessibilityActions` are left alone; they are the caller's
+  to remove.
 - **TalkBack's long press is wired to `onLongPress` the same way.**
   Double-tap-and-hold performs `ACTION_LONG_CLICK`, which React Native routes
   only to a listed `longpress` action and otherwise drops into an empty
@@ -90,6 +100,42 @@ and only `onPress` and `onLongPress` cross back to JS.
   Verified on an iOS simulator with `AXPress` through Simulator.app's
   accessibility bridge, which calls `accessibilityActivate` — `warden ui press`
   does not, it synthesises a touch, so it cannot tell the two paths apart.
+- **`hitSlop` goes to the view and to the gestures, because each platform
+  reads a different one.** On iOS the view's `hitSlop` is what gets a touch
+  outside the bounds delivered at all; a gesture's slop alone never sees it. On
+  Android Gesture Handler's orchestrator does its own hit test and reads only
+  the gesture's slop, so a slop on the view alone did nothing there. `Pressable`
+  normalises its `hitSlop` to four numbers (`normalizeHitSlop`) and hands it to
+  the tap and the long press as well as the view, as primitives so the
+  gesture's memo holds. Both were checked on a simulator and an emulator with
+  a tap a few points outside a `sm` Pagination item.
+- **On Android, slop does not reach past a pressable that clips.** The
+  orchestrator only descends into a child that clips (`overflow-hidden`) when
+  the touch is inside its bounds, so a pressable whose own root is
+  `overflow-hidden` — `Button`, `Chip`, `Badge`, a Pagination item — keeps its
+  drawn size there whatever its slop. A bare glyph (a ✕, a back chevron, a
+  clear button) does not clip, and its slop works on both platforms. An
+  ancestor that clips bounds the slop on both.
+- **A small control reaches the minimum target with `hitSlop`, sized from what
+  it draws.** `resolveMinimumHitSlop(size, min)` gives half the shortfall to each
+  side of a short axis — a number for a square, insets for anything else,
+  `undefined` at or above `min`. `min` is 44 (`MIN_HIT_TARGET`, the HIG), or 48
+  on Android when the app opts into Material (`resolveMinimumHitTarget`,
+  `DelacourProvider isMaterialHitTarget`); components read it through
+  `useMinimumHitSlop` in `hooks/use-minimum-hit-target.tsx`. Its `cap` bounds
+  each side for targets packed tighter than the slop: React Native hit-tests
+  the later sibling first, so overlapping slop gives the press to whichever
+  sits later in the tree. Cap at half the gap; the target then falls short of
+  44, which is the honest trade for a layout that dense. No pixel moves.
+- **Size the slop from the resolved theme, never from a default token.** A
+  control whose drawn size is a token (`--spacing-button-*`, `--spacing-input-*`,
+  `--spacing-icon-*`) reads it with `useThemeLength(name, fallback)`, which
+  resolves the live value through Uniwind's `useCSSVariable` and
+  `resolveThemeLength` (a number, `px`, `rem` or a bare number; anything else
+  falls back to the default). A constant restating the default shrinks out
+  from under its slop the moment an app applies a denser style: a `sm` button
+  at 32 with 4pt of slop computed for 36 reaches only 40. The fallback is the
+  default token, so an app that never retunes gets exactly what it had.
 - **A className's opacity is multiplied into the press, never overwritten.**
   The press feedback is an animated style, and an animated style owns every key
   it writes on the view — so its resting `opacity: 1` silently replaced a

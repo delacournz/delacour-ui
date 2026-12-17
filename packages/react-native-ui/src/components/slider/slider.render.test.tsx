@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
+import { LabelsProvider } from "../../hooks/use-labels";
 import { fireEvent, renderWithProviders, screen } from "../../test/render";
 import { Field } from "../field";
 import { Slider } from "./slider";
@@ -12,6 +13,17 @@ const decrement = { nativeEvent: { actionName: "decrement" } };
  * thumb's increment and decrement actions, which run the same snap and clamp.
  * The drag, `onChange` during a drag and haptics are verified in the playground.
  */
+function Unnamed(props: Partial<React.ComponentProps<typeof Slider>>) {
+	return (
+		<Slider defaultValue={[20, 60]} {...props}>
+			<Slider.Track>
+				<Slider.Thumb index={0} />
+				<Slider.Thumb index={1} />
+			</Slider.Track>
+		</Slider>
+	);
+}
+
 function Single(props: Partial<React.ComponentProps<typeof Slider>>) {
 	return (
 		<Slider {...props}>
@@ -250,5 +262,97 @@ describe("Slider", () => {
 		])("%s throws", async (name, element) => {
 			await expect(renderWithProviders(element)).rejects.toThrow(`${name} must be rendered inside a <Slider>.`);
 		});
+	});
+
+	describe("inside a Field", () => {
+		test("a lone thumb reads required in its name and invalid, error and description in its hint", async () => {
+			await renderWithProviders(
+				<Field isInvalid isRequired>
+					<Field.Label>Volume</Field.Label>
+					<Slider defaultValue={30}>
+						<Slider.Track>
+							<Slider.Fill />
+							<Slider.Thumb />
+						</Slider.Track>
+					</Slider>
+					<Field.Description>Keep it low.</Field.Description>
+					<Field.Error>Too loud</Field.Error>
+				</Field>
+			);
+			const thumb = screen.getByRole("adjustable");
+			expect(thumb).toHaveProp("accessibilityLabel", "Volume, required");
+			expect(thumb).toHaveProp("accessibilityHint", "Invalid: Too loud. Keep it low.");
+		});
+
+		test("each thumb of a range carries the name, the end it holds and the hint", async () => {
+			await renderWithProviders(
+				<Field isInvalid isRequired>
+					<Field.Label>Price</Field.Label>
+					<Slider defaultValue={[20, 60]}>
+						<Slider.Track>
+							<Slider.Fill />
+							<Slider.Thumb index={0} />
+							<Slider.Thumb index={1} />
+						</Slider.Track>
+					</Slider>
+					<Field.Error>Too wide</Field.Error>
+				</Field>
+			);
+			const [low, high] = screen.getAllByRole("adjustable");
+			expect(low).toHaveProp("accessibilityLabel", "Price, minimum, required");
+			expect(high).toHaveProp("accessibilityLabel", "Price, maximum, required");
+			expect(low).toHaveProp("accessibilityHint", "Invalid: Too wide");
+			expect(high).toHaveProp("accessibilityHint", "Invalid: Too wide");
+		});
+
+		test("an explicit thumb label stays verbatim and the hint is still added", async () => {
+			await renderWithProviders(
+				<Field isInvalid isRequired>
+					<Field.Label>Volume</Field.Label>
+					<Single />
+				</Field>
+			);
+			const thumb = screen.getByRole("adjustable");
+			expect(thumb).toHaveProp("accessibilityLabel", "Volume");
+			expect(thumb).toHaveProp("accessibilityHint", "Invalid");
+		});
+
+		test("outside a Field the name is the thumb's own and there is no hint", async () => {
+			await renderWithProviders(<Single />);
+			const thumb = screen.getByRole("adjustable");
+			expect(thumb).toHaveProp("accessibilityLabel", "Volume");
+			expect(thumb.props.accessibilityHint).toBeUndefined();
+		});
+	});
+});
+
+describe("Slider labels", () => {
+	test("the labels prop names an unnamed range's thumbs", async () => {
+		await renderWithProviders(<Unnamed labels={{ minimum: "Minimal", maximum: "Maximal" }} />);
+		expect(screen.getByLabelText("Minimal")).toBeOnTheScreen();
+		expect(screen.getByLabelText("Maximal")).toBeOnTheScreen();
+	});
+
+	test("a LabelsProvider names them too, and the prop wins over it", async () => {
+		await renderWithProviders(
+			<LabelsProvider labels={{ slider: { minimum: "Minimal", maximum: "Maximal" } }}>
+				<Unnamed labels={{ maximum: "Oben" }} />
+			</LabelsProvider>
+		);
+		expect(screen.getByLabelText("Minimal")).toBeOnTheScreen();
+		expect(screen.getByLabelText("Oben")).toBeOnTheScreen();
+	});
+
+	test("a thumb's accessibilityLabel still wins over labels", async () => {
+		await renderWithProviders(
+			<Slider defaultValue={[20, 60]} labels={{ minimum: "Minimal" }}>
+				<Slider.Track>
+					<Slider.Thumb accessibilityLabel="Lowest" index={0} />
+					<Slider.Thumb index={1} />
+				</Slider.Track>
+			</Slider>
+		);
+		expect(screen.getByLabelText("Lowest")).toBeOnTheScreen();
+		expect(screen.queryByLabelText("Minimal")).toBeNull();
 	});
 });

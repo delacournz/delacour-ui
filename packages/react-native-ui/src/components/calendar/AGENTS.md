@@ -19,7 +19,7 @@ sheets.
 | `calendar-weekdays.tsx` | `Calendar.Weekdays` — short names shown, full names spoken |
 | `calendar-grid.tsx` | `Calendar.Grid` — six weeks, the paging pan and slide, hosts the picker |
 | `calendar-day.tsx` | `Calendar.Day` — one cell: band, circle, number or custom content |
-| `calendar-picker.tsx` | `Calendar.Picker` — the months and years jump views |
+| `calendar-picker.tsx` | `Calendar.Picker` — the months and years jump views; `resolveYearListGesture` |
 | `calendar.context.tsx` | `CalendarContext`, `useCalendar()`, `useCalendarContext()`, `useCalendarPart()` |
 | `calendar.types.ts` | `CalendarSelection` (the mode union), `CalendarProps`, `CalendarCaptionLayout` |
 | `calendar.date.ts` | **Shared leaf.** `CalendarDate` maths, matchers, grid, selection rules, `Intl` formatters. No React Native |
@@ -75,6 +75,15 @@ sheets.
   `showOutsideDays={false}` is an empty cell of the same height, never a missing one.
 - **The whole cell is the target**, not the circle. A column on a phone is wider than the circle
   is tall, and the gap belongs to whichever day it sits beside.
+- **An arrow's slop is sized from the theme and never reaches the caption.** `icon-sm` draws at
+  `--spacing-button-sm`, read live, so a denser style's 32pt arrow still reaches 44 up and down.
+  `resolveCalendarNavHitSlop` holds only the caption-facing side to half the header's `gap-1`
+  (2pt): the caption is a pressable of its own, and slop overlapping it would hand a press meant
+  for the month picker to whichever sits later in the tree. The outer side grows fully, so a
+  default 36pt arrow is 42 wide and a dense 32pt one 40. The side flips with RTL.
+- **A day cell grows no slop.** Rows touch with no gap and columns share the width, so any slop
+  would overlap a neighbour and hand it the press. Under a denser style a cell is as short as
+  `--spacing-input-sm|md|lg`; to reach 44, raise the token, not the slop.
 - **The cell is on the input scale** (`h-input-*`, `size-input-*`, `text-input-*`): sm 36, md 44,
   lg 52. `md` and `lg` meet 44pt.
 - **The jump view sits over the grid** (`absolute inset-0`) while the weeks are hidden with
@@ -114,6 +123,22 @@ sheets.
 - **A Gesture Handler pan on `Calendar.Grid`**, `activeOffsetX` ±12 and `failOffsetY` ±12: it
   claims a sideways drag and gives up a vertical one, so the calendar lives inside a `ScrollView`
   or a sheet without stealing its scroll.
+- **In a bottom sheet the year list blocks the sheet's content pan** (`yearListBlocksGesture`,
+  `resolveYearListGesture`). The content pan claims a drag after six points, before a `ScrollView`
+  starts to scroll, so a slow drag on the years moved the sheet and the list stayed still. Given a
+  gesture, the list's native scroll — declared simultaneous with that gesture, as the engine's own
+  scrollables declare theirs — runs beside a plain `Pan` that blocks it, and every drag on the years
+  scrolls them; the handle and header still move the sheet. A drag down at the top of the list does
+  not pull the sheet down — that is the trade. Both halves are needed, and each was seen failing
+  alone on an iOS simulator: the blocker without the simultaneous declaration left the scroll view
+  waiting on the blocked pan, so neither the list nor the sheet moved; the simultaneous declaration
+  without the blocker moved both. `Gesture.Native().blocksExternalGesture(…)` fails too (its
+  recognizer only mirrors the scroll view's pan, so the sheet still moved), and so does adding
+  `shouldActivateOnStart(true)` (the sheet stopped and so did the list). The engine's `BottomSheet.ScrollView`
+  is a body scrollable that writes the sheet's content height, so nesting one here would break the
+  sheet's sizing. The calendar imports no sheet: it takes the gesture as a prop, and `DatePicker` passes
+  its sheet's (`DateTimePicker` turns its sheet's content pan off, so it passes none).
+  Without one the list is a plain `ScrollView`.
 - **`resolvePageDirection` is pure and tested.** A quarter of the width, or a release faster than
   500 pt/s, pages; a flick against the drag settles back; it never pages past a bound or on an
   unmeasured grid.
@@ -135,6 +160,13 @@ sheets.
 - The grid is `role="grid"`, but it is not `accessible` and RN gives `grid` no iOS trait, so
   VoiceOver never reads a label on it. **The enclosing `Field.Label` is read on the caption**
   instead (`resolveCaptionLabel`): "Date of birth, October 2026".
+- **The spoken strings are the `labels` prop, not literals**: the arrows' names (month, or year in
+  the months view), the caption's page actions, hints and years span, and a day's state words come
+  from `lib/labels` through `useLabels("calendar", labels)`. Precedence is defaults ←
+  `DelacourProvider` `labels` ← the root's prop; a `Calendar.Nav` `label` and a caption
+  `accessibilityHint` still win. The resolved set rides `CalendarContextValue.labels`.
+  `resolveCaptionLabel`, `resolveDayAccessibilityLabel` and `formatDateRange` take the keys they
+  need as a trailing argument defaulted to English, so `DatePicker`'s call keeps compiling.
 - **Paging for screen readers lives on the caption**, as increment/decrement actions. An
   adjustable grid would fold its child buttons into itself on both platforms and make the days
   unreachable.
@@ -144,8 +176,8 @@ sheets.
 
 - **Parts derive their `testID` from the root's** (`resolvePartTestID`): `testID="booking"`
   names the days `booking-day-2026-10-05`, the arrows `booking-prev`/`booking-next`, the caption
-  `booking-caption` and the jump-view items `booking-month-10`/`booking-year-2026`. The default
-  anatomy renders forty-odd parts no caller writes, and an end-to-end test or a recorded preview
+  `booking-caption`, the jump-view items `booking-month-10`/`booking-year-2026` and the year list
+  `booking-years`. The default anatomy renders forty-odd parts no caller writes, and an end-to-end test or a recorded preview
   flow has to reach one particular day all the same. No root `testID`, no part ids.
 
 ## Field

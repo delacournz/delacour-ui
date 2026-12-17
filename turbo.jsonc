@@ -41,8 +41,7 @@
 			"inputs": ["$TURBO_DEFAULT$", "!src/routeTree.gen.ts"],
 			// The route tree alone: it is all `typecheck` needs, and restoring `.output/` from cache
 			// raced `build`'s own `vite build` into the same directory when signoff ran both at once.
-			"outputs": ["src/routeTree.gen.ts"],
-			"env": ["VITE_*"]
+			"outputs": ["src/routeTree.gen.ts"]
 		},
 		"@delacour/web#typecheck": {
 			"dependsOn": ["@delacour/web#codegen", "transit"],

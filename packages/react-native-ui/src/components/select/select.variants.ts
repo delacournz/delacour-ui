@@ -1,4 +1,5 @@
 import type { VariantProps } from "tailwind-variants";
+import { DELACOUR_DEFAULT_LABELS, type SelectLabels } from "../../lib/labels";
 import { tv } from "../../lib/tv";
 import { type InputBoxState, type InputSize, resolveInputGroupClass } from "../input/input.variants";
 import type {
@@ -164,8 +165,13 @@ export const selectVariants = tv({
 		rowCheckbox: "items-center justify-center overflow-hidden border border-input bg-card",
 		/** Layout only — the heading is a `Text.Overline`, which owns its type. */
 		groupHeading: "pb-1.5 pt-4",
-		/** The sheet's title and search field, above the rows. */
-		header: "gap-3 pb-3",
+		/**
+		 * The sheet's title and search field, pinned above the rows. Opaque, so
+		 * rows scroll under it unseen. It carries the list's top padding (`pt-2`,
+		 * taken off `sheetBody`), so it rests at the list's top edge and pins
+		 * exactly where it rests rather than riding up the padding first.
+		 */
+		header: "gap-3 bg-popover pb-3 pt-2",
 		/**
 		 * The close and the optional title, in one row above the search.
 		 *
@@ -178,8 +184,8 @@ export const selectVariants = tv({
 		/** The bar already clears the close, so the title needs no gutter. */
 		headerTitle: "flex-1 pr-0",
 		empty: "items-center justify-center py-8",
-		/** Overrides the sheet's list gutter gap: rows touch, the way a list's do. */
-		sheetBody: "gap-0",
+		/** Overrides the sheet's list gutter gap — rows touch, the way a list's do — and hands its top padding to `header`. */
+		sheetBody: "gap-0 pt-0",
 	},
 	variants: {
 		variant: {
@@ -429,9 +435,25 @@ export function filterGroups(entries: readonly SelectEntry[], query: string): Se
 	return entries.filter((entry) => matchesQuery(entry.option.label, query));
 }
 
-/** The trigger's count text past the label limit. English by default; pass your own to localise. */
-export function formatSelectedCount(count: number): string {
-	return `${count} selected`;
+/**
+ * The trigger's count text past the label limit, in English.
+ *
+ * @deprecated Read `labels.selectedCount` — from `DelacourProvider`'s `labels`, or `Select`'s `labels`
+ * prop — which this now mirrors. Kept so existing imports keep working.
+ */
+export const formatSelectedCount: (count: number) => string = DELACOUR_DEFAULT_LABELS.select.selectedCount;
+
+/**
+ * A row's accessible name: its label, then its description when it has one.
+ *
+ * `labels` is `Select`'s resolved strings; English when left off.
+ */
+export function formatSelectOptionLabel(
+	label: string,
+	description: string | undefined,
+	labels: SelectLabels = DELACOUR_DEFAULT_LABELS.select
+): string {
+	return labels.option(label, description);
 }
 
 /**
@@ -446,18 +468,22 @@ export function resolveSelectTriggerText({
 	selected,
 	mode,
 	maxLabels = SELECT_DEFAULT_MAX_LABELS,
-	formatSelectedCount: format = formatSelectedCount,
+	formatSelectedCount: format,
+	labels = DELACOUR_DEFAULT_LABELS.select,
 }: {
 	entries: readonly SelectEntry[];
 	selected: readonly string[];
 	mode: SelectSelectionMode;
 	maxLabels?: number;
+	/** Wins over `labels.selectedCount`. */
 	formatSelectedCount?: (count: number) => string;
+	/** The count's wording, when `formatSelectedCount` is not given. English when left off. */
+	labels?: SelectLabels;
 }): string | undefined {
-	const labels = resolveSelectedOptions(entries, selected).map((option) => option.label);
-	if (labels.length === 0) return undefined;
-	if (mode === "single") return labels[0];
-	return labels.length > maxLabels ? format(labels.length) : labels.join(", ");
+	const names = resolveSelectedOptions(entries, selected).map((option) => option.label);
+	if (names.length === 0) return undefined;
+	if (mode === "single") return names[0];
+	return names.length > maxLabels ? (format ?? labels.selectedCount)(names.length) : names.join(", ");
 }
 
 /** The options behind the selected values, in the order they were chosen. Unknown values are skipped. */

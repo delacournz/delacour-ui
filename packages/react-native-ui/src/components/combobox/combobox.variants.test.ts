@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { declaredTokens } from "../../styles/theme-tokens.test";
+import { declaredTokens, TOKENS_CSS } from "../../styles/theme-tokens.test";
+import { bottomSheetVariants } from "../bottom-sheet/bottom-sheet.variants";
 import { INPUT_SIZES, INPUT_VARIANTS, inputVariants, resolveInputGroupClass } from "../input/input.variants";
 import {
 	resolveSelectSheetMaxHeight,
@@ -7,14 +8,23 @@ import {
 	SELECT_SHEET_TOP_GAP,
 } from "../select/select.variants";
 import {
+	COMBOBOX_CLEAR_GAP,
+	COMBOBOX_CLEAR_SIZE,
 	COMBOBOX_DEFAULT_MAX_CHIPS,
 	COMBOBOX_KEYBOARD_ESTIMATE_FRACTION,
+	COMBOBOX_TRIGGER_HEIGHTS,
+	comboboxTriggerHeightVariable,
 	comboboxVariants,
 	resolveComboboxChipColor,
 	resolveComboboxChipSize,
+	resolveComboboxClearHitSlop,
 	resolveComboboxSheetHeight,
 	resolveComboboxSheetMaxHeight,
+	resolveComboboxTriggerActionOutcome,
+	resolveComboboxTriggerActions,
 	resolveComboboxTriggerClass,
+	resolveComboboxTriggerHitSlop,
+	resolveComboboxTriggerLabel,
 	resolveComboboxTriggerText,
 	resolveExpectedKeyboardHeight,
 	resolveVisibleChips,
@@ -43,6 +53,7 @@ const SLOT_NAMES = [
 	"createRow",
 	"createLabel",
 	"header",
+	"headerClose",
 	"results",
 	"empty",
 	"sheetBody",
@@ -71,6 +82,34 @@ function everyCell() {
 		)
 	);
 }
+
+describe("comboboxVariants header", () => {
+	test("is opaque in the sheet's colour, so pinned it hides the rows scrolling under it", () => {
+		for (const variant of INPUT_VARIANTS) {
+			for (const size of INPUT_SIZES) {
+				expect(comboboxVariants({ size, variant }).header().split(" ")).toContain("bg-popover");
+			}
+		}
+	});
+
+	test("carries the list's top padding, so it pins where it rests instead of riding up 8pt", () => {
+		for (const size of INPUT_SIZES) {
+			const slots = comboboxVariants({ size });
+			expect(slots.header().split(" ")).toContain("pt-2");
+			expect(bottomSheetVariants().scrollContent({ className: slots.sheetBody() }).split(" ")).toContain("pt-0");
+		}
+	});
+
+	test("the close keeps its place when the header takes the list's top padding", () => {
+		for (const size of INPUT_SIZES) {
+			const close = bottomSheetVariants()
+				.close({ className: comboboxVariants({ size }).headerClose() })
+				.split(" ");
+			expect(close).toContain("top-6");
+			expect(close).not.toContain("top-4");
+		}
+	});
+});
 
 describe("resolveComboboxTriggerClass", () => {
 	test("is Select's trigger exactly, at every cell, while it shows text", () => {
@@ -150,6 +189,16 @@ describe("resolveVisibleChips", () => {
 describe("resolveComboboxTriggerText", () => {
 	const apple = { label: "Apple", value: "apple" };
 	const fig = { label: "Fig", value: "fig" };
+
+	test("multiple takes a localised count formatter", () => {
+		expect(
+			resolveComboboxTriggerText({
+				formatSelectedCount: (count) => `${count} gewählt`,
+				mode: "multiple",
+				selected: [apple, fig],
+			})
+		).toBe("2 gewählt");
+	});
 
 	test("nothing chosen is undefined, so the placeholder shows", () => {
 		expect(resolveComboboxTriggerText({ mode: "single", selected: [] })).toBeUndefined();
@@ -251,5 +300,159 @@ describe("tokens", () => {
 
 	test("no slot uses a dark: prefix", () => {
 		expect(everySlotClass().filter((cls) => cls.includes("dark:"))).toEqual([]);
+	});
+});
+
+describe("resolveComboboxClearHitSlop", () => {
+	test("the glyph and gap match the icon and row-gap tokens", () => {
+		const icon = { sm: "sm", md: "md", lg: "lg" } as const;
+		for (const size of INPUT_SIZES) {
+			const px = TOKENS_CSS.match(new RegExp(`--spacing-icon-${icon[size]}:\\s*(\\d+)px`))?.[1];
+			expect(Number(px)).toBe(COMBOBOX_CLEAR_SIZE[size]);
+		}
+		expect(COMBOBOX_CLEAR_GAP).toEqual({ lg: 10, md: 8, sm: 6 });
+	});
+
+	test("vertical reach is 44 at every size", () => {
+		for (const size of INPUT_SIZES) {
+			const slop = resolveComboboxClearHitSlop(size);
+			expect(slop).toBeDefined();
+			expect(COMBOBOX_CLEAR_SIZE[size] + 2 * (slop?.top ?? 0)).toBeGreaterThanOrEqual(44);
+			expect(slop?.top).toBe(slop?.bottom);
+		}
+	});
+
+	test("horizontal slop never leaves the gap beside the glyph", () => {
+		for (const size of INPUT_SIZES) {
+			const slop = resolveComboboxClearHitSlop(size);
+			expect(slop?.left).toBeLessThanOrEqual(COMBOBOX_CLEAR_GAP[size]);
+			expect(slop?.right).toBeLessThanOrEqual(COMBOBOX_CLEAR_GAP[size]);
+		}
+	});
+
+	test("Material's 48 asks for more vertically, the same horizontally", () => {
+		expect(resolveComboboxClearHitSlop("md", 48)?.top).toBe(15);
+		expect(resolveComboboxClearHitSlop("md", 48)?.left).toBe(8);
+	});
+
+	test("a minimum the glyph already meets needs no slop", () => {
+		expect(resolveComboboxClearHitSlop("md", 18)).toBeUndefined();
+	});
+});
+
+describe("resolveComboboxTriggerActions", () => {
+	const chips = [
+		{ label: "Australia", value: "au" },
+		{ label: "Fiji", value: "fj" },
+	];
+	const labels = { clear: "Clear", removeChip: (label: string) => `Remove ${label}` };
+
+	test("offers clear and one remove per drawn chip, named by value", () => {
+		expect(resolveComboboxTriggerActions({ canClear: true, chips, isEditable: true, labels })).toEqual([
+			{ label: "Clear", name: "clear" },
+			{ label: "Remove Australia", name: "remove:au" },
+			{ label: "Remove Fiji", name: "remove:fj" },
+		]);
+	});
+
+	test("clear only when it is drawn", () => {
+		const names = resolveComboboxTriggerActions({ canClear: false, chips, isEditable: true, labels }).map(
+			(a) => a.name
+		);
+		expect(names).toEqual(["remove:au", "remove:fj"]);
+	});
+
+	test("offers nothing while read-only or disabled", () => {
+		expect(resolveComboboxTriggerActions({ canClear: true, chips, isEditable: false, labels })).toEqual([]);
+	});
+
+	test("names stay unique when labels repeat", () => {
+		const dupes = [
+			{ label: "Same", value: "a" },
+			{ label: "Same", value: "b" },
+		];
+		const names = resolveComboboxTriggerActions({ canClear: false, chips: dupes, isEditable: true, labels }).map(
+			(a) => a.name
+		);
+		expect(new Set(names).size).toBe(2);
+	});
+});
+
+describe("resolveComboboxTriggerActionOutcome", () => {
+	const actions = [
+		{ label: "Clear", name: "clear" },
+		{ label: "Remove Fiji", name: "remove:fj" },
+	];
+
+	test("maps clear and remove to their outcome", () => {
+		expect(resolveComboboxTriggerActionOutcome("clear", actions)).toEqual({ type: "clear" });
+		expect(resolveComboboxTriggerActionOutcome("remove:fj", actions)).toEqual({ type: "remove", value: "fj" });
+	});
+
+	test("ignores a name that was not offered", () => {
+		expect(resolveComboboxTriggerActionOutcome("remove:au", actions)).toEqual({ type: "none" });
+		expect(resolveComboboxTriggerActionOutcome("activate", actions)).toEqual({ type: "none" });
+	});
+});
+
+describe("resolveComboboxTriggerLabel", () => {
+	const triggerInField = (field: string, placeholder: string) => `${field}, ${placeholder}`;
+
+	test("composes the field name with a shown placeholder", () => {
+		expect(
+			resolveComboboxTriggerLabel({
+				hasValue: false,
+				label: "Country",
+				placeholder: "Choose a country",
+				triggerInField,
+			})
+		).toBe("Country, Choose a country");
+	});
+
+	test("a shown value stays in the value, not the name", () => {
+		expect(
+			resolveComboboxTriggerLabel({ hasValue: true, label: "Country", placeholder: "Choose a country", triggerInField })
+		).toBe("Country");
+	});
+
+	test("no composition when the label already holds the placeholder or either is missing", () => {
+		const base = { hasValue: false, triggerInField };
+		expect(resolveComboboxTriggerLabel({ ...base, label: "Pick", placeholder: "Pick" })).toBe("Pick");
+		expect(resolveComboboxTriggerLabel({ ...base, label: "Pick a country", placeholder: "country" })).toBe(
+			"Pick a country"
+		);
+		expect(resolveComboboxTriggerLabel({ ...base, label: undefined, placeholder: "Pick" })).toBe("Pick");
+		expect(resolveComboboxTriggerLabel({ ...base, label: "Country", placeholder: undefined })).toBe("Country");
+		expect(resolveComboboxTriggerLabel({ ...base, label: undefined, placeholder: undefined })).toBeUndefined();
+	});
+});
+
+describe("resolveComboboxTriggerHitSlop", () => {
+	test("the heights restate the --spacing-input-* defaults", () => {
+		expect(COMBOBOX_TRIGGER_HEIGHTS).toEqual({ lg: 52, md: 44, sm: 36 });
+		for (const size of INPUT_SIZES) {
+			const px = TOKENS_CSS.match(new RegExp(`--spacing-input-${size}:\\s*(\\d+)px`))?.[1];
+			expect(Number(px)).toBe(COMBOBOX_TRIGGER_HEIGHTS[size]);
+		}
+	});
+
+	test("names the token of the size", () => {
+		expect(comboboxTriggerHeightVariable("sm")).toBe("--spacing-input-sm");
+		expect(comboboxTriggerHeightVariable("lg")).toBe("--spacing-input-lg");
+	});
+
+	test("grows vertically only, to the minimum", () => {
+		expect(resolveComboboxTriggerHitSlop(36)).toEqual({ bottom: 4, left: 0, right: 0, top: 4 });
+		expect(resolveComboboxTriggerHitSlop(36, 48)).toEqual({ bottom: 6, left: 0, right: 0, top: 6 });
+	});
+
+	test("follows a denser theme's height", () => {
+		expect(resolveComboboxTriggerHitSlop(32)).toEqual({ bottom: 6, left: 0, right: 0, top: 6 });
+		expect(resolveComboboxTriggerHitSlop(36)).toEqual({ bottom: 4, left: 0, right: 0, top: 4 });
+	});
+
+	test("nothing when already at the minimum", () => {
+		expect(resolveComboboxTriggerHitSlop(44)).toBeUndefined();
+		expect(resolveComboboxTriggerHitSlop(52)).toBeUndefined();
 	});
 });

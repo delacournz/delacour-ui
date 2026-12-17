@@ -11,7 +11,7 @@ import { comboboxVariants } from "./combobox.variants";
 export type ComboboxCreateRowProps = {
 	/** The typed text, trimmed — what becomes the value. */
 	query: string;
-	/** What the row reads. */
+	/** What the row reads, and its accessible name. */
 	label: string;
 	onPress: (query: string) => void;
 	size: InputSize;
@@ -24,7 +24,8 @@ export type ComboboxCreateRowProps = {
  *
  * Select's row slot and label slot, so it is the height and type of the
  * options beneath it, with a leading plus where an option would show its icon.
- * A screen reader hears a button, "Add Fiji".
+ * A screen reader hears a button named by the visible text, `Use “Fiji”`, so the
+ * spoken name contains what is drawn (WCAG 2.5.3).
  *
  * Internal; not on the index.
  */
@@ -41,7 +42,7 @@ export function ComboboxCreateRow({
 
 	return (
 		<Pressable
-			accessibilityLabel={`Add ${query}`}
+			accessibilityLabel={label}
 			accessibilityRole="button"
 			className={row.row({ className: own.createRow() })}
 			disabled={isDisabled}

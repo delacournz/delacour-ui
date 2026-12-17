@@ -92,7 +92,11 @@ optional Cancel action and debounced change reporting, over `Input.Group`. Root 
   tap still reaches the gesture, which runs natively. Cancel does not claim it — blurring
   is its job.
 - **The field announces itself as a search.** `accessibilityRole="search"`, named by the
-  enclosing `Field.Label` when there is one and by the placeholder when not;
+  enclosing `Field.Label` when there is one ("Directory, required" when the Field is
+  required) and by the placeholder when not; `Field`'s error and description become the hint
+  ("Invalid: …"). `SearchBar` calls `useFieldControlAccessibility` once (with the placeholder
+  as `fallbackLabel`, claiming the label) and hands `Input` only the resolved name; `Input`
+  adds the hint, so it is not passed down twice. Clear, Cancel and chips get no hint;
   `accessibilityState.busy` while loading. `returnKeyType` and `enterKeyHint` default to
   search, capitalisation and autocorrect off — all set before the caller's
   props, so each can be overridden. **`inputMode` is deliberately not `search`:** on iOS it
@@ -108,3 +112,16 @@ optional Cancel action and debounced change reporting, over `Input.Group`. Root 
 - **There is no results panel.** An anchored suggestions surface needs a popover, and the
   library has none yet. The caller renders results in their own list, swapped in on
   `onFocusChange`.
+- **Clear reaches the minimum touch target vertically, and only as far sideways as its gap.** The
+  glyph is 16–20pt, so its `hitSlop` grows to the app's 44 up and down, where only the box's
+  padding sits. Sideways it stops at the row gap beside it: slop past that would swallow taps meant
+  to place the caret at the end of the text.
+- **Cancel is a `Button`, so it reads its slop from the theme.** `size` follows the field, and
+  `Button` sizes its `hitSlop` from the resolved `--spacing-button-*` height, so a denser style's
+  36pt Cancel still reaches 44. The field itself is `Input.Group`'s box, whose own slop belongs to
+  `Input`, not here.
+- **The spoken strings are the `labels` prop, not literals.** `cancel`, `clear`, `placeholder`
+  and `removeToken(label)` resolve once at the root, `labels` prop over `DelacourProvider`'s
+  `labels` over English, and reach the parts through the context's `labels`. The existing
+  `cancelLabel`, `clearAccessibilityLabel` and `placeholder` props still win over their keys.
+  No resolver in `search-bar.variants.ts` speaks, so none takes labels.

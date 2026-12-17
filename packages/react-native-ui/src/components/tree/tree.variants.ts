@@ -1,4 +1,5 @@
 import type { VariantProps } from "tailwind-variants";
+import { DELACOUR_DEFAULT_LABELS, type TreeLabels } from "../../lib/labels";
 import { tv } from "../../lib/tv";
 import type { IconSize } from "../icon/icon.variants";
 import type { TextSize } from "../text/text.variants";
@@ -167,13 +168,15 @@ export function resolveTreeIndicatorRotation({ isExpanded, isRTL }: { isExpanded
 export type TreeHitSlop = { top: number; bottom: number; left: number; right: number };
 
 /**
- * The slop that grows the indicator's column out to {@link TREE_MIN_TOUCH} on
- * each axis. Symmetric, so it never needs to know which way the layout runs.
+ * The slop that grows the indicator's column out to `min` (default
+ * {@link TREE_MIN_TOUCH}) across the row. Horizontal only: rows abut with no gap, so
+ * a vertical slop would reach into the neighbouring row's press and, being later
+ * or earlier in the tree, steal or lose it. Symmetric, so it never needs to know
+ * which way the layout runs.
  */
-export function resolveTreeIndicatorHitSlop(size: TreeSize): TreeHitSlop {
-	const horizontal = Math.max(0, TREE_MIN_TOUCH - TREE_INDICATOR_WIDTH[size]) / 2;
-	const vertical = Math.max(0, TREE_MIN_TOUCH - TREE_ROW_HEIGHT[size]) / 2;
-	return { top: vertical, bottom: vertical, left: horizontal, right: horizontal };
+export function resolveTreeIndicatorHitSlop(size: TreeSize, min: number = TREE_MIN_TOUCH): TreeHitSlop {
+	const horizontal = Math.max(0, min - TREE_INDICATOR_WIDTH[size]) / 2;
+	return { top: 0, bottom: 0, left: horizontal, right: horizontal };
 }
 
 /**
@@ -224,6 +227,7 @@ export function resolveTreeAccessibility({
 	selectionMode,
 	isDisabled,
 	level,
+	labels = DELACOUR_DEFAULT_LABELS.tree,
 }: {
 	isBranch: boolean;
 	isExpanded: boolean;
@@ -231,6 +235,7 @@ export function resolveTreeAccessibility({
 	selectionMode: TreeSelectionMode;
 	isDisabled: boolean;
 	level: number;
+	labels?: TreeLabels;
 }): TreeAccessibility {
 	const state: TreeAccessibility["state"] = { disabled: isDisabled };
 	if (isBranch) state.expanded = isExpanded;
@@ -238,10 +243,10 @@ export function resolveTreeAccessibility({
 
 	const actions: TreeAccessibilityAction[] =
 		isBranch && !isDisabled
-			? [isExpanded ? { name: "collapse", label: "Collapse" } : { name: "expand", label: "Expand" }]
+			? [isExpanded ? { name: "collapse", label: labels.collapse } : { name: "expand", label: labels.expand }]
 			: [];
 
-	return { role: "button", state, value: { text: `Level ${level}` }, actions };
+	return { role: "button", state, value: { text: labels.level(level) }, actions };
 }
 
 /** Whether a custom accessibility action should toggle the branch. An action that would change nothing does not. */
@@ -291,6 +296,8 @@ export const treeVariants = tv({
 		actions: "flex-row items-center gap-2 ps-2",
 		/** The children of an open branch. */
 		group: "w-full",
+		/** The selected row's leading bar — a non-colour cue (WCAG 1.4.1), `primary` against the page for 3:1. */
+		marker: "absolute start-0 inset-y-1.5 w-1 rounded-full bg-primary",
 		/** A branch's guide — a hairline down its group, under its indicator. */
 		line: "absolute top-0 bottom-0 w-px bg-border",
 	},
@@ -300,7 +307,7 @@ export const treeVariants = tv({
 			md: { trigger: "min-h-11", press: "gap-2", indicator: "w-6", glyph: "size-icon-sm" },
 		},
 		isSelected: {
-			true: { trigger: "bg-accent", label: "text-accent-foreground" },
+			true: { trigger: "bg-accent", label: "font-semibold text-accent-foreground" },
 			false: { label: "text-foreground" },
 		},
 		// The empty `false` branch is load-bearing typing: a map with only `true`

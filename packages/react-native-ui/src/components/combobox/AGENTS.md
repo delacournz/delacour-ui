@@ -87,8 +87,27 @@ typed text can become a value.
 - **Chips are Chip.** Imported from `../chip` (README decision 4). `sm` at field
   sizes `sm`/`md`, `md` at `lg`, so the box's padding shows around them. Each
   remove control is labelled "Remove {label}". On the trigger the chips sit
-  inside the trigger's button, so a screen reader hears "N selected" there and
-  removes chips from the sheet's chip row, where each chip is its own element.
+  inside the trigger's one accessible button, so the chip row and the clear button
+  are hidden from assistive technology (`isHiddenFromAccessibility` on the chip
+  row; hiding props on existing nodes, no wrapper) and offered as actions on the
+  trigger instead: `clear` (`labels.clear`) and one `remove:<value>`
+  (`labels.removeChip(label)`) per drawn chip, only while editable and the control
+  is drawn (`resolveComboboxTriggerActions`; `resolveComboboxTriggerActionOutcome`
+  maps a name back to clear or remove). A caller's own `accessibilityActions` and
+  `onAccessibilityAction` still apply. The sheet's chip row keeps its chips
+  reachable, each its own element. The trigger passes its own `children` to
+  `warnInteractiveChildInAccessible`; while `isLoading` it reports `busy`.
+- **The trigger's name holds its placeholder.** While the placeholder shows and a
+  `Field.Label` or `title` names the combobox, the name is
+  `labels.triggerInField(label, placeholder)` ("Country, Choose a country") so the
+  visible text is in the name (`resolveComboboxTriggerLabel`). A shown value stays
+  in the accessibility value. The create row is named by its visible text, `Use “Fiji”`.
+- **The trigger reaches the minimum touch target vertically.** A box drawn at `--spacing-input-*`
+  shorter than the app's 44 grows `hitSlop` up and down by the shortfall, read from the resolved
+  theme (`useThemeLength`), so a denser style's 36pt box gets 4pt each side and the default `md`
+  gets none. Sideways it grows nothing: the box fills its row. The slop reaches into the `Field`'s
+  label gap and a stack's field gap; it can overlap a neighbour only where fields sit closer than
+  the slop. A caller's own `hitSlop` wins.
 - **The chip trigger is Input's multiline box.** With chips the fixed height
   becomes a floor, the vertical padding returns and the row aligns to the first
   line, so wrapped chips grow the field the way a textarea grows. The chip row
@@ -131,12 +150,35 @@ typed text can become a value.
   `keyboardDismissMode="none"`. A drag that carries the sheet down still puts
   it away — the engine does that on any downward release — and every close
   blurs the field.
+- **The header is pinned while the rows scroll**, as in `Select`. The list
+  passes `stickyHeaderIndices={[0]}` — FlatList puts `ListHeaderComponent` at
+  child 0 and always mounts it — so the title, chips, search field and result
+  count stay at the top of a long result list. The search field is the
+  combobox's main control; scrolled off, the next query needed a scroll back
+  first. The `header` slot is `bg-popover`, the sheet's colour, so rows pass
+  under it unseen, and it carries the list's `pt-2` (`sheetBody` sets `pt-0`)
+  so it pins where it rests rather than riding up 8pt first. The header and
+  the list carry `${testID}-header` and `${testID}-list`.
 - **Closing blurs the search field first.** Done, the scrim, the close button
   and a single pick all `blur()` before the sheet leaves, so the keyboard goes
   down with it rather than lingering over the screen for a beat.
 - **The chevron carries `${testID}-chevron`.** A tap on the trigger's centre
   can land in a chip's remove hit slop; tests and capture flows open a
   multiple-mode trigger from the chevron instead.
+- **The spoken strings are the `labels` prop, not literals**: `create`,
+  `empty`, `search`, `searchInField`, `triggerInField`, `clearSearch`, `clear`,
+  `triggerHint`, `results`, `selected`, `limitReached`, `done`, `removeChip`,
+  `moreChips` and `moreChipsShort` come from `lib/labels` through
+  `useLabels("combobox", labels)`. Precedence is the per-string prop (`createLabel`,
+  `emptyText`, `searchPlaceholder`, `formatResultsCount`, `limitReachedText`,
+  `doneText`) ← the root's `labels` ← `DelacourProvider` `labels` ← English. `createAccessibility` is deprecated and no longer read: the
+  create row is named by `create`. The
+  resolved set rides the combobox context; the chip row takes it as a
+  prop. `formatResultsCount` stays exported and returns the English default;
+  `resolveResultsAnnouncement` is unchanged (the root passes `format` and
+  `emptyText` from the resolved set), and `resolveComboboxTriggerText` gets
+  `formatSelectedCount: labels.selected`. The sheet's close button, the option rows
+  and the multiple-mode count inside them are Select's and BottomSheet's strings.
 - **Chips enter, leave and close gaps in 150ms; calm motion drops it all.**
 - **The result count is announced, not just shown.** Android reads the
   `accessibilityLiveRegion="polite"` line under the field; iOS has no live
@@ -149,3 +191,7 @@ typed text can become a value.
   then the enclosing `Field`; the combobox registers its `open` with the field
   and reads `Field.Label` as its name, sheet title and search label. Read-only
   shows the chips without remove controls and never opens.
+- **The clear button reaches the minimum touch target vertically, and only as far sideways as its
+  gap.** The glyph is 16–20pt, so its `hitSlop` grows to the app's 44 up and down. Sideways it stops
+  at the gap beside it: slop past that would take taps from the chevron and the value, which open
+  the sheet.

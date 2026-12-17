@@ -59,12 +59,21 @@ It is drawn with the [overlay foundation](../overlay/AGENTS.md) — `Overlay.Por
   the touch — the app under an alert dialog must not be pressable — but does nothing; the back
   button is not subscribed; `onAccessibilityEscape` is not set; and the card announces as
   `alertdialog`. `Dialog.Close` still closes it: it is one of the dialog's own actions.
+- **The spoken string is the `labels` prop, not a literal**: the corner ✕'s name (`close`) comes from
+  `lib/labels` through `useLabels("dialog", labels)` on the root and rides the dialog context, so
+  `Dialog.Close` reads it wherever it is placed. Precedence is defaults <- `DelacourProvider`
+  `labels` <- the root's prop; an own `accessibilityLabel` on `Dialog.Close` still wins. `asChild`
+  closes carry the child's own name. `Dialog.Close` throws outside a `<Dialog>`, so it needs no
+  standalone fallback.
 - **Triggers and closes donate the press.** With `asChild` they hand `onPress` to the child,
   chained ahead of the child's own, for `BottomSheet.Trigger`'s reason: two tap gestures in an
   ancestor/descendant pair are not simultaneous, so a pressable wrapped around a `Button` never
   fires. The child has to be something that handles `onPress`.
-- **The corner ✕ presses with `fade` and 8pt of slop.** A scale on a glyph this small reads as a
-  jitter, and a bare glyph has no capsule to bring it toward 44pt. It sits out of the flow, and
+- **The corner ✕ presses with `fade` and slop that reaches 44pt.** A scale on a glyph this small reads as a
+  jitter, and a bare glyph has no capsule, so its drawn edge plus `useMinimumHitSlop` is the target. The
+  edge is read from the theme's `--spacing-icon-lg` (`useThemeLength`, falling back to
+  `DIALOG_CLOSE_SIZE`, 20): 12pt a side by default, 13 under a denser style whose glyph is 18, and 14
+  under `isMaterialHitTarget` on Android. `DIALOG_CLOSE_HIT_SLOP` is the default-theme value only. It sits out of the flow, and
   `Dialog.Title`'s `pr-8` reserves its clearance on every dialog, so adding a close never reflows
   the title.
 - **The title and description carry no type of their own.** They *are* `Text.Header` and a muted
@@ -81,12 +90,18 @@ It is drawn with the [overlay foundation](../overlay/AGENTS.md) — `Overlay.Por
   `useReanimatedKeyboardAnimation`'s height, so it rides the keyboard's own frames. The card's
   edges come from `onLayout`, which ignores transforms, so the lift never feeds back into itself.
   The positioner fills the portal host, which fills the window, so layout `y` is window `y`.
-- **Accessibility.** The card is `accessibilityViewIsModal` with `role="dialog"` (or
-  `"alertdialog"`, `resolveDialogRole`) and `accessibilityLabelledBy` the title's `nativeID` for
-  Android. Once the entrance finishes (`onEntered`) focus moves to the title; once the exit
-  finishes, to the trigger, if one is still mounted. `findNodeHandle` of a ref that has gone is
-  null, and focus is then left where the system puts it. `Dialog.Title` takes no `ref` for that
-  reason — the dialog holds it.
+- **Accessibility.** `useOverlayModalAccessibility` (from `overlay`) owns the card's containment and
+  focus. `accessibilityViewIsModal` and `onAccessibilityEscape` are spread from its
+  `containerProps`: set only while the dialog is open and the top overlay — a popover or menu
+  opened from it takes VoiceOver and the escape scrub, and the card lets go — and no escape with
+  `isDismissible={false}`. The card has `role="dialog"` (or `"alertdialog"`, `resolveDialogRole`)
+  and `accessibilityLabelledBy` the title's `nativeID` for Android. Once the entrance finishes
+  (`onEntered`) focus moves to the title, or the card when there is no title; once the exit
+  finishes, to the trigger, if one is still mounted. `Dialog.Title` takes no `ref` for that
+  reason — the dialog holds it. `Dialog.Trigger` carries `accessibilityState.expanded` while the
+  dialog is open (merged with the caller's state), the screen-reader counterpart of
+  `aria-expanded`. Android containment (app content and overlays under the top modal hidden) is
+  `OverlayProvider`'s and `Overlay.Portal`'s, which the card draws through.
 - **No blur backdrop.** Frosted scrims need `expo-blur`, which is not a peer; recorded as a
   follow-up for every overlay.
 

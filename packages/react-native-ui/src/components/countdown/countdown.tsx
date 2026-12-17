@@ -1,11 +1,13 @@
 import { type ReactElement, useMemo } from "react";
 import { View, type ViewProps } from "react-native";
 import { LayoutAnimationConfig } from "react-native-reanimated";
+import { useAnnouncement } from "../../hooks/use-announce";
 import { useCalmMotion } from "../../hooks/use-calm-motion";
+import { useLabels } from "../../hooks/use-labels";
 import { cn } from "../../lib/cn";
+import type { CountdownLabels } from "../../lib/labels";
 import { Text } from "../text";
 import {
-	COUNTDOWN_DEFAULT_LABELS,
 	COUNTDOWN_DEFAULT_SIZE,
 	COUNTDOWN_DEFAULT_VARIANT,
 	COUNTDOWN_DIGIT_TEXT_VARIANT,
@@ -16,6 +18,7 @@ import {
 	formatCountdownInline,
 	isCountdownUrgent,
 	resolveCountdownAccessibilityLabel,
+	resolveCountdownAnnouncement,
 	resolveCountdownUnits,
 	splitCountdown,
 	trimCountdownUnits,
@@ -30,8 +33,11 @@ export type CountdownProps = Omit<ViewProps, "children"> & {
 	units?: readonly CountdownUnit[];
 	/** Drop leading units that read zero, never below the smallest two selected. Defaults to `true`. */
 	trim?: boolean;
-	/** Captions under the segmented boxes, and the unit names a screen reader hears. */
-	labels?: Partial<Record<CountdownUnit, string>>;
+	/**
+	 * The captions under the segmented boxes and the spoken strings, laid over `DelacourProvider`'s
+	 * `labels`, which sit over English. A caption set here alone also names its unit aloud.
+	 */
+	labels?: Partial<CountdownLabels>;
 	/** At or below this many seconds left, the digits turn destructive. */
 	urgentBelow?: number;
 	variant?: CountdownVariant;
@@ -42,6 +48,8 @@ export type CountdownProps = Omit<ViewProps, "children"> & {
 	onTick?: (secondsLeft: number) => void;
 	/** Called once when time is up. A new `to` in the future arms it again. */
 	onComplete?: () => void;
+	/** Speak milestones and expiry to a screen reader. Defaults to `true`; `false` when the app announces them itself. */
+	announce?: boolean;
 	className?: string;
 };
 
@@ -49,17 +57,19 @@ function CountdownRoot({
 	to,
 	units: rawUnits,
 	trim = true,
-	labels,
+	labels: labelsProp,
 	urgentBelow,
 	variant = COUNTDOWN_DEFAULT_VARIANT,
 	size = COUNTDOWN_DEFAULT_SIZE,
 	now,
 	onTick,
 	onComplete,
+	announce = true,
 	className,
 	accessibilityLabel,
 	...props
 }: CountdownProps): ReactElement {
+	const labels = useLabels("countdown", labelsProp);
 	const seconds = useCountdownClock({ now, onComplete, onTick, to });
 	const isCalm = useCalmMotion();
 
@@ -70,16 +80,29 @@ function CountdownRoot({
 	const textVariant = COUNTDOWN_DIGIT_TEXT_VARIANT[size];
 	const slots = countdownVariants({ isUrgent, size, variant });
 
-	const spoken = useMemo(() => resolveCountdownAccessibilityLabel(seconds, units, labels), [seconds, units, labels]);
+	const spoken = useMemo(
+		() => resolveCountdownAccessibilityLabel(seconds, units, labelsProp, labels),
+		[seconds, units, labelsProp, labels]
+	);
+
+	// The label changes every second in the final minute, so it is not a live region: the
+	// announcement channel speaks the sparse milestone message instead — on iOS (no live regions)
+	// and on Android alike, and exactly once at expiry.
+	const { accessibilityLiveRegion } = useAnnouncement(
+		resolveCountdownAnnouncement(seconds, units, labelsProp, labels),
+		{
+			channel: "announcement",
+			enabled: announce,
+		}
+	);
 
 	// One accessible element: the role and the coarse label live on the root, and the digits
-	// beneath are hidden so a screen reader never walks them one by one. The label changes at
-	// most once a minute until the final minute, so the polite live region does not chatter.
+	// beneath are hidden so a screen reader never walks them one by one.
 	// `skipEntering` keeps the first render still; after that only a changed digit slides.
 	return (
 		<View
 			accessibilityLabel={accessibilityLabel ?? spoken}
-			accessibilityLiveRegion="polite"
+			accessibilityLiveRegion={accessibilityLiveRegion}
 			accessibilityRole="timer"
 			accessible
 			className={cn(slots.root(), className)}
@@ -88,7 +111,7 @@ function CountdownRoot({
 			<LayoutAnimationConfig skipEntering>
 				{variant === "inline" ? (
 					<Text className={slots.value()} importantForAccessibility="no-hide-descendants" variant={textVariant}>
-						{formatCountdownInline(parts, visible)}
+						{formatCountdownInline(parts, visible, labels)}
 					</Text>
 				) : (
 					<View className={slots.root()} importantForAccessibility="no-hide-descendants">
@@ -97,7 +120,7 @@ function CountdownRoot({
 								isAnimated={!isCalm}
 								isUrgent={isUrgent}
 								key={unit}
-								label={labels?.[unit] ?? COUNTDOWN_DEFAULT_LABELS[unit]}
+								label={labels[unit]}
 								size={size}
 								value={parts[unit]}
 								variant={textVariant}
@@ -125,7 +148,9 @@ function CountdownRoot({
  * in from above; `inline` is one run of text — `2d 14:03:22`.
  *
  * It is one accessible element with the `timer` role and a coarse label — days, hours and minutes,
- * then seconds only in the final minute — so a screen reader is not told every second.
+ * then seconds only in the final minute. It is not a live region: it announces at sparse milestones
+ * (an hour, 10 and 5 minutes, 1 minute, 30 s, 10 s) and once when time is up, on both platforms;
+ * `announce={false}` silences that.
  *
  * @example
  * <Countdown to={endsAt} />

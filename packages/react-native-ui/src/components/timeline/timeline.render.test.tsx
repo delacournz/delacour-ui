@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
 import type { ReactElement } from "react";
+import { Pressable, Text } from "react-native";
+import { LabelsProvider } from "../../hooks/use-labels";
 import { renderWithProviders, screen } from "../../test/render";
 import { Timeline } from "./timeline";
 import { useTimeline, useTimelineItem } from "./timeline.context";
@@ -236,6 +238,77 @@ describe("Timeline", () => {
 	});
 });
 
+describe("Timeline.Item merged controls", () => {
+	test("a released item (accessible false) does not warn about a control inside it", async () => {
+		const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+		await renderWithProviders(
+			<Timeline value={0}>
+				<Timeline.Item accessibilityLabel="Paid" accessible={false} step={0}>
+					<Timeline.Title>Paid</Timeline.Title>
+					<Pressable accessibilityRole="button" onPress={() => undefined}>
+						<Text>Receipt</Text>
+					</Pressable>
+				</Timeline.Item>
+			</Timeline>
+		);
+		expect(warn).not.toHaveBeenCalled();
+	});
+
+	test("a hidden, mirrored control does not warn", async () => {
+		const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+		await renderWithProviders(
+			<Timeline value={0}>
+				<Timeline.Item accessibilityLabel="Paid" step={0}>
+					<Pressable
+						accessibilityElementsHidden
+						importantForAccessibility="no-hide-descendants"
+						onLongPress={() => undefined}
+					>
+						<Text>Hidden</Text>
+					</Pressable>
+				</Timeline.Item>
+			</Timeline>
+		);
+		expect(warn).not.toHaveBeenCalled();
+	});
+
+	test("a merged item wrapping a Pressable warns once", async () => {
+		const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+		const item = (
+			<Timeline.Item accessibilityLabel="Paid" step={0}>
+				<Timeline.Title>Paid</Timeline.Title>
+				<Pressable onPress={() => undefined}>
+					<Text>Receipt</Text>
+				</Pressable>
+			</Timeline.Item>
+		);
+		const view = await renderWithProviders(<Timeline value={0}>{item}</Timeline>);
+		view.rerender(<Timeline value={0}>{item}</Timeline>);
+		const messages = warn.mock.calls.map((call) => String(call[0])).filter((m) => m.includes("[Timeline.Item]"));
+		expect(messages).toHaveLength(1);
+	});
+
+	test("caller accessibilityActions reach the merged item and fire", async () => {
+		const onAction = jest.fn();
+		await renderWithProviders(
+			<Timeline value={0}>
+				<Timeline.Item
+					accessibilityActions={[{ label: "Open receipt", name: "open" }]}
+					accessibilityLabel="Paid"
+					onAccessibilityAction={onAction}
+					step={0}
+				>
+					<Timeline.Title>Paid</Timeline.Title>
+				</Timeline.Item>
+			</Timeline>
+		);
+		const item = screen.getByLabelText("Paid");
+		expect(item.props.accessibilityActions).toEqual([{ label: "Open receipt", name: "open" }]);
+		item.props.onAccessibilityAction({ nativeEvent: { actionName: "open" } });
+		expect(onAction).toHaveBeenCalledTimes(1);
+	});
+});
+
 describe("Timeline horizontal", () => {
 	test("each column is one accessible element with the same position and status", async () => {
 		await renderWithProviders(
@@ -312,5 +385,64 @@ describe("Timeline.List", () => {
 			<Timeline.List data={[]} orientation="horizontal" renderItem={() => <Timeline.Item />} value={0} />
 		);
 		expect(screen.queryByLabelText("Placed")).not.toBeOnTheScreen();
+	});
+});
+
+describe("Timeline labels", () => {
+	test("the labels prop words an event's status and tone", async () => {
+		await renderWithProviders(
+			<Timeline labels={{ completed: "erledigt", toneSuccess: "Erfolg" }} value={1}>
+				{events(["success"])}
+			</Timeline>
+		);
+		expect(screen.getByLabelText("Placed")).toHaveAccessibilityValue({ text: "Event 1 of 3, erledigt, Erfolg" });
+		expect(screen.getByLabelText("Packed")).toHaveAccessibilityValue({ text: "Event 2 of 3, current" });
+	});
+
+	test("itemValue replaces the whole sentence, horizontal too", async () => {
+		await renderWithProviders(
+			<Timeline
+				labels={{ itemValue: ({ position, count }) => `Ereignis ${position} von ${count}` }}
+				orientation="horizontal"
+				value={0}
+			>
+				{events()}
+			</Timeline>
+		);
+		expect(screen.getByLabelText("Placed")).toHaveAccessibilityValue({ text: "Ereignis 1 von 3" });
+	});
+
+	test("a LabelsProvider words it, and the prop wins over it", async () => {
+		await renderWithProviders(
+			<LabelsProvider labels={{ timeline: { current: "aktuell" } }}>
+				<Timeline value={1}>{events()}</Timeline>
+				<Timeline labels={{ current: "jetzt" }} value={1}>
+					<Timeline.Item accessibilityLabel="Other" step={1} />
+				</Timeline>
+			</LabelsProvider>
+		);
+		expect(screen.getByLabelText("Packed")).toHaveAccessibilityValue({ text: "Event 2 of 3, aktuell" });
+		expect(screen.getByLabelText("Other")).toHaveAccessibilityValue({ text: "Event 2 of 1, jetzt" });
+	});
+
+	test("Timeline.List reads labels and keeps them off the FlatList", async () => {
+		await renderWithProviders(
+			<Timeline.List
+				data={EVENTS}
+				labels={{ upcoming: "bevorstehend" }}
+				renderItem={({ item }) => <Timeline.Item accessibilityLabel={item.title} />}
+				value={0}
+			/>
+		);
+		expect(screen.getByLabelText("Packed")).toHaveAccessibilityValue({ text: "Event 2 of 3, bevorstehend" });
+	});
+
+	test("an item's own accessibilityValue still wins", async () => {
+		await renderWithProviders(
+			<Timeline labels={{ completed: "erledigt" }} value={1}>
+				<Timeline.Item accessibilityLabel="Own" accessibilityValue={{ text: "Mine" }} step={0} />
+			</Timeline>
+		);
+		expect(screen.getByLabelText("Own")).toHaveAccessibilityValue({ text: "Mine" });
 	});
 });

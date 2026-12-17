@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { BackHandler } from "react-native";
+import { AccessibilityInfo, BackHandler } from "react-native";
+import { LabelsProvider } from "../../hooks/use-labels";
 import { act, fireEvent, renderWithProviders, screen } from "../../test/render";
 import { Icon, type IconComponent } from "../icon";
 import { Fab } from "./fab";
@@ -265,6 +266,50 @@ describe("Fab.Group", () => {
 		});
 	});
 
+	describe("accessibility", () => {
+		function layer() {
+			let node = screen.getByRole("button", { name: "Add something" }).parent;
+			while (node && node.props.accessibilityViewIsModal === undefined) node = node.parent;
+			return node;
+		}
+
+		test("the layer is modal only while open", async () => {
+			await renderWithProviders(<Dial />);
+			const closed = screen.getByRole("button", { name: "Add something" });
+			expect(closed).toBeOnTheScreen();
+			expect(layer()?.props.accessibilityViewIsModal).toBe(false);
+			await activate(closed);
+			expect(layer()?.props.accessibilityViewIsModal).toBe(true);
+		});
+
+		test("the escape scrub closes the dial", async () => {
+			const onOpenChange = jest.fn();
+			await renderWithProviders(<Dial defaultOpen onOpenChange={onOpenChange} />);
+			const onEscape = layer()?.props.onAccessibilityEscape as (() => void) | undefined;
+			expect(onEscape).toBeDefined();
+			await act(async () => {
+				onEscape?.();
+			});
+			expect(onOpenChange).toHaveBeenLastCalledWith(false);
+		});
+
+		test("focus returns to the trigger when the dial closes", async () => {
+			const spy = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation(() => {});
+			try {
+				await renderWithProviders(<Dial defaultOpen />);
+				spy.mockClear();
+				await activate(screen.getByRole("button", { name: "Add something" }));
+				const targets = spy.mock.calls.filter(([, event]) => event === "focus").map(([target]) => target);
+				expect(targets).toHaveLength(1);
+				expect((targets[0] as unknown as { props: { accessibilityLabel: string } }).props.accessibilityLabel).toBe(
+					"Add something"
+				);
+			} finally {
+				spy.mockRestore();
+			}
+		});
+	});
+
 	test("Fab.Action outside a Fab.Group throws its documented error", async () => {
 		const spy = jest.spyOn(console, "error").mockImplementation(() => {});
 		try {
@@ -274,5 +319,39 @@ describe("Fab.Group", () => {
 		} finally {
 			spy.mockRestore();
 		}
+	});
+});
+
+describe("Fab.Group labels", () => {
+	function Group({ labels }: { labels?: { close: string } }) {
+		return (
+			<Fab.Group accessibilityLabel="Add" defaultOpen icon={TestGlyph} isSafeAreaAware={false} labels={labels}>
+				<Fab.Action icon={TestGlyph} label="Photo" onPress={() => {}} />
+			</Fab.Group>
+		);
+	}
+
+	test("the labels prop changes the scrim's name", async () => {
+		await renderWithProviders(<Group labels={{ close: "Fermer" }} />);
+		expect(screen.getByRole("button", { name: "Fermer" })).toBeOnTheScreen();
+		expect(screen.queryByRole("button", { name: "Close" })).not.toBeOnTheScreen();
+	});
+
+	test("a provider's labels change the scrim's name", async () => {
+		await renderWithProviders(
+			<LabelsProvider labels={{ fab: { close: "Fermer" } }}>
+				<Group />
+			</LabelsProvider>
+		);
+		expect(screen.getByRole("button", { name: "Fermer" })).toBeOnTheScreen();
+	});
+
+	test("the prop wins over the provider", async () => {
+		await renderWithProviders(
+			<LabelsProvider labels={{ fab: { close: "Fermer" } }}>
+				<Group labels={{ close: "Cerrar" }} />
+			</LabelsProvider>
+		);
+		expect(screen.getByRole("button", { name: "Cerrar" })).toBeOnTheScreen();
 	});
 });

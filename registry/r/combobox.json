@@ -16,6 +16,8 @@
 		"icon",
 		"icons",
 		"input",
+		"interactive-child",
+		"labels",
 		"pressable",
 		"select",
 		"slot",
@@ -23,7 +25,9 @@
 		"text",
 		"tv",
 		"use-calm-motion",
-		"use-controllable-state"
+		"use-controllable-state",
+		"use-labels",
+		"use-minimum-hit-target"
 	],
 	"dependencies": [
 		"tailwind-variants"
@@ -53,6 +57,10 @@
 				{
 					"from": "../../hooks/use-calm-motion",
 					"to": "@registry/hooks/use-calm-motion"
+				},
+				{
+					"from": "../../lib/labels",
+					"to": "@registry/lib/labels"
 				},
 				{
 					"from": "../chip",
@@ -144,8 +152,16 @@
 					"to": "@registry/hooks/use-calm-motion"
 				},
 				{
+					"from": "../../hooks/use-minimum-hit-target",
+					"to": "@registry/hooks/use-minimum-hit-target"
+				},
+				{
 					"from": "../../icons/central",
 					"to": "@registry/icons/central"
+				},
+				{
+					"from": "../../lib/interactive-child",
+					"to": "@registry/lib/interactive-child"
 				},
 				{
 					"from": "../../lib/slot",
@@ -188,6 +204,10 @@
 			"namespace": "ui",
 			"rewrites": [
 				{
+					"from": "../../lib/labels",
+					"to": "@registry/lib/labels"
+				},
+				{
 					"from": "../chip/chip.variants",
 					"to": "@registry/ui/chip/chip.variants"
 				},
@@ -206,6 +226,10 @@
 			"target": "combobox/combobox.filter.ts",
 			"namespace": "ui",
 			"rewrites": [
+				{
+					"from": "../../lib/labels",
+					"to": "@registry/lib/labels"
+				},
 				{
 					"from": "../select/select.types",
 					"to": "@registry/ui/select/select.types"
@@ -226,8 +250,16 @@
 					"to": "@registry/hooks/use-controllable-state"
 				},
 				{
+					"from": "../../hooks/use-labels",
+					"to": "@registry/hooks/use-labels"
+				},
+				{
 					"from": "../../icons/central",
 					"to": "@registry/icons/central"
+				},
+				{
+					"from": "../../lib/labels",
+					"to": "@registry/lib/labels"
 				},
 				{
 					"from": "../bottom-sheet",
@@ -320,6 +352,10 @@
 					"to": "@registry/ui/input/input.variants"
 				},
 				{
+					"from": "../pressable/pressable.variants",
+					"to": "@registry/ui/pressable/pressable.variants"
+				},
+				{
 					"from": "../select/select.types",
 					"to": "@registry/ui/select/select.types"
 				},
@@ -332,7 +368,13 @@
 		{
 			"path": "packages/react-native-ui/src/components/combobox/index.ts",
 			"target": "combobox/index.ts",
-			"namespace": "ui"
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../lib/labels",
+					"to": "@registry/lib/labels"
+				}
+			]
 		}
 	],
 	"tests": [
@@ -354,6 +396,10 @@
 				{
 					"from": "../../styles/theme-tokens.test",
 					"to": "@registry/styles/theme-tokens.test"
+				},
+				{
+					"from": "../bottom-sheet/bottom-sheet.variants",
+					"to": "@registry/ui/bottom-sheet/bottom-sheet.variants"
 				},
 				{
 					"from": "../input/input.variants",
@@ -378,6 +424,10 @@
 			"target": "combobox/combobox.render.test.tsx",
 			"namespace": "ui",
 			"rewrites": [
+				{
+					"from": "../../hooks/use-labels",
+					"to": "@registry/hooks/use-labels"
+				},
 				{
 					"from": "../../test/render",
 					"to": "@registry/lib/test/render"

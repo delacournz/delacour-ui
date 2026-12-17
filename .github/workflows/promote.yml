@@ -36,7 +36,7 @@ jobs:
       # Workflows as well as contents: `main` fast-forwards over every commit `develop` gained since the
       # last release, and GitHub refuses a push carrying `.github/workflows/**` changes without it.
       - id: app
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ vars.RELEASE_APP_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
@@ -102,6 +102,12 @@ jobs:
           SHA: ${{ steps.detect.outputs.sha }}
         run: |
           git fetch origin main
+          # main already past the version commit (a commit landed on main and develop on top of it):
+          # nothing to move, only the tag is missing.
+          if git merge-base --is-ancestor "$SHA" origin/main; then
+            echo "origin/main already contains $SHA: skipping the push"
+            exit 0
+          fi
           if ! git merge-base --is-ancestor origin/main "$SHA"; then
             echo "origin/main is not an ancestor of $SHA: refusing a non-fast-forward promote" >&2
             exit 1

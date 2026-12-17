@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { Platform, Text } from "react-native";
-import { fireEvent, renderWithProviders, screen } from "../../test/render";
+import { Platform, Pressable, Text } from "react-native";
+import { LabelsProvider } from "../../hooks/use-labels";
+import { act, fireEvent, renderWithProviders, screen } from "../../test/render";
 import { ContextMenu, type ContextMenuProps } from "./context-menu";
 import { ContextMenuContent } from "./context-menu-content";
 import { ContextMenuTrigger } from "./context-menu-trigger";
@@ -139,6 +140,35 @@ describe("ContextMenu", () => {
 		]);
 	});
 
+	test("warns when the held content composes a pressable, and not for plain content", async () => {
+		const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+		await renderWithProviders(
+			<ContextMenu>
+				<ContextMenu.Trigger accessibilityLabel="Plain">
+					<Text>Plain</Text>
+				</ContextMenu.Trigger>
+				<ContextMenu.Content>
+					<ContextMenu.Item>Share</ContextMenu.Item>
+				</ContextMenu.Content>
+			</ContextMenu>
+		);
+		expect(warn).not.toHaveBeenCalled();
+		await renderWithProviders(
+			<ContextMenu>
+				<ContextMenu.Trigger accessibilityLabel="Composed">
+					<Pressable accessibilityLabel="Inner" onPress={jest.fn()}>
+						<Text>Inner</Text>
+					</Pressable>
+				</ContextMenu.Trigger>
+				<ContextMenu.Content>
+					<ContextMenu.Item>Share</ContextMenu.Item>
+				</ContextMenu.Content>
+			</ContextMenu>
+		);
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining("[ContextMenu.Trigger]"));
+		warn.mockRestore();
+	});
+
 	test("controlled: isOpen decides, so the menu waits for the prop", async () => {
 		const onOpenChange = jest.fn();
 		const { rerender } = await renderWithProviders(<Message isOpen={false} onOpenChange={onOpenChange} />);
@@ -179,5 +209,51 @@ describe("ContextMenu", () => {
 			)
 		).rejects.toThrow("must be used inside");
 		spy.mockRestore();
+	});
+	test("an open menu is modal, its trigger announces expanded, and the escape scrub closes it", async () => {
+		const onOpenChange = jest.fn();
+		await renderWithProviders(
+			<ContextMenu defaultOpen onOpenChange={onOpenChange}>
+				<ContextMenu.Trigger accessibilityLabel="Message" onPress={() => {}}>
+					<Text>Hello there</Text>
+				</ContextMenu.Trigger>
+				<ContextMenu.Content testID="panel">
+					<ContextMenu.Item>Share</ContextMenu.Item>
+				</ContextMenu.Content>
+			</ContextMenu>
+		);
+		expect(screen.getByLabelText("Message")).toBeExpanded();
+		const panel = screen.getByTestId("panel", { includeHiddenElements: true });
+		expect(panel.props.accessibilityViewIsModal).toBe(true);
+		await act(() => panel.props.onAccessibilityEscape());
+		expect(onOpenChange).toHaveBeenLastCalledWith(false);
+	});
+
+	describe("labels", () => {
+		const german = { show: "Menü anzeigen" };
+		const actionsOf = () => screen.getByRole("button", { name: "Message" }).props.accessibilityActions;
+
+		test("the labels prop names the long-press action", async () => {
+			await renderWithProviders(<Message labels={german} onPress={jest.fn()} />);
+			expect(actionsOf()).toEqual([{ name: "activate" }, { label: "Menü anzeigen", name: "longpress" }]);
+		});
+
+		test("a LabelsProvider names it too", async () => {
+			await renderWithProviders(
+				<LabelsProvider labels={{ contextMenu: german }}>
+					<Message onPress={jest.fn()} />
+				</LabelsProvider>
+			);
+			expect(actionsOf()).toEqual([{ name: "activate" }, { label: "Menü anzeigen", name: "longpress" }]);
+		});
+
+		test("the prop wins over the provider", async () => {
+			await renderWithProviders(
+				<LabelsProvider labels={{ contextMenu: german }}>
+					<Message labels={{ show: "Zeigen" }} onPress={jest.fn()} />
+				</LabelsProvider>
+			);
+			expect(actionsOf()).toEqual([{ name: "activate" }, { label: "Zeigen", name: "longpress" }]);
+		});
 	});
 });

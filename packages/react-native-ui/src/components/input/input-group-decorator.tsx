@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { Icon, IconDefaultsProvider } from "../icon";
 import { Text } from "../text";
 import { TextClassProvider } from "../text/text.context";
-import { useInputGroupPart } from "./input.context";
+import { InputGroupRowEdgeProvider, useInputGroupPart } from "./input.context";
 import type { InputGroupDecoratorProps } from "./input.types";
 import {
 	INPUT_DECORATOR_ICON_TOKEN,
@@ -66,7 +66,9 @@ export function InputGroupDecorator({
 	return (
 		<View className={slots.decorator({ className })} {...(decorative ? DECORATIVE_VIEW_PROPS : null)} {...props}>
 			<IconDefaultsProvider value={iconDefaults}>
-				<TextClassProvider value={slots.decoratorText()}>{wrapTextChildren(children)}</TextClassProvider>
+				<TextClassProvider value={slots.decoratorText()}>
+					<InputGroupRowEdgeProvider value="none">{wrapTextChildren(children)}</InputGroupRowEdgeProvider>
+				</TextClassProvider>
 			</IconDefaultsProvider>
 		</View>
 	);

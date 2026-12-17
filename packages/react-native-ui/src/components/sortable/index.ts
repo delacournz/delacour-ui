@@ -1,3 +1,4 @@
+export type { SortableLabels } from "../../lib/labels";
 export { Sortable, type SortableProps } from "./sortable";
 export {
 	type SortableContextValue,
@@ -15,13 +16,16 @@ export {
 	resolveAutoscrollStep,
 	resolveMoveAction,
 	resolveShifts,
+	resolveSortableHandleLabel,
 	resolveSortableHaptics,
+	resolveSortableMoveActions,
 	resolveSortablePosition,
 	resolveTargetIndex,
 	SORTABLE_ACTIVATIONS,
 	SORTABLE_DEFAULT_ACTIVATION,
 	SORTABLE_DEFAULT_AUTOSCROLL_SPEED,
 	SORTABLE_DEFAULT_AUTOSCROLL_THRESHOLD,
+	SORTABLE_DEFAULT_HANDLE_LABEL,
 	SORTABLE_DEFAULT_HAPTIC,
 	SORTABLE_DEFAULT_LONG_PRESS_DELAY,
 	SORTABLE_HANDLE_ICON_TOKEN,
@@ -31,6 +35,7 @@ export {
 	type SortableActivation,
 	type SortableHaptic,
 	type SortableMoveAction,
+	type SortableMoveActionInfo,
 	type SortableMoveDirection,
 	type SortableVariantProps,
 	sortableVariants,

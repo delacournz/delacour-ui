@@ -1,11 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { cn } from "../../lib/cn";
+import { TOKENS_CSS } from "../../styles/theme-tokens.test";
 import { BUTTON_RADIUS_TOKENS, ICON_SIZE_TOKENS } from "../../styles/tokens";
+import { resolveMinimumHitSlop } from "../pressable/pressable.variants";
 import {
 	BUTTON_FOREGROUND_TOKEN,
 	BUTTON_GROUP_ORIENTATIONS,
 	BUTTON_GROUP_POSITIONS,
 	BUTTON_GROUP_SEPARATOR_ORIENTATION,
+	BUTTON_HEIGHTS,
 	BUTTON_ICON_SIZES,
 	BUTTON_LABEL_SIZES,
 	BUTTON_MATERIALS,
@@ -14,8 +17,10 @@ import {
 	BUTTON_VARIANTS,
 	type ButtonIconSize,
 	type ButtonLabelSize,
+	buttonHeightVariable,
 	buttonVariants,
 	resolveButtonFeedback,
+	resolveButtonHitTarget,
 	resolveButtonLayout,
 	resolveGroupedButtonSize,
 	resolveGroupMemberStretch,
@@ -997,5 +1002,77 @@ describe("resolveGroupMemberStretch", () => {
 		for (const orientation of BUTTON_GROUP_ORIENTATIONS) {
 			expect(resolveGroupMemberStretch({ isFullWidth: false, orientation })).toBe(false);
 		}
+	});
+});
+
+describe("BUTTON_HEIGHTS", () => {
+	test("matches the --spacing-button-* tokens", () => {
+		for (const step of BUTTON_LABEL_SIZES) {
+			const px = TOKENS_CSS.match(new RegExp(`--spacing-button-${step}:\\s*(\\d+)px`))?.[1];
+			expect(Number(px)).toBe(BUTTON_HEIGHTS[step]);
+		}
+	});
+});
+
+describe("resolveButtonHitTarget", () => {
+	const UNBOUNDED = Number.MAX_SAFE_INTEGER;
+
+	test("a sm label button is short only in height", () => {
+		expect(resolveButtonHitTarget({ size: "sm" })).toEqual({ height: 36, width: UNBOUNDED });
+		expect(resolveMinimumHitSlop(resolveButtonHitTarget({ size: "sm" }))).toEqual({
+			bottom: 4,
+			left: 0,
+			right: 0,
+			top: 4,
+		});
+	});
+
+	test("an icon-sm button is a 36pt square that reaches 44", () => {
+		expect(resolveButtonHitTarget({ size: "icon-sm" })).toBe(36);
+		expect(resolveMinimumHitSlop(resolveButtonHitTarget({ size: "icon-sm" }))).toBe(4);
+		expect(resolveMinimumHitSlop(resolveButtonHitTarget({ size: "icon-sm" }), 48)).toBe(6);
+	});
+
+	test("md and lg need no slop", () => {
+		for (const size of ["md", "lg", "icon-md", "icon-lg"] as const) {
+			expect(resolveMinimumHitSlop(resolveButtonHitTarget({ size }))).toBeUndefined();
+		}
+	});
+
+	test("the theme's resolved height wins over the default token: house sm 32, md 36", () => {
+		expect(resolveButtonHitTarget({ height: 32, size: "sm" })).toEqual({ height: 32, width: UNBOUNDED });
+		expect(resolveMinimumHitSlop(resolveButtonHitTarget({ height: 32, size: "icon-sm" }))).toBe(6);
+		expect(resolveMinimumHitSlop(resolveButtonHitTarget({ height: 36, size: "md" }))).toEqual({
+			bottom: 4,
+			left: 0,
+			right: 0,
+			top: 4,
+		});
+		expect(resolveMinimumHitSlop(resolveButtonHitTarget({ height: 36, size: "icon-md" }))).toBe(4);
+		expect(resolveButtonHitTarget({ height: 32, orientation: "horizontal", size: "icon-sm" })).toEqual({
+			height: 32,
+			width: UNBOUNDED,
+		});
+	});
+
+	test("buttonHeightVariable names the token each step draws from", () => {
+		expect(buttonHeightVariable("sm")).toBe("--spacing-button-sm");
+		expect(buttonHeightVariable("icon-md")).toBe("--spacing-button-md");
+		expect(buttonHeightVariable("icon-lg")).toBe("--spacing-button-lg");
+	});
+
+	test("inside a group the slop never reaches along the run, into a neighbour", () => {
+		expect(resolveButtonHitTarget({ orientation: "horizontal", size: "icon-sm" })).toEqual({
+			height: 36,
+			width: UNBOUNDED,
+		});
+		expect(resolveButtonHitTarget({ orientation: "vertical", size: "icon-sm" })).toEqual({
+			height: UNBOUNDED,
+			width: 36,
+		});
+		expect(resolveButtonHitTarget({ orientation: "vertical", size: "sm" })).toEqual({
+			height: UNBOUNDED,
+			width: UNBOUNDED,
+		});
 	});
 });

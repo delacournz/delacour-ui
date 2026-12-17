@@ -1,6 +1,8 @@
 import { createContext, type ReactElement, type ReactNode, useContext } from "react";
 import type { GestureType } from "react-native-gesture-handler";
 import type { SharedValue } from "react-native-reanimated";
+import type { FlowLabels } from "../../lib/labels";
+import type { LoopingMotionHold } from "../../lib/looping-motion";
 import type { FlowHandleRef } from "./flow.variants";
 import type { FlowConnection, FlowPoint, FlowRect, FlowSide, FlowSize, FlowViewport } from "./flow-geometry";
 import type { FlowRegistry, FlowRegistryEntry, FlowSnapshotEntry } from "./flow-registry";
@@ -10,6 +12,8 @@ export type FlowConnectionPreview = { isActive: boolean; from: FlowPoint; fromSi
 
 export type FlowContextValue = {
 	registry: FlowRegistry;
+	/** The resolved spoken strings, resolved once on the root. */
+	labels: FlowLabels;
 	/** The mounted nodes and groups, rebuilt whenever one mounts, unmounts or changes a handle. */
 	entries: readonly FlowSnapshotEntry[];
 	/** Re-reads the registry into `entries`. Called from a part's effects. */
@@ -88,7 +92,8 @@ export function useFlow(): UseFlowResult {
 export type FlowCanvasLayerValue = {
 	/** Every colour token the canvas's children name, resolved against the app's theme. */
 	colors: Readonly<Record<string, string | undefined>>;
-	isCalm: boolean;
+	/** Why the marching edges hold, or `none`. One subscription at the root, not one per edge. */
+	hold: LoopingMotionHold;
 };
 
 const FlowCanvasLayerContext = createContext<FlowCanvasLayerValue | null>(null);

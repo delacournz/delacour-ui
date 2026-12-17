@@ -1,4 +1,5 @@
 import { Children, isValidElement, type ReactElement, type ReactNode, useMemo } from "react";
+import { useMinimumHitSlop, useThemeLength } from "../../hooks/use-minimum-hit-target";
 import { Icon, IconDefaultsProvider } from "../icon";
 import { Pressable, type PressableProps } from "../pressable";
 import { Spinner } from "../spinner";
@@ -6,14 +7,18 @@ import { TextClassProvider } from "../text/text.context";
 import { type ButtonContextValue, ButtonProvider, useButtonGroupItemContext } from "./button.context";
 import {
 	BUTTON_FOREGROUND_TOKEN,
+	BUTTON_HEIGHTS,
 	type ButtonLayout,
 	type ButtonMaterial,
 	type ButtonSize,
 	type ButtonSpinnerPlacement,
 	type ButtonVariant,
+	buttonHeightVariable,
 	buttonVariants,
 	resolveButtonFeedback,
+	resolveButtonHitTarget,
 	resolveButtonLayout,
+	resolveButtonSizeStep,
 	resolveGroupedButtonSize,
 	resolveSpinnerSwapIndex,
 } from "./button.variants";
@@ -50,6 +55,7 @@ function ButtonRoot({
 	accessibilityLabel,
 	className,
 	children,
+	hitSlop,
 	...props
 }: ButtonProps): ReactElement {
 	// Deliberately not defaulted in the destructure above: a default there would
@@ -92,6 +98,17 @@ function ButtonRoot({
 		[iconClassName, resolvedVariant]
 	);
 
+	// The step's height under the resolved theme, not the default token: a denser
+	// style draws `sm` at 32 and `md` at 36, and slop takes either to the app's
+	// minimum without moving a pixel. A caller's own `hitSlop` wins outright.
+	const height = useThemeLength(
+		buttonHeightVariable(resolvedSize),
+		BUTTON_HEIGHTS[resolveButtonSizeStep(resolvedSize)]
+	);
+	const minimumHitSlop = useMinimumHitSlop(
+		resolveButtonHitTarget({ height, orientation: item?.orientation, size: resolvedSize })
+	);
+
 	const label = accessibilityLabel ?? (layout.isSpinnerOnly ? textOf(children) : undefined);
 
 	return (
@@ -103,6 +120,7 @@ function ButtonRoot({
 				className={slots.root({ className })}
 				disabled={resolvedIsDisabled}
 				feedback={resolveButtonFeedback(feedback, item?.feedback, item !== null, item?.isAttached)}
+				hitSlop={hitSlop ?? minimumHitSlop}
 				{...props}
 			>
 				<IconDefaultsProvider value={iconDefaults}>
@@ -131,29 +149,30 @@ function ButtonRoot({
  * `only` drops the children: the spinner stands in for the whole content, and
  * the button keeps whatever footprint its `size` gave it.
  *
- * The spinner is emitted bare — it reads its size and colour from the button's
- * context, so nothing is passed here.
+ * The spinner reads its size and colour from the button's context. Its name is
+ * blanked: the button is the one accessible stop and already says `busy`, so a
+ * spinner named "Loading" would only append itself to the button's own name.
  */
 function composeContent(children: ReactNode, layout: ButtonLayout): ReactNode {
-	if (layout.isSpinnerOnly) return <Spinner />;
+	if (layout.isSpinnerOnly) return <Spinner accessibilityLabel="" />;
 	if (layout.spinnerSide === null) return wrapTextChildren(children);
 
 	const items = Children.toArray(wrapTextChildren(children));
 	const swapAt = resolveSpinnerSwapIndex(items.map(isIcon), layout.spinnerSide);
 
 	if (swapAt !== null) {
-		return items.map((child, index) => (index === swapAt ? <Spinner key="spinner" /> : child));
+		return items.map((child, index) => (index === swapAt ? <Spinner accessibilityLabel="" key="spinner" /> : child));
 	}
 
 	return layout.spinnerSide === "start" ? (
 		<>
-			<Spinner />
+			<Spinner accessibilityLabel="" />
 			{items}
 		</>
 	) : (
 		<>
 			{items}
-			<Spinner />
+			<Spinner accessibilityLabel="" />
 		</>
 	);
 }

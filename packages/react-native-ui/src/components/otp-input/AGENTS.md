@@ -104,10 +104,22 @@ keeps a type with one consumer in that consumer's file.
   reader never walks six boxes.
 - **Its name falls back through the field.** `accessibilityLabel`, else the enclosing `Field.Label`'s
   text, else "Verification code". A tap on the label focuses the field through `registerPress`.
+- **Validity is spoken from the same element.** `useFieldControlAccessibility` is called once, and its
+  name, hint and `accessibilityLabelledBy` land on the hidden `TextInput` alone: the cells are hidden
+  from AT, so one element carries everything and `Field.Label` is not read twice (the hook claims it).
+  `isRequired` (own, else the Field's) makes the name "Sign-in code, required". With `isInvalid`, the
+  hint becomes "Invalid: <Field.Error>. <Field.Description>. Enter the 6 digit code" — the "Enter the N
+  digit code" hint (or an own `accessibilityHint`) follows the field's words.
 - **The value is spelled out, or counted.** Unmasked, "1 2 3" — spaced so it is never read as "one
   hundred and twenty-three". Masked, "2 of 4 digits entered", because reading a PIN aloud defeats the
   mask. Empty is counted in both modes so the reader hears the length. The hint is "Enter the 6
   digit code" (or "character", for letter patterns).
+- **The spoken strings are `labels`, not literals.** The default name ("Verification code"), the
+  "N of M digits entered" count and the "Enter the N digit code" hint live in `lib/labels` and resolve once on
+  the root through `useLabels("otpInput", labels)` — English, then `DelacourProvider`'s `labels`, then the
+  `labels` prop. `accessibilityLabel` and `accessibilityHint` still win. The resolvers take the labels as a
+  trailing argument defaulting to English, so they stay pure; `OTP_DEFAULT_LABEL` aliases the catalog default.
+  No context carries them: no part speaks.
 - **An error is announced by `Field.Error`'s live region**, not by this component.
 
 ## Autofill
@@ -121,5 +133,10 @@ keeps a type with one consumer in that consumer's file.
   are out of scope here — they would be a new peer dependency.
 - **Neither can be exercised on a simulator.** A paste can: the iOS Simulator's pasteboard follows
   the Mac's.
+
+**A disabled or read-only field drops text in its own handler, not only through `editable`.**
+`editable={false}` and `readOnly` are the platform's guard, and text can still reach `onChangeText`
+past them — a paste or an autofill on some platforms. The handler returns early while the field is
+locked, so neither `onValueChange` nor `onComplete` fires and the value does not move.
 
 **A disabled field ignores a press on its `Field` row.** The handler registered through `Field`'s `registerPress` is gated on the field's own resolved `isDisabled` (the `Field` row only knows `Field`'s prop, so `<OtpInput isDisabled>` inside an enabled `Field` would otherwise still be focused by a label press).

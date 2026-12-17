@@ -1,5 +1,6 @@
 import type { VariantProps } from "tailwind-variants";
 import { cn } from "../../lib/cn";
+import { DELACOUR_DEFAULT_LABELS, type NumberInputLabels } from "../../lib/labels";
 import { tv } from "../../lib/tv";
 import type { InputSize } from "../input/input.variants";
 
@@ -101,3 +102,18 @@ export function resolveNumberInputFieldClass(className?: string): string {
 }
 
 export type NumberInputVariantProps = VariantProps<typeof numberInputVariants>;
+
+/**
+ * What a screen reader hears after a stepper changes the value.
+ *
+ * Focus stays on the stepper, whose label does not carry the value, so the new
+ * value is spoken as formatted on screen. A step that reaches a bound says which
+ * one, because that is why the next press will do nothing.
+ */
+export function resolveStepAnnouncement(
+	{ text, direction, reachedLimit }: { text: string; direction: 1 | -1; reachedLimit: boolean },
+	labels: NumberInputLabels = DELACOUR_DEFAULT_LABELS.numberInput
+): string {
+	if (!reachedLimit) return text;
+	return labels.limit(text, direction === 1 ? "max" : "min");
+}

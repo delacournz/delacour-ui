@@ -1,4 +1,5 @@
 import type { VariantProps } from "tailwind-variants";
+import { DELACOUR_DEFAULT_LABELS, type SlideButtonLabels } from "../../lib/labels";
 import { tv } from "../../lib/tv";
 
 /**
@@ -354,6 +355,31 @@ export function resolveSlideRelease({
 	const projected = (offset + velocity * lookahead) / travel;
 	const reached = offset / travel;
 	return projected >= threshold && reached >= threshold - SLIDE_BUTTON_ARM_SLACK ? "complete" : "return";
+}
+
+export type SlideAnnouncementEvent = "pending" | "success" | "failure";
+
+/**
+ * What a screen reader is told as a slide moves through its outcomes. A confirmed slide is
+ * otherwise silent: the handle and tick are drawn, and the rail's `checked` state changes on
+ * a view that is not announced. Failure is assertive — the handle has gone home and the
+ * action did not happen.
+ */
+export function resolveSlideAnnouncement(
+	event: SlideAnnouncementEvent,
+	labels: SlideButtonLabels = DELACOUR_DEFAULT_LABELS.slideButton
+): {
+	message: string;
+	politeness: "polite" | "assertive";
+} {
+	switch (event) {
+		case "pending":
+			return { message: labels.working, politeness: "polite" };
+		case "success":
+			return { message: labels.confirmed, politeness: "polite" };
+		case "failure":
+			return { message: labels.failed, politeness: "assertive" };
+	}
 }
 
 export type SlideButtonVariantProps = VariantProps<typeof slideButtonVariants>;

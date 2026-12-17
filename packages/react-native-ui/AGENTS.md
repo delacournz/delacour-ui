@@ -38,12 +38,16 @@ src/
 ├── hooks/                use-controllable-state, use-theme-color,
 │                         use-keyboard-state-sync, use-navigation-theme,
 │                         use-calm-motion, use-scroll-sections,
-│                         use-scroll-source, use-reduce-transparency
+│                         use-scroll-source, use-reduce-transparency,
+│                         use-minimum-hit-target, use-announce,
+│                         use-labels, use-modal-accessibility,
+│                         use-looping-motion
 ├── icons/central.ts      Central Icons re-export
 ├── lib/                  cn, tv, merge-props, compose-refs, slot, color,
-│                         keyboard-animation, navigation-theme, calm-motion,
+│                         keyboard-animation, navigation-theme, calm-motion, labels,
 │                         paging, scroll-sections, scroll-maths, scroll-edges,
-│                         wrap-text-children
+│                         wrap-text-children, announce, modal-accessibility,
+│                         looping-motion, interactive-child
 ├── styles/               index / base / tokens / theme CSS, plus tokens.ts
 ├── test/                 the render-test kit — Jest setup and renderWithProviders
 ├── display-name.test.ts  The package-wide displayName check — see rule 12
@@ -73,10 +77,11 @@ Three rules hold them together:
 - **A `<Screen>` is a source with no wiring.** `ScreenRoot` mounts an internal
   bridge (`screen/screen-scroll-source.tsx`) that republishes the screen's own
   `scrollY` / `contentHeight` / `layoutHeight`. The import points screen → hook,
-  never back, so installing the hook never drags `Screen` in. A Screen's source
-  learns its sizes only from scroll events; `useScrollSource` also measures on
-  layout. `scrollEdgeOpacity`'s unmeasured policy — start follows the offset,
-  end draws — covers the gap.
+  never back, so installing the hook never drags `Screen` in. A Screen's
+  scrollables (`ChatList` aside) publish their sizes on layout and content-size
+  change as well as on scroll, as `useScrollSource` does; `scrollEdgeOpacity`'s
+  unmeasured policy — start follows the offset, end draws — covers the first
+  frame, and a `ChatList` until it scrolls.
 - **Every function in `scroll-maths.ts` and `scroll-edges.ts` is a
   self-contained `"worklet"`.** A module-scope helper called from inside a worklet
   can be missing from its closure on the UI thread — `undefined is not a
@@ -93,6 +98,69 @@ failure each rule prevents. It also carries the folder's file map, so the list
 of parts is documented beside the parts rather than in a tree here that drifts
 the moment a file is added. This document holds only what every component
 shares.
+
+### Announcements
+
+A component that has to be *heard* — a result, a value after a step, a loading state settling —
+goes through one helper rather than calling `AccessibilityInfo` itself, because the platforms
+disagree and getting it wrong is either silence or double speech:
+
+| Module | What it holds |
+| --- | --- |
+| `lib/announce.ts` | The pure half: `resolveAnnounceRoute` (one route per platform — iOS announces, Android uses a live region **or** an announcement, the web a live region), `resolveLiveRegion`, and `createAnnouncer`, which throttles and coalesces per key |
+| `hooks/use-announce.ts` | The platform binding: `announce(message, options)`, `useAnnounce()` (keyed to the instance, pending speech dropped on unmount) and `useAnnouncement(message, options)`, which returns the `accessibilityLiveRegion` to spread and announces only where that live region does not |
+
+Four rules:
+
+- **Never both on Android.** A live region and `announceForAccessibility` carrying the same text are
+  heard twice. `useAnnouncement` picks one; a hand-written `accessibilityLiveRegion` beside an
+  `announce()` call is the bug this exists to remove.
+- **iOS has no live regions.** VoiceOver ignores `accessibilityLiveRegion`, so a component relying on
+  one alone is silent there. That is why `useAnnouncement` announces on iOS whatever the channel.
+- **A stream takes the announcement channel.** A live region speaks every change and cannot be
+  throttled; a stepper held down or a clock ticking passes `channel: "announcement"` so the
+  announcer coalesces the burst to its first and last message.
+- **Every announcing component takes an opt-out** — an `announce` prop (or the component's own
+  equivalent) passed through as `enabled`, for an app that speaks the same event itself.
+
+### Looping motion
+
+A loop that never ends by itself — a marquee, a typing caret, a marching edge, autoplay — asks one
+hook whether to move, because WCAG 2.2.2 (Pause, Stop, Hide) wants three things of it and each
+component used to answer a different subset:
+
+| Module | What it holds |
+| --- | --- |
+| `lib/looping-motion.ts` | The pure half: `resolveLoopingMotion` (the hold — `calm`, `screen-reader`, `paused` or `none`), `resolveLoopingMotionActions` and `resolveLoopingMotionToggleLabel` |
+| `hooks/use-looping-motion.ts` | `useLoopingMotion({ isPaused, defaultPaused, onPausedChange, labels })` and `useScreenReaderEnabled()`, one shared subscription for every caller |
+
+Rules:
+
+- **Calm motion and a screen reader rest the loop; a user pause freezes it.** A rest state is the
+  whole phrase, the still strip scrolled by hand; a pause stops where it is so resume carries on.
+- **Every looping component takes `isPaused` / `defaultPaused` / `onPausedChange`.** That is the
+  persistent pause an app wires to its own control. Accessibility actions go only on an element
+  that is already one accessible element — making a container `accessible` to host them swallows
+  its children.
+- **A transition is not a loop.** A panel opening or a preview lifting ends by itself and reads
+  `useCalmMotion` directly.
+- The pause control's strings are `labels.motion` (`useLabels`).
+
+### Merged containers
+
+A container that is one accessibility element (`accessible`) is read as one stop: a screen reader
+never focuses anything inside it, so a `Pressable` composed into it is unreachable however it looks.
+A container that has to stay one stop keeps its inner controls reachable the way `Chip`, `Attachment`
+and `Badge` do — **one stop, each inner control mirrored as a named `accessibilityActions` entry, and
+the drawn duplicate hidden** (`accessibilityElementsHidden` plus
+`importantForAccessibility="no-hide-descendants"`), so nothing is announced twice.
+
+| Module | What it holds |
+| --- | --- |
+| `lib/interactive-child.ts` | `findInteractiveChild` (walks the element tree a container was handed for a press handler or control role, skipping hidden subtrees) and `warnInteractiveChildInAccessible`, a development-only warning, once per component and control, when an `accessible` container wraps one |
+
+It reads props, not the rendered tree, so a control a composite child draws internally is not seen;
+a merged container still decides its own actions rather than relying on the warning.
 
 ## Components
 
@@ -421,14 +489,15 @@ every rounded edge in the package at once. `--radius-button-*` is deliberately
 outside it: a button's corner is half its own height, a shape rather than a step,
 and it must not move when a consumer retunes `--radius`.
 
-**`--radius` is the card corner, so a card-shaped surface is `rounded-lg`.**
-The step is 1.0 on the ramp, which is what makes the number a consumer copies out
-of a web theme land on the thing they were looking at when they picked it.
-`ListGroup` and `Accordion` are the two surfaces this governs — they are cards
-that happen to hold rows — and a hand-rolled `border border-border bg-card` block
-takes the same step, so a group and a card sitting in one screen read as one kind
-of thing. Both components step their `sm` down to `rounded-md`, which is the only
-place size moves a corner at all.
+**`Surface`, `ListGroup` and `Accordion` share one root corner: `rounded-md`.**
+That is the 0.8 step of the ramp, at every size. A card or an `Alert` (both
+drawn on a `Surface`) stacked above a grouped list is the most common screen in
+the library, and two different radii one above the other read as two design
+languages. Before they were pinned together the corner was set in two places
+that had drifted apart — the surface at `rounded-lg`, the groups at `rounded-md`.
+Change one and change all three. The tray rules sit outside this: a
+`material="tray"` surface is `rounded-2xl` and a panel in it `rounded-xl`.
+`--radius` itself is the 1.0 step, `rounded-lg`.
 
 The pair used to sit two steps up the ramp, at `rounded-2xl`, which is roughly
 twice the corner shadcn gives a card in the styles this library ports: measured

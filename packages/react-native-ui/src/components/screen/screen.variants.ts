@@ -1,4 +1,5 @@
 import type { VariantProps } from "tailwind-variants";
+import { DELACOUR_DEFAULT_LABELS, type ScreenLabels } from "../../lib/labels";
 import { tv } from "../../lib/tv";
 
 /** Where a navbar or footer sits: over the content, or in the flow above and below it. */
@@ -213,9 +214,9 @@ export function resolveNavbarBorderOpacity(scrollY: number, fadeOnScroll: boolea
 export function resolveFooterBorderOpacity(state: {
 	/** Live scroll offset. */
 	scrollY: number;
-	/** Total scrollable content height, or 0 before the first scroll event. */
+	/** Total scrollable content height, or 0 before the scrollable has measured. */
 	contentHeight: number;
-	/** Viewport height, or 0 before the first scroll event. */
+	/** Viewport height, or 0 before the scrollable has measured. */
 	layoutHeight: number;
 	fadeOnScroll: boolean;
 }): number {
@@ -349,6 +350,43 @@ export function footerOccupancy(measuredContentHeight: number, safeAreaBottom: n
 }
 
 /**
+ * Where `Screen.ScrollShadow`'s bottom fade sits, and whether it paints below.
+ *
+ * `anchor` is the footer's top edge, in points above the screen bottom — its
+ * measured content plus its own padding, its floating gap and the safe-area band,
+ * which is {@link footerOccupancy}, plus any visual overlay its content draws
+ * above that box. Anchoring at the content height alone, as this once did, put
+ * the band behind the footer: under an overlay tab bar it peeked out at the
+ * pill's rounded ends and was hidden everywhere else.
+ *
+ * `fill` paints solid from the screen edge up to the anchor. Only for an
+ * `overlay` footer, which draws no backing: without it the fade ends at the
+ * footer's top edge and rows reappear crisp behind the footer and through the
+ * home indicator. A `static` footer is opaque chrome, and a fill mounted after
+ * it would paint over it.
+ *
+ * A footer height of 0 means no footer is mounted, so the fade sits on the
+ * screen edge — `footerOccupancy(0, b)` would float it by a footer's chrome.
+ */
+export function resolveScrollShadowBottom(state: {
+	/** `footer.height` — the measured content, 0 with no footer mounted. */
+	footerHeight: number;
+	/** `footer.overlayHeight`. */
+	footerOverlayHeight: number;
+	footerPlacement: ScreenPlacement;
+	/** `useSafeAreaInsets().bottom`. */
+	safeAreaBottom: number;
+}): { anchor: number; fill: boolean } {
+	"worklet";
+	if (state.footerHeight <= 0) return { anchor: 0, fill: false };
+
+	return {
+		anchor: footerOccupancy(state.footerHeight, state.safeAreaBottom) + state.footerOverlayHeight,
+		fill: state.footerPlacement === "overlay",
+	};
+}
+
+/**
  * Vertical space the footer takes ABOVE AN OPEN KEYBOARD. Excludes the
  * safe-area band, which the sticky shift parks behind the keyboard.
  *
@@ -477,4 +515,38 @@ export function resolveScreenViewPadding(state: {
 	return { paddingBottom, paddingTop: paddingTop };
 }
 
+/** @deprecated Read `labels.loading` from `useLabels("screen")` — this is only the English default. */
+export const SCREEN_LOADING_LABEL = DELACOUR_DEFAULT_LABELS.screen.loading;
+
+/** The loading screen's name and announcement: the caller's label, else `labels.loading`. */
+export function resolveScreenLoadingLabel(
+	label: string | undefined,
+	labels: ScreenLabels = DELACOUR_DEFAULT_LABELS.screen
+): string {
+	return label === undefined || label.trim() === "" ? labels.loading : label;
+}
+
+/**
+ * What a screen reader hears when `Screen.Error` appears: the title, then the message, as one
+ * sentence-separated string so it is a single announcement rather than two that interrupt each other.
+ */
+export function resolveScreenErrorAnnouncement(
+	title: string,
+	message: string,
+	labels: ScreenLabels = DELACOUR_DEFAULT_LABELS.screen
+): string {
+	return labels.errorAnnouncement(title.trim(), message.trim());
+}
+
 export type ScreenVariantProps = VariantProps<typeof screenVariants>;
+
+/** `--spacing-icon-lg`: the back-button glyph box, in pt. */
+export const SCREEN_BACK_BUTTON_GLYPH = 20;
+
+/**
+ * The back button's drawn size when it holds only its glyph. Children widen
+ * it, which only makes the horizontal slop surplus.
+ */
+export function resolveBackButtonHitTarget(): { width: number; height: number } {
+	return { width: SCREEN_BACK_BUTTON_GLYPH, height: SCREEN_BACK_BUTTON_GLYPH };
+}

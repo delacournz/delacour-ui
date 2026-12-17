@@ -1,6 +1,9 @@
 import { BottomSheetProvider } from "@delacour/react-native-bottom-sheet";
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import type { ReactElement, ReactNode } from "react";
+import { getByGestureTestId } from "react-native-gesture-handler/jest-utils";
+import { LabelsProvider } from "../../hooks/use-labels";
+import type { DatePickerLabels } from "../../lib/labels";
 import { act, fireEvent, renderWithProviders, screen, within } from "../../test/render";
 import type { CalendarDate, CalendarDateRange } from "../calendar/calendar.date";
 import { OverlayProvider } from "../overlay";
@@ -194,6 +197,41 @@ describe("DatePicker single mode", () => {
 		expect(trigger()).toHaveAccessibilityValue({ text: "12 October 2026" });
 	});
 
+	test("onConfirm fires after onValueChange for a new day, and alone for the shown day tapped again", async () => {
+		const calls: string[] = [];
+		const onValueChange = jest.fn((_value: unknown) => void calls.push("change"));
+		const onConfirm = jest.fn((_value: unknown) => void calls.push("confirm"));
+		await renderWithProviders(
+			<Picker defaultOpen defaultValue={OCT_12} onConfirm={onConfirm} onValueChange={onValueChange} />,
+			{ wrapper: Providers }
+		);
+
+		await tap(day("2026-10-12"));
+		expect(onConfirm).toHaveBeenLastCalledWith(OCT_12);
+		expect(onValueChange).not.toHaveBeenCalled();
+		await settle();
+
+		await tap(trigger());
+		await tap(day("2026-10-14"));
+		expect(onConfirm).toHaveBeenLastCalledWith(OCT_14);
+		expect(onConfirm).toHaveBeenCalledTimes(2);
+		expect(calls).toEqual(["confirm", "change", "confirm"]);
+	});
+
+	test("onConfirm never fires on Clear or a dismiss", async () => {
+		const onConfirm = jest.fn();
+		const onValueChange = jest.fn();
+		await renderWithProviders(
+			<Picker defaultOpen defaultValue={OCT_12} isClearable onConfirm={onConfirm} onValueChange={onValueChange} />,
+			{ wrapper: Providers }
+		);
+		await tap(screen.getByRole("button", { name: "Clear" }));
+		expect(onValueChange).toHaveBeenCalledWith(null);
+		await tap(screen.getByTestId("stay-close"));
+		await settle();
+		expect(onConfirm).not.toHaveBeenCalled();
+	});
+
 	test("the picked day is announced as selected", async () => {
 		await renderWithProviders(<Picker defaultOpen defaultValue={OCT_12} />, { wrapper: Providers });
 		expect(day("2026-10-12")).toBeSelected();
@@ -379,6 +417,13 @@ describe("DatePicker inline", () => {
 		await settle();
 		expect(onOpenChange).not.toHaveBeenCalled();
 	});
+
+	test("onConfirm fires for an inline pick too", async () => {
+		const onConfirm = jest.fn();
+		await renderWithProviders(<Picker onConfirm={onConfirm} presentation="inline" />, { wrapper: Providers });
+		await tap(day("2026-10-12"));
+		expect(onConfirm).toHaveBeenCalledWith(OCT_12);
+	});
 });
 
 describe("DatePicker parts", () => {
@@ -474,6 +519,22 @@ describe("DatePicker initialView", () => {
 		expect(year(1990)).not.toBeOnTheScreen();
 	});
 
+	test("in the sheet, the year list blocks the sheet's content pan", async () => {
+		await renderWithProviders(<Picker defaultOpen initialView="years" {...bounds} />, { wrapper: Providers });
+		expect(screen.getByTestId("stay-calendar-years")).toBeOnTheScreen();
+		const blocked = getByGestureTestId("stay-calendar-years-pan").config.blocksHandlers ?? [];
+		expect(blocked).toHaveLength(1);
+		expect(blocked[0]?.handlerName).toBe("PanGestureHandler");
+	});
+
+	test("inline, the year list blocks nothing", async () => {
+		await renderWithProviders(<Picker initialView="years" presentation="inline" {...bounds} />, {
+			wrapper: Providers,
+		});
+		expect(screen.getByTestId("stay-calendar-years")).toBeOnTheScreen();
+		expect(() => getByGestureTestId("stay-calendar-years-pan")).toThrow();
+	});
+
 	test("starts again on the years each time the sheet opens while empty", async () => {
 		const { rerender } = await renderWithProviders(<Picker initialView="years" isOpen {...bounds} />, {
 			wrapper: Providers,
@@ -484,5 +545,91 @@ describe("DatePicker initialView", () => {
 		await rerender(<Picker initialView="years" isOpen={false} {...bounds} />);
 		await rerender(<Picker initialView="years" isOpen {...bounds} />);
 		expect(year(1990)).toBeOnTheScreen();
+	});
+});
+
+describe("DatePicker labels", () => {
+	const german: Partial<DatePickerLabels> = {
+		title: "Datum wählen",
+		done: "Fertig",
+		clear: "Leeren",
+		trigger: "Datum",
+		triggerHint: "Öffnet den Kalender",
+		placeholder: "Datum wählen",
+		notSet: "nicht gesetzt",
+		rangeEnd: "Ende",
+		rangeStarted: (start) => `Ab ${start}, ohne Ende`,
+	};
+	const germanTrigger = () => screen.getByRole("button", { name: "Datum" });
+
+	test("the labels prop changes the trigger's name, hint, placeholder and value", async () => {
+		await renderWithProviders(<Picker labels={german} />, { wrapper: Providers });
+		expect(germanTrigger()).toHaveAccessibilityValue({ text: "nicht gesetzt" });
+		expect(germanTrigger().props.accessibilityHint).toBe("Öffnet den Kalender");
+		expect(screen.getByText("Datum wählen")).toBeOnTheScreen();
+	});
+
+	test("the labels prop changes the sheet's title and footer", async () => {
+		await renderWithProviders(<Picker defaultOpen isClearable labels={german} />, { wrapper: Providers });
+		expect(screen.getByTestId("stay-title")).toHaveTextContent("Datum wählen");
+		expect(screen.getByRole("button", { name: "Fertig" })).toBeOnTheScreen();
+		expect(screen.getByRole("button", { name: "Leeren" })).toBeOnTheScreen();
+	});
+
+	test("a half-picked range ends on the translated end and speaks the translated value", async () => {
+		await renderWithProviders(<Picker defaultOpen labels={german} mode="range" />, { wrapper: Providers });
+		await tap(day("2026-10-12"));
+		expect(screen.getByText(" Ende")).toBeOnTheScreen();
+		expect(germanTrigger().props.accessibilityValue.text).toContain("ohne Ende");
+	});
+
+	test("a LabelsProvider changes them too", async () => {
+		await renderWithProviders(
+			<LabelsProvider labels={{ datePicker: german }}>
+				<Picker />
+			</LabelsProvider>,
+			{ wrapper: Providers }
+		);
+		expect(germanTrigger()).toHaveAccessibilityValue({ text: "nicht gesetzt" });
+	});
+
+	test("the prop wins over the provider, key by key", async () => {
+		await renderWithProviders(
+			<LabelsProvider labels={{ datePicker: german }}>
+				<Picker labels={{ trigger: "Tag" }} />
+			</LabelsProvider>,
+			{ wrapper: Providers }
+		);
+		expect(screen.getByRole("button", { name: "Tag" })).toHaveAccessibilityValue({ text: "nicht gesetzt" });
+	});
+
+	test("a per-string prop still wins over labels", async () => {
+		await renderWithProviders(
+			<Picker
+				accessibilityLabel="Check in"
+				defaultOpen
+				isClearable
+				doneLabel="OK"
+				labels={german}
+				placeholder="Pick"
+				title="Stay"
+			/>,
+			{ wrapper: Providers }
+		);
+		expect(screen.getByRole("button", { name: "Check in" })).toBeOnTheScreen();
+		expect(screen.getByRole("button", { name: "OK" })).toBeOnTheScreen();
+		expect(screen.getByTestId("stay-title")).toHaveTextContent("Stay");
+		expect(screen.getByText("Pick")).toBeOnTheScreen();
+	});
+
+	test("a translated calendar range join reaches the trigger text", async () => {
+		await renderWithProviders(
+			<LabelsProvider labels={{ calendar: { openRange: (start) => `ab ${start}` } }}>
+				<Picker defaultOpen mode="range" />
+			</LabelsProvider>,
+			{ wrapper: Providers }
+		);
+		await tap(day("2026-10-12"));
+		expect(screen.getByText(/^ab /)).toBeOnTheScreen();
 	});
 });

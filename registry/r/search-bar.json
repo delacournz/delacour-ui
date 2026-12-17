@@ -15,11 +15,14 @@
 		"icon",
 		"icons",
 		"input",
+		"labels",
 		"pressable",
 		"spinner",
 		"tv",
 		"use-calm-motion",
-		"use-controllable-state"
+		"use-controllable-state",
+		"use-labels",
+		"use-minimum-hit-target"
 	],
 	"dependencies": [
 		"tailwind-variants"
@@ -43,7 +46,13 @@
 		{
 			"path": "packages/react-native-ui/src/components/search-bar/index.ts",
 			"target": "search-bar/index.ts",
-			"namespace": "ui"
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../lib/labels",
+					"to": "@registry/lib/labels"
+				}
+			]
 		},
 		{
 			"path": "packages/react-native-ui/src/components/search-bar/search-bar-cancel-reveal.tsx",
@@ -72,6 +81,10 @@
 			"target": "search-bar/search-bar-clear.tsx",
 			"namespace": "ui",
 			"rewrites": [
+				{
+					"from": "../../hooks/use-minimum-hit-target",
+					"to": "@registry/hooks/use-minimum-hit-target"
+				},
 				{
 					"from": "../../icons/central",
 					"to": "@registry/icons/central"
@@ -104,7 +117,13 @@
 		{
 			"path": "packages/react-native-ui/src/components/search-bar/search-bar.context.tsx",
 			"target": "search-bar/search-bar.context.tsx",
-			"namespace": "ui"
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../lib/labels",
+					"to": "@registry/lib/labels"
+				}
+			]
 		},
 		{
 			"path": "packages/react-native-ui/src/components/search-bar/search-bar.debounce.ts",
@@ -126,12 +145,24 @@
 					"to": "@registry/hooks/use-controllable-state"
 				},
 				{
+					"from": "../../hooks/use-labels",
+					"to": "@registry/hooks/use-labels"
+				},
+				{
 					"from": "../../icons/central",
 					"to": "@registry/icons/central"
 				},
 				{
 					"from": "../../lib/compose-refs",
 					"to": "@registry/lib/compose-refs"
+				},
+				{
+					"from": "../../lib/labels",
+					"to": "@registry/lib/labels"
+				},
+				{
+					"from": "../field/field-control",
+					"to": "@registry/ui/field/field-control"
 				},
 				{
 					"from": "../field/field.context",
@@ -182,6 +213,10 @@
 				{
 					"from": "../input/input.variants",
 					"to": "@registry/ui/input/input.variants"
+				},
+				{
+					"from": "../pressable/pressable.variants",
+					"to": "@registry/ui/pressable/pressable.variants"
 				}
 			]
 		}
@@ -224,6 +259,10 @@
 			"target": "search-bar/search-bar.render.test.tsx",
 			"namespace": "ui",
 			"rewrites": [
+				{
+					"from": "../../hooks/use-labels",
+					"to": "@registry/hooks/use-labels"
+				},
 				{
 					"from": "../../test/render",
 					"to": "@registry/lib/test/render"

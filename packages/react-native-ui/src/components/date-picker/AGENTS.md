@@ -62,8 +62,13 @@ The subpath imports `BottomSheet`, so an app using it installs the optional
   lag otherwise. Every tap cancels the last tap's pending close, so starting a new range inside
   that pause keeps the sheet open.
 - **A re-tap on the shown single day confirms it.** The calendar's `applySingleTap` reports it as
-  `null`; the picker keeps the day, reports nothing and closes. A user who opens a date of birth to
+  `null`; the picker keeps the day, reports no change and closes. A user who opens a date of birth to
   check it and taps it must not clear it. Clear (`isClearable`) is the way to empty a single day.
+- **`onConfirm` says a single pick happened, changed or not.** It fires on every completed single
+  pick — the re-tap above included, inline too — after `onValueChange`, and never on Clear or a
+  dismiss. Without it a re-tap and a dismiss look the same (`onOpenChange(false)`, then `onClose`),
+  so a form that moves on after a pick stalls on a prefilled day. `range` and `multiple` type it as
+  `never`, so it is a type error outside single mode and the root can pull it out of the `View` props.
 - **A half-picked range is never reported.** The first tap is held in `rangeDraft` inside the
   root; `onValueChange` fires once the range is complete, and on Clear. Dismissing the sheet —
   swipe, scrim, close, Done, or a controlled `isOpen={false}` — drops the draft and any pending
@@ -89,9 +94,19 @@ The subpath imports `BottomSheet`, so an app using it installs the optional
   so a screen reader does not read a read-only value as dimmed. A trigger that cannot open drops the
   "Opens calendar" hint, its press handler and its press feedback. Read-only also drops the button
   role and reads as text, so VoiceOver does not offer a double-tap that does nothing.
+- **The spoken and visible strings are the `labels` prop, not literals**: `title`, `done`,
+  `clear`, `trigger`, `triggerHint`, the three placeholders, `rangeEnd`, `dateCount`, `dateList`,
+  `notSet`, `rangeStarted`, `range` and `selected` come from `lib/labels` through
+  `useLabels("datePicker", labels)`. Precedence is defaults <- `DelacourProvider` `labels` <- the
+  root's prop, and an explicit `title`, `doneLabel`, `clearLabel`, `placeholder`, `accessibilityLabel`
+  or `accessibilityHint` still wins for its string. The resolved set rides the context
+  (`picker.labels`). `resolveDefaultPlaceholder`, `formatSelection` (options `labels` and
+  `calendarLabels`), `resolveSelectionAccessibilityValue` and `resolveAnnouncement` take them as a
+  trailing, English-defaulted argument. The default range text reads `useLabels("calendar")` so a
+  translated calendar range join reaches the trigger; there is no calendar labels prop here.
 - **`Field` cascade, nearest wins.** `isInvalid ?? field.isInvalid`, `isDisabled ??
   field.isDisabled` — `??`, so `isInvalid={false}` opts out. The accessible name is
-  `accessibilityLabel ?? field.label ?? "Date"`, and the root registers `open` with the field's
+  `accessibilityLabel ?? field.label ?? labels.trigger` ("Date"), and the root registers `open` with the field's
   `registerPress`, so tapping the label opens the sheet. Inline registers nothing.
 - **The value a screen reader hears is not the text on screen.** `accessibilityValue` is the long
   form with "to" between range ends — VoiceOver reads an en dash as nothing or as "minus" — and
@@ -115,6 +130,11 @@ The subpath imports `BottomSheet`, so an app using it installs the optional
   abandoned. `isClearable` defaults on for range and multiple, off for single.
 - **The calendar keeps its own size.** `calendarSize` (default `md`) is independent of the trigger's
   `size`: a `sm` field must not shrink day targets below 44pt.
+- **The year list scrolls, not the sheet.** `DatePicker.Calendar` passes the sheet's content pan
+  to the calendar as `yearListBlocksGesture`, read with the engine's
+  `useOptionalBottomSheetInternal()`, so a slow drag on the years scrolls them instead of moving the
+  sheet. Inline, outside a sheet, it passes nothing. The calendar's `AGENTS.md` has the gesture
+  and the shapes that failed.
 - **`presentation` is a union, not a boolean**, so an anchored `"popover"` can join it once the
   Overlays category ships one, without a breaking change. Today: `sheet` (default) and `inline`,
   which draws the calendar on a card in place and renders no trigger. There is no popover import

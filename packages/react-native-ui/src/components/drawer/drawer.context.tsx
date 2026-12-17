@@ -1,9 +1,11 @@
 import { createContext, type ReactElement, type ReactNode, type RefObject, use } from "react";
 import { I18nManager } from "react-native";
+import type { DrawerLabels } from "../../lib/labels";
+import type { ModalFocusTarget } from "../../lib/modal-accessibility";
 import { type DrawerEdge, type DrawerSide, resolveDrawerEdge } from "./drawer.variants";
 
-/** Anything `AccessibilityInfo.setAccessibilityFocus` can be pointed at through `findNodeHandle`. */
-export type DrawerFocusTarget = object;
+/** Anything accessibility focus can be sent to — the overlay's `ModalFocusTarget`. */
+export type DrawerFocusTarget = ModalFocusTarget;
 
 export type DrawerContextValue = {
 	/** Whether the drawer is open — the owner's state, not the exit animation's. */
@@ -26,6 +28,8 @@ export type DrawerRootValue = Omit<DrawerContextValue, "side" | "edge"> & {
 	titleId: string;
 	/** The `nativeID` `Drawer.Description` carries. */
 	descriptionId: string;
+	/** The drawer's resolved spoken strings: English, the provider's, then the root's `labels` prop. */
+	labels: DrawerLabels;
 	/** The trigger, so focus can return to it on close. */
 	triggerRef: RefObject<DrawerFocusTarget | null>;
 	/** The title, so focus can land on it on open. */

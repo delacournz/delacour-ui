@@ -21,6 +21,7 @@ whole-screen states.
 | `screen-navbar-subtitle.tsx` | `Screen.Navbar.Subtitle` |
 | `screen-navbar-back-button.tsx` | `Screen.Navbar.BackButton`, and `SCREEN_BACK_BUTTON_GLYPHS` |
 | `screen-navbar-background.tsx` | The navbar's opaque backing and its bottom hairline — internal |
+| `use-screen-labels.ts` | `useScreenLabels` — the enclosing screen's labels, else the resolved ones |
 | `screen-content.tsx` | `Screen.Content` |
 | `screen-view.tsx` | `Screen.View` |
 | `screen-header.tsx` | `Screen.Header` |
@@ -241,9 +242,25 @@ The dividend is that one component works over `ScrollArea`, `FlatList`,
 same context.
 
 **It places itself against the chrome.** The top fade starts at the navbar's
-measured height and the bottom above the footer's, so it is correct under either
-placement with the caller measuring nothing. A fade at zero would sit behind the
-navbar and be visible nowhere, which is a component that silently does nothing.
+measured height — its outer box, safe-area band included — and the bottom at the
+footer's top edge, so it is correct under either placement with the caller
+measuring nothing. A fade at zero would sit behind the navbar and be visible
+nowhere, which is a component that silently does nothing.
+
+**The footer's top edge is its occupancy, not its measured height.**
+`Screen.Footer` publishes only its *content* height, and the bottom band once
+anchored there — 28 points plus the safe-area inset too low, hidden behind the
+footer and peeking out at a floating tab bar's rounded ends. `resolveScrollShadowBottom`
+adds the padding, floating gap and inset back through `footerOccupancy`, the same
+sum the scroll areas reserve, plus any `overlayHeight` the footer's content draws
+above itself. With no footer measured it returns 0, not the empty footer's chrome.
+
+**Under an `overlay` footer it paints solid down to the screen edge.** That footer
+draws no backing, so a fade ending at its top edge would let rows run crisp again
+behind it and through the home indicator. The fill shares the band's opacity, so
+a short page or the end of a long one shows neither. A `static` footer is opaque
+chrome and gets no fill. **Mount the shadow before the footer**: paint order is
+source order, and a fill mounted after an overlay footer covers it.
 
 **`coverTop` extends the band, it does not move it.** For chrome this package
 cannot see — a bar floating between the navbar and the body — the content should
@@ -252,7 +269,7 @@ gradient begins below them. Offsetting the fade past the chrome instead leaves
 content crisp behind whatever parts of it are transparent, then cuts abruptly
 where the fade finally starts: a floating pill is mostly transparent row, so rows
 slid behind it at full contrast and were chopped underneath. `coverBottom` is the
-same for chrome at the end.
+same for chrome floating at the end *above* the footer; the footer itself needs none.
 
 **`anchor` decides what it measures from, and chrome drawing this behind itself
 needs `parent`.** Paint order is source order: a fade mounted as a sibling of the
@@ -260,6 +277,26 @@ body lands on top of anything mounted after it, so chrome that floats over the
 content — a tab bar inside a navigator, where nothing outside can slot between
 the pages and the bar — has to render the fade as its own first child and anchor
 it to that container rather than to the screen.
+
+**The sizes it reads are measured at rest, not only on scroll.** `ScrollArea`,
+`FlatList`, `SectionList` and `LegendList` write `contentHeight` and `layoutHeight`
+from their own `onLayout` and `onContentSizeChange` as well as from scroll events,
+composed with any the caller passes. Fed by scroll events alone, an overflowing
+list read as empty until the first drag, so the bottom fade was missing on every
+first paint and rows ran crisp behind an overlay footer. `ChatList` still learns
+its sizes from scroll events only: it runs its own layout choreography around the
+footer and the keyboard.
+
+**Only the scrollable on screen publishes — `isActive`.** A pager or tab navigator
+that mounts several scrollables in one `Screen` makes them all writers on one
+`scrollY`, `contentHeight` and `layoutHeight`, and at rest the page off screen
+overwrote the one on it whenever it re-measured: a fitting Preview tab hid the
+Design tab's fade, a taller one left it on at the end of the page. Every Screen
+scrollable takes `isActive` (default `true`). An inactive one keeps measuring into
+its own values and publishes nothing; when it turns active it publishes its offset
+and sizes at once, so the page that arrived is described before its first scroll.
+The library imports no navigator, so the app passes the focus state — `/theme`'s
+tabs pass `useIsFocused()`.
 
 **Each end fades only when there is something past it.** The top is out at rest
 and arrives over the first `size` points; the bottom is there from the start and
@@ -286,11 +323,33 @@ the first row is still leaving.
 
 ## Accessibility
 
+- **The spoken strings are the `labels` prop, not literals**: `back` (the back button's name),
+  `loading` (`Screen.Loading`'s spinner name and announcement), `errorTitle` (`Screen.Error`'s
+  heading) and `errorAnnouncement(title, message)` (what is spoken when the error appears; it gets
+  trimmed parts) come from `lib/labels` through `useLabels("screen", labels)`. Precedence is the
+  explicit prop (`BackButton`'s `accessibilityLabel`, `Loading`'s `label`, `Error`'s `title`) ← the
+  `labels` prop ← `DelacourProvider` `labels` ← English. `ScreenRoot` resolves once and publishes
+  `labels` on the screen context; `BackButton` reads it, falling back to `useLabels("screen")`
+  outside a screen. The root, `Loading` and `Error` share one rule, `useScreenLabels`: with no
+  `labels` of their own they keep the enclosing screen's, so a `Screen.Loading` inside a translated
+  `<Screen>` speaks what its back button does; with their own, those sit over the provider's.
+  `Loading` and `Error` hand the result to the root they render. A nested screen with its own
+  `labels` gets a context copy (same shared values, new `labels`) for its subtree.
+  `resolveScreenLoadingLabel` and `resolveScreenErrorAnnouncement` take `labels` as their last
+  parameter; `SCREEN_LOADING_LABEL` is a deprecated alias of the English default.
 - **A page's title is a heading.** `Screen.Navbar.Title` (a string child) and `Screen.Error`'s title
   render with `accessibilityRole="header"`, so a screen reader can land on the page title and
   rotor through headings. `Screen.Loading` takes its title through `Navbar.Title`, so it gets the
   same role. A non-string `Navbar.Title` child is passed through untouched — give it the role
   yourself. `Navbar.Subtitle` is not a heading.
+- **`Screen.Loading` and `Screen.Error` speak once when they appear, by one route per platform.** A
+  screen that swaps its content for a spinner or an error is otherwise silent to a screen reader,
+  and on iOS a live region alone says nothing. Both use `useAnnouncement` with `onMount` and
+  `channel: "announcement"`, so Android's live region is `none` and the announcer speaks — never
+  both. `Loading` is a single busy `progressbar` stop named by `label` (default "Loading"; the
+  Spinner's own default would double it if the wrapper were a second stop). `Error`'s content is
+  `role="alert"` and announces `title. message` assertively. `announce={false}` opts out of the
+  speech on either. Loading settling into content or error unmounts it, which drops pending speech.
 
 ## API
 
@@ -298,6 +357,9 @@ the first row is still leaving.
   loading swap, icon inheritance, haptics, accessibility — so a navbar action is
   written as `<Button size="icon-sm" variant="secondary">`. A second
   definition of props a component does not change is one that can drift.
+- **`Screen.Navbar.BackButton` reaches the minimum touch target with `hitSlop`, not padding.** The
+  glyph is 20pt, so the control tops itself up to 44pt (48dp under `isMaterialHitTarget`) without
+  moving a pixel; a caller's own `hitSlop` wins.
 - **`Screen.Navbar.BackButton` takes an `onPress`.** This library has no
   navigation dependency and must not gain one for a chevron. The app wires
   `router.back()`. `Screen.Footer`'s `isFocused` prop is the same trade: an app

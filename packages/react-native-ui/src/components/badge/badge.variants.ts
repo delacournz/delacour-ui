@@ -1,5 +1,7 @@
 import type { VariantProps } from "tailwind-variants";
+import type { BadgeLabels } from "../../lib/labels";
 import { tv } from "../../lib/tv";
+import { MIN_HIT_TARGET, resolveMinimumHitSlop } from "../pressable/pressable.variants";
 
 /** How the surface is painted. Orthogonal to {@link BADGE_COLORS}. */
 export const BADGE_VARIANTS = ["solid", "soft", "outline", "ghost"] as const;
@@ -253,6 +255,99 @@ export function resolveBadgeInteractive({
 	onLongPress?: () => void;
 }): boolean {
 	return onPress !== undefined || onLongPress !== undefined;
+}
+
+/**
+ * Edge, in points, of the dismiss glyph at each size: the `--spacing-icon-*` step the `icon` slot sets.
+ * These are the default tokens' values; the control reads the live token through
+ * {@link badgeCloseSizeVariable} so a theme that retunes the icon steps is followed.
+ */
+export const BADGE_CLOSE_SIZES: Record<BadgeSize, number> = { sm: 14, md: 16, lg: 18 };
+
+const BADGE_ICON_STEPS = { sm: "xs", md: "sm", lg: "md" } as const satisfies Record<BadgeSize, string>;
+
+/** The theme variable the dismiss glyph's edge is drawn from at `size`: `--spacing-icon-xs` for `sm`, and so on. */
+export function badgeCloseSizeVariable(size: BadgeSize): `--spacing-icon-${(typeof BADGE_ICON_STEPS)[BadgeSize]}` {
+	return `--spacing-icon-${BADGE_ICON_STEPS[size]}`;
+}
+
+/** The gap, in points, the root sets between its children at each size: `gap-1`, `gap-1.5`, `gap-2`. */
+export const BADGE_GAPS: Record<BadgeSize, number> = { sm: 4, md: 6, lg: 8 };
+
+/**
+ * How far the dismiss control's slop may reach, per side.
+ *
+ * Half the root's gap: the label beside it is the neighbour, and slop that
+ * overlapped it would take presses from the badge's own body. The glyph is
+ * bare, so the cap — not the 44pt minimum — is what sets the slop here.
+ */
+export const BADGE_CLOSE_HIT_SLOP_CAP: Record<BadgeSize, number> = {
+	sm: BADGE_GAPS.sm / 2,
+	md: BADGE_GAPS.md / 2,
+	lg: BADGE_GAPS.lg / 2,
+};
+
+/**
+ * The `hitSlop` for the dismiss glyph at `size`, bounded by
+ * {@link BADGE_CLOSE_HIT_SLOP_CAP}. `min` is the app's minimum touch target and
+ * `closeSize` the glyph's edge under the resolved theme (default: the default
+ * token's). The cap does not move with the glyph — it is half the gap — so a
+ * smaller glyph leaves the target smaller still, which is what the distinct
+ * accessible name ({@link resolveBadgeCloseLabel}) is for.
+ * Pure, so it is unit-testable; the component reaches it with the live theme.
+ */
+export function resolveBadgeCloseHitSlop(
+	size: BadgeSize,
+	min = MIN_HIT_TARGET,
+	closeSize: number = BADGE_CLOSE_SIZES[size]
+): ReturnType<typeof resolveMinimumHitSlop> {
+	return resolveMinimumHitSlop(closeSize, min, { cap: BADGE_CLOSE_HIT_SLOP_CAP[size] });
+}
+
+/**
+ * The dismiss control's accessible name: `removeNamed(text)` when the badge has
+ * label text, else the bare `remove`. With no `removeNamed` it composes
+ * `remove` and the text ("Remove Beta"), so an app that localised only `remove`
+ * keeps its own verb rather than switching to English mid-sentence.
+ *
+ * The slop cannot grow past half the gap, so the target stays under the minimum
+ * and a screen-reader user is the one left to tell a row of identical "Remove"
+ * stops apart. Pure, so it is unit-testable.
+ */
+export function resolveBadgeCloseLabel(
+	labels: Pick<BadgeLabels, "remove" | "removeNamed">,
+	text: string | undefined
+): string {
+	const trimmed = text?.trim();
+	if (!trimmed) return labels.remove;
+	return labels.removeNamed?.(trimmed) ?? `${labels.remove} ${trimmed}`;
+}
+
+/**
+ * How a screen reader reaches the dismiss control.
+ *
+ * - `none` — there is no `onClose`.
+ * - `element` — a plain root is not an accessibility element, so the control
+ *   is announced on its own, as a button.
+ * - `action` — a pressable root is one accessibility element and iOS folds its
+ *   descendants into it: the control is unreachable by swipe. It is hidden and
+ *   offered as a `remove` accessibility action on the root instead.
+ */
+export type BadgeCloseExposure = "none" | "element" | "action";
+
+/** See {@link BadgeCloseExposure}. Pure, so it is unit-testable. */
+export function resolveBadgeCloseExposure({
+	hasClose,
+	interactive,
+	accessible,
+}: {
+	hasClose: boolean;
+	interactive: boolean;
+	/** The caller's `accessible` on a plain root: `true` merges its children into one element. */
+	accessible?: boolean | undefined;
+}): BadgeCloseExposure {
+	if (!hasClose) return "none";
+	return interactive || accessible === true ? "action" : "element";
 }
 
 export type BadgeVariantProps = VariantProps<typeof badgeVariants>;

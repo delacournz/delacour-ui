@@ -9,6 +9,7 @@ import {
 	resolveToastEnterDelay,
 	resolveToastHaptic,
 	resolveToastInterrupts,
+	resolveToastPoliteness,
 	resolveToastRelease,
 	resolveToastRole,
 	resolveToastStack,
@@ -384,6 +385,12 @@ describe("resolveToastHaptic", () => {
 });
 
 describe("accessibility", () => {
+	test("the announcement takes custom labels, and a title alone needs none", () => {
+		const labels = { announcement: (title: string, description: string) => `${title} – ${description}` };
+		expect(resolveToastAnnouncement({ title: "Fehler", description: "Bank" }, labels)).toBe("Fehler – Bank");
+		expect(resolveToastAnnouncement({ title: "Fehler" }, labels)).toBe("Fehler");
+	});
+
 	test("the announcement is the title, then the description", () => {
 		expect(resolveToastAnnouncement({ title: "Saved" })).toBe("Saved");
 		expect(resolveToastAnnouncement({ title: "Upload failed", description: "Try again" })).toBe(
@@ -396,6 +403,14 @@ describe("accessibility", () => {
 		expect(resolveToastInterrupts("warning")).toBe(true);
 		expect(resolveToastInterrupts("success")).toBe(false);
 		expect(resolveToastInterrupts("default")).toBe(false);
+	});
+
+	test("a warning or failure is assertive, the rest polite", () => {
+		expect(resolveToastPoliteness("destructive")).toBe("assertive");
+		expect(resolveToastPoliteness("warning")).toBe("assertive");
+		expect(resolveToastPoliteness("success")).toBe("polite");
+		expect(resolveToastPoliteness("info")).toBe("polite");
+		expect(resolveToastPoliteness("default")).toBe("polite");
 	});
 
 	test("only a failure is an alert", () => {

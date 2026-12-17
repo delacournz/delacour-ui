@@ -21,6 +21,7 @@ import {
 	dispatchPressableAccessibilityAction,
 	invokePressableHandler,
 	isPressableInteractive,
+	normalizeHitSlop,
 	type PressableFeedback,
 	resolvePressableAccessibilityState,
 	resolvePressableActivation,
@@ -160,14 +161,26 @@ export function Pressable({
 	pressedScale,
 	pressedOpacity,
 	asChild = false,
+	accessible,
 	accessibilityState,
 	accessibilityActions,
 	onAccessibilityAction,
 	onAccessibilityTap,
+	hitSlop,
 	ref,
 	...props
 }: PressableProps): ReactElement {
 	const pressed = useSharedValue(0);
+	// The slop goes to the view and to the gestures, and each platform reads a
+	// different one: iOS hit-tests the view's `hitSlop`, Gesture Handler's
+	// Android orchestrator only the gesture's. As primitives, so the gesture's
+	// memo holds. See AGENTS.md.
+	const slop = normalizeHitSlop(hitSlop);
+	const slopTop = slop?.top ?? 0;
+	const slopRight = slop?.right ?? 0;
+	const slopBottom = slop?.bottom ?? 0;
+	const slopLeft = slop?.left ?? 0;
+	const hasSlop = slop !== undefined;
 	const interactive = isPressableInteractive({ busy, disabled });
 	// Destructured to primitives on purpose. Reanimated's plugin collects what
 	// the worklet closes over, and a fresh object each render would rebuild the
@@ -179,6 +192,7 @@ export function Pressable({
 	const restOpacity = resolveRestOpacity(useResolveClassNames(className ?? "").opacity);
 
 	const gesture = useMemo(() => {
+		const insets = { bottom: slopBottom, left: slopLeft, right: slopRight, top: slopTop };
 		const tap = Gesture.Tap()
 			.enabled(interactive)
 			.shouldCancelWhenOutside(true)
@@ -196,6 +210,7 @@ export function Pressable({
 				pressed.value = withSpring(0, PRESS_SPRING);
 			});
 
+		if (hasSlop) tap.hitSlop(insets);
 		if (!onLongPress) return tap;
 
 		const longPress = Gesture.LongPress()
@@ -206,8 +221,10 @@ export function Pressable({
 				scheduleOnRN(onLongPress);
 			});
 
+		if (hasSlop) longPress.hitSlop(insets);
+
 		return Gesture.Simultaneous(tap, longPress);
-	}, [haptic, interactive, onLongPress, onPress, pressed]);
+	}, [hasSlop, haptic, interactive, onLongPress, onPress, pressed, slopBottom, slopLeft, slopRight, slopTop]);
 
 	const animatedStyle = useAnimatedStyle(() => ({
 		opacity: restOpacity * (1 - pressed.value * (1 - targetOpacity)),
@@ -220,11 +237,17 @@ export function Pressable({
 	// the prop's default — see `resolvePressableAccessibilityState`.
 	const state: AccessibilityState = resolvePressableAccessibilityState({ accessibilityState, busy, disabled });
 
+	// `accessible={false}` makes this layout that happens to take a touch — a
+	// field's row, an input group's box — so it carries no role, state or
+	// activation. Left with them, TalkBack stops on it as an unnamed button in
+	// front of the control it wraps. See AGENTS.md.
+	const isElement = accessible !== false;
 	const activation = resolvePressableActivation({
 		accessibilityActions,
 		hasAccessibilityTap: onAccessibilityTap !== undefined,
 		hasLongPress: onLongPress !== undefined,
 		hasPress: onPress !== undefined,
+		isAccessible: isElement,
 		platform: Platform.OS,
 	});
 	// Built once and spread last at both render sites, after `{...props}`, so a
@@ -252,11 +275,19 @@ export function Pressable({
 			: onAccessibilityTap,
 	};
 
+	// `accessible` is what makes the view an accessibility element on iOS:
+	// without it the role, state and label never reach VoiceOver — a composed
+	// label on an icon-sized button included. It also merges the children into
+	// one element, which is what a control should be.
+	const exposure = isElement
+		? { accessibilityRole: "button" as const, accessibilityState: state, accessible: true }
+		: { accessible: false, importantForAccessibility: "no" as const };
+
 	const content = asChild ? (
 		renderAsChild(children, {
-			accessibilityState: state,
-			accessible: true,
+			...(isElement ? { accessibilityState: state, accessible: true } : exposure),
 			className,
+			hitSlop,
 			ref,
 			style: animatedStyle,
 			...props,
@@ -264,14 +295,9 @@ export function Pressable({
 		})
 	) : (
 		<Animated.View
-			accessibilityRole="button"
-			accessibilityState={state}
-			// Without this the view is not an accessibility element on iOS, and the
-			// role, state and label above never reach VoiceOver — a composed label
-			// on an icon-sized button included. It also merges the children into one
-			// element, which is what a control should be.
-			accessible
+			{...exposure}
 			className={className}
+			hitSlop={hitSlop}
 			ref={ref}
 			style={animatedStyle}
 			{...props}

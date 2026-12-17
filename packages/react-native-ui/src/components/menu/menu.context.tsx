@@ -13,6 +13,8 @@ import {
 import type { ViewInstance } from "react-native";
 import type { SharedValue } from "react-native-reanimated";
 import { useControllableState } from "../../hooks/use-controllable-state";
+import type { MenuLabels } from "../../lib/labels";
+import type { ModalFocusTarget } from "../../lib/modal-accessibility";
 import type { HapticFeedback } from "../pressable/pressable";
 import type { MenuAnchorRect } from "./menu.variants";
 
@@ -31,10 +33,12 @@ export type MenuContextValue = {
 	close: () => void;
 	/** Closes an open menu, opens a closed one from the trigger. */
 	toggle: () => void;
-	/** The trigger's node, measured on open. */
+	/** The trigger's node, measured on open — and focused again once the panel has gone. */
 	triggerRef: RefObject<MenuMeasurable | null>;
 	/** Played when a row is chosen. */
 	haptic: false | HapticFeedback;
+	/** The root's `labels` prop. Unset for a ContextMenu, whose parts then read the provider and English. */
+	labels?: Partial<MenuLabels>;
 };
 
 const MenuContext = createContext<MenuContextValue | null>(null);
@@ -69,6 +73,7 @@ export type UseMenuRootValueOptions = {
 	defaultOpen?: boolean;
 	onOpenChange?: (isOpen: boolean) => void;
 	haptic?: false | HapticFeedback;
+	labels?: Partial<MenuLabels>;
 };
 
 /**
@@ -84,6 +89,7 @@ export function useMenuRootValue({
 	defaultOpen = false,
 	onOpenChange,
 	haptic = false,
+	labels,
 }: UseMenuRootValueOptions): MenuContextValue {
 	const changeRef = useRef(onOpenChange);
 	changeRef.current = onOpenChange;
@@ -156,9 +162,46 @@ export function useMenuRootValue({
 	}, [close, open]);
 
 	return useMemo<MenuContextValue>(
-		() => ({ anchor, close, haptic, isOpen, open, toggle, triggerRef }),
-		[anchor, close, haptic, isOpen, open, toggle]
+		() => ({ anchor, close, haptic, isOpen, labels, open, toggle, triggerRef }),
+		[anchor, close, haptic, isOpen, labels, open, toggle]
 	);
+}
+
+export type MenuPanelContextValue = {
+	/**
+	 * Records a part focus may land on when the panel has entered, in the order the
+	 * parts mount. Returns the function that forgets it.
+	 */
+	registerFocusable: (ref: RefObject<ModalFocusTarget | null>) => () => void;
+};
+
+const MenuPanelContext = createContext<MenuPanelContextValue | null>(null);
+
+export function MenuPanelProvider({
+	value,
+	children,
+}: {
+	value: MenuPanelContextValue;
+	children: ReactNode;
+}): ReactElement {
+	return <MenuPanelContext value={value}>{children}</MenuPanelContext>;
+}
+MenuPanelProvider.displayName = "DelacourUI.Menu.PanelProvider";
+
+/**
+ * A ref for a part of the panel that screen-reader focus may land on — a
+ * heading, or an enabled row. The panel focuses the first one that mounted.
+ * Outside a panel, or with `isEnabled` false, it registers nothing.
+ */
+export function useMenuFocusable<T extends ModalFocusTarget>(isEnabled = true): RefObject<T | null> {
+	const ref = useRef<T | null>(null);
+	const panel = use(MenuPanelContext);
+	const register = panel?.registerFocusable;
+	useEffect(() => {
+		if (!register || !isEnabled) return;
+		return register(ref);
+	}, [isEnabled, register]);
+	return ref;
 }
 
 export type MenuSubContextValue = {

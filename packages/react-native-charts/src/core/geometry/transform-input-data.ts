@@ -14,6 +14,11 @@ export type TransformInputOptions = {
 	readonly yScale: ScaleDescriptor;
 	/** Defaults to `vertical`. */
 	readonly orientation?: ChartOrientation;
+	/**
+	 * A value scale per key, for a key that is not plotted on the chart's own —
+	 * a series bound to a secondary y axis. Every other key uses `yScale`.
+	 */
+	readonly valueScales?: Readonly<Record<string, ScaleDescriptor>>;
 };
 
 export type TransformedData = {
@@ -36,7 +41,7 @@ export type TransformedData = {
  * draw the wrong shape.
  */
 export function transformInputData(options: TransformInputOptions): TransformedData {
-	const { data, yKeys, xValues, xScale, yScale, orientation = "vertical" } = options;
+	const { data, yKeys, xValues, xScale, yScale, orientation = "vertical", valueScales } = options;
 	const horizontal = orientation === "horizontal";
 	const categoryScale = horizontal ? yScale : xScale;
 	const valueScale = horizontal ? xScale : yScale;
@@ -45,6 +50,7 @@ export function transformInputData(options: TransformInputOptions): TransformedD
 	const points: Record<string, ChartPoint[]> = {};
 
 	for (const key of yKeys) {
+		const scale = valueScales?.[key] ?? valueScale;
 		const series: ChartPoint[] = new Array(data.length);
 		for (let index = 0; index < data.length; index += 1) {
 			const yValue = asNumber((data[index] as ChartRow)[key]);
@@ -54,7 +60,7 @@ export function transformInputData(options: TransformInputOptions): TransformedD
 				xPositions[index] as number,
 				xValues[index] as number,
 				plottable ? yValue : null,
-				plottable ? scaleValue(valueScale, yValue) : null
+				plottable ? scaleValue(scale, yValue) : null
 			);
 		}
 		points[key] = series;

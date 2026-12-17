@@ -9,10 +9,14 @@
 	],
 	"registryDependencies": [
 		"compose-refs",
+		"labels",
+		"modal-accessibility",
 		"pressable",
 		"text",
 		"tv",
 		"use-controllable-state",
+		"use-labels",
+		"use-modal-accessibility",
 		"use-scroll-sections"
 	],
 	"dependencies": [
@@ -40,7 +44,13 @@
 		{
 			"path": "packages/react-native-ui/src/components/section-rail/index.ts",
 			"target": "section-rail/index.ts",
-			"namespace": "ui"
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../lib/labels",
+					"to": "@registry/lib/labels"
+				}
+			]
 		},
 		{
 			"path": "packages/react-native-ui/src/components/section-rail/section-rail-bar.tsx",
@@ -50,7 +60,17 @@
 		{
 			"path": "packages/react-native-ui/src/components/section-rail/section-rail-content.tsx",
 			"target": "section-rail/section-rail-content.tsx",
-			"namespace": "ui"
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../hooks/use-modal-accessibility",
+					"to": "@registry/hooks/use-modal-accessibility"
+				},
+				{
+					"from": "../../lib/compose-refs",
+					"to": "@registry/lib/compose-refs"
+				}
+			]
 		},
 		{
 			"path": "packages/react-native-ui/src/components/section-rail/section-rail-item.tsx",
@@ -88,6 +108,10 @@
 			"namespace": "ui",
 			"rewrites": [
 				{
+					"from": "../../lib/compose-refs",
+					"to": "@registry/lib/compose-refs"
+				},
+				{
 					"from": "../pressable",
 					"to": "@registry/ui/pressable"
 				}
@@ -98,6 +122,14 @@
 			"target": "section-rail/section-rail.context.tsx",
 			"namespace": "ui",
 			"rewrites": [
+				{
+					"from": "../../lib/labels",
+					"to": "@registry/lib/labels"
+				},
+				{
+					"from": "../../lib/modal-accessibility",
+					"to": "@registry/lib/modal-accessibility"
+				},
 				{
 					"from": "../pressable/pressable",
 					"to": "@registry/ui/pressable/pressable"
@@ -112,6 +144,18 @@
 				{
 					"from": "../../hooks/use-controllable-state",
 					"to": "@registry/hooks/use-controllable-state"
+				},
+				{
+					"from": "../../hooks/use-labels",
+					"to": "@registry/hooks/use-labels"
+				},
+				{
+					"from": "../../lib/labels",
+					"to": "@registry/lib/labels"
+				},
+				{
+					"from": "../../lib/modal-accessibility",
+					"to": "@registry/lib/modal-accessibility"
 				},
 				{
 					"from": "../pressable",
@@ -156,6 +200,10 @@
 			"target": "section-rail/section-rail.render.test.tsx",
 			"namespace": "ui",
 			"rewrites": [
+				{
+					"from": "../../hooks/use-labels",
+					"to": "@registry/hooks/use-labels"
+				},
 				{
 					"from": "../../test/render",
 					"to": "@registry/lib/test/render"

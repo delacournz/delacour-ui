@@ -6,6 +6,7 @@ import type { ChartBounds, ChartOrientation, ChartPoint } from "../../core/chart
 import { resolveBand } from "../../core/geometry/band";
 import { categoryDomainCovers } from "../../core/geometry/category-domain";
 import { pickAxisRoles } from "../../core/geometry/chart-layout";
+import { valueScaleOf } from "../../core/geometry/value-axis";
 import { type BarRect, barRects, barsPathFromRects, resolveBaseline } from "../../core/shape/build-bars";
 import type { CornerRadii } from "../../core/shape/rect-path";
 import { type BarLabelPosition, barLabelAnchor } from "../../core/text/bar-label";
@@ -78,7 +79,7 @@ export function ChartBar({
 	const chart = useChartContext();
 	const series = points ?? (yKey === undefined ? [] : (chart.points[yKey] ?? []));
 	const { bounds, xPositions, orientation } = chart;
-	const valueScale = orientation === "horizontal" ? chart.xScale : chart.yScale;
+	const valueScale = valueScaleOf(chart, yKey);
 
 	const rects = useMemo(() => {
 		const band = resolveBand({

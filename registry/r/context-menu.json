@@ -8,9 +8,13 @@
 		"controls"
 	],
 	"registryDependencies": [
+		"interactive-child",
+		"labels",
 		"menu",
 		"pressable",
-		"tv"
+		"tv",
+		"use-calm-motion",
+		"use-labels"
 	],
 	"dependencies": [
 		"tailwind-variants"
@@ -62,13 +66,23 @@
 		{
 			"path": "packages/react-native-ui/src/components/context-menu/context-menu-preview.tsx",
 			"target": "context-menu/context-menu-preview.tsx",
-			"namespace": "ui"
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../hooks/use-calm-motion",
+					"to": "@registry/hooks/use-calm-motion"
+				}
+			]
 		},
 		{
 			"path": "packages/react-native-ui/src/components/context-menu/context-menu-trigger.tsx",
 			"target": "context-menu/context-menu-trigger.tsx",
 			"namespace": "ui",
 			"rewrites": [
+				{
+					"from": "../../lib/interactive-child",
+					"to": "@registry/lib/interactive-child"
+				},
 				{
 					"from": "../menu/menu.context",
 					"to": "@registry/ui/menu/menu.context"
@@ -85,6 +99,10 @@
 			"namespace": "ui",
 			"rewrites": [
 				{
+					"from": "../../lib/labels",
+					"to": "@registry/lib/labels"
+				},
+				{
 					"from": "../menu/menu.context",
 					"to": "@registry/ui/menu/menu.context"
 				},
@@ -99,6 +117,14 @@
 			"target": "context-menu/context-menu.tsx",
 			"namespace": "ui",
 			"rewrites": [
+				{
+					"from": "../../hooks/use-labels",
+					"to": "@registry/hooks/use-labels"
+				},
+				{
+					"from": "../../lib/labels",
+					"to": "@registry/lib/labels"
+				},
 				{
 					"from": "../menu/menu",
 					"to": "@registry/ui/menu/menu"
@@ -151,6 +177,10 @@
 			"namespace": "ui",
 			"rewrites": [
 				{
+					"from": "../../lib/labels",
+					"to": "@registry/lib/labels"
+				},
+				{
 					"from": "../../lib/tv",
 					"to": "@registry/lib/tv"
 				},
@@ -163,7 +193,13 @@
 		{
 			"path": "packages/react-native-ui/src/components/context-menu/index.ts",
 			"target": "context-menu/index.ts",
-			"namespace": "ui"
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../lib/labels",
+					"to": "@registry/lib/labels"
+				}
+			]
 		}
 	],
 	"tests": [
@@ -191,10 +227,33 @@
 	],
 	"renderTests": [
 		{
+			"path": "packages/react-native-ui/src/components/context-menu/context-menu-preview.render.test.tsx",
+			"target": "context-menu/context-menu-preview.render.test.tsx",
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../hooks/use-calm-motion",
+					"to": "@registry/hooks/use-calm-motion"
+				},
+				{
+					"from": "../../lib/labels",
+					"to": "@registry/lib/labels"
+				},
+				{
+					"from": "../../test/render",
+					"to": "@registry/lib/test/render"
+				}
+			]
+		},
+		{
 			"path": "packages/react-native-ui/src/components/context-menu/context-menu.render.test.tsx",
 			"target": "context-menu/context-menu.render.test.tsx",
 			"namespace": "ui",
 			"rewrites": [
+				{
+					"from": "../../hooks/use-labels",
+					"to": "@registry/hooks/use-labels"
+				},
 				{
 					"from": "../../test/render",
 					"to": "@registry/lib/test/render"

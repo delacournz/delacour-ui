@@ -3,6 +3,12 @@ import { cn } from "../../lib/cn";
 import { tv } from "../../lib/tv";
 import type { ChipColor, ChipSize } from "../chip/chip.variants";
 import { type InputBoxState, type InputSize, resolveInputGroupClass } from "../input/input.variants";
+import {
+	type HitSlopInsets,
+	MIN_HIT_TARGET,
+	normalizeHitSlop,
+	resolveMinimumHitSlop,
+} from "../pressable/pressable.variants";
 import type { SelectOption, SelectSelectionMode } from "../select/select.types";
 import {
 	formatSelectedCount,
@@ -43,13 +49,23 @@ export const comboboxVariants = tv({
 		clear: "items-center justify-center",
 		createRow: "",
 		createLabel: "",
-		/** The sheet's title, chips, search field and result count, above the rows. */
-		header: "gap-3 pb-3",
+		/**
+		 * The sheet's title, chips, search field and result count, pinned above
+		 * the rows. Opaque, so rows scroll under it unseen. It carries the list's
+		 * top padding (`pt-2`, taken off `sheetBody`), so it pins where it rests.
+		 */
+		header: "gap-3 bg-popover pb-3 pt-2",
+		/**
+		 * The sheet's close, still absolute in the header's corner. `top-6` is the
+		 * engine's `top-4` plus the `pt-2` the header now carries, so the close
+		 * sits where it did when that padding was the list's.
+		 */
+		headerClose: "top-6",
 		/** The result count under the search field. */
 		results: "text-muted-foreground",
 		empty: "items-center justify-center py-8",
-		/** Overrides the sheet's list gutter gap: rows touch, the way a list's do. */
-		sheetBody: "gap-0",
+		/** Overrides the sheet's list gutter gap — rows touch, the way a list's do — and hands its top padding to `header`. */
+		sheetBody: "gap-0 pt-0",
 	},
 	variants: {
 		variant: { primary: {}, secondary: {}, etched: {} },
@@ -215,4 +231,127 @@ export function resolveComboboxSheetHeight({
 	windowHeight: number;
 }): number {
 	return resolveSelectSheetMaxHeight({ topInset, windowHeight });
+}
+
+/** The clear glyph's drawn edge per field size: `size-icon-sm|md|lg` in `tokens.css`. */
+export const COMBOBOX_CLEAR_SIZE: Record<InputSize, number> = { sm: 16, md: 18, lg: 20 };
+
+/** The gap beside the clear glyph: `gap-1.5|2|2.5`. Dead space, so slop inside it covers nothing. */
+export const COMBOBOX_CLEAR_GAP: Record<InputSize, number> = { sm: 6, md: 8, lg: 10 };
+
+/**
+ * The clear glyph's `hitSlop` at `size`, grown toward `min` (the app's minimum touch target).
+ *
+ * Vertical slop is uncapped: nothing sits above or below the glyph but the box's own padding.
+ * Horizontal slop is capped at the gap beside it, so it never reaches the value or the chevron. That leaves
+ * it short of `min` wide on purpose: a press past the gap belongs to the trigger, which opens.
+ */
+export function resolveComboboxClearHitSlop(size: InputSize, min: number = MIN_HIT_TARGET): HitSlopInsets | undefined {
+	const edge = COMBOBOX_CLEAR_SIZE[size];
+	const vertical = normalizeHitSlop(resolveMinimumHitSlop(edge, min));
+	const horizontal = normalizeHitSlop(resolveMinimumHitSlop(edge, min, { cap: COMBOBOX_CLEAR_GAP[size] }));
+	if (!(vertical || horizontal)) return undefined;
+	return {
+		bottom: vertical?.bottom ?? 0,
+		left: horizontal?.left ?? 0,
+		right: horizontal?.right ?? 0,
+		top: vertical?.top ?? 0,
+	};
+}
+
+/**
+ * The trigger's height per size in points — `--spacing-input-*`, restated so a resolver can do
+ * arithmetic with it. Pinned against `tokens.css` by a test. Defaults only: the trigger reads the
+ * live token with `useThemeLength` and falls back to these.
+ */
+export const COMBOBOX_TRIGGER_HEIGHTS: Record<InputSize, number> = { sm: 36, md: 44, lg: 52 };
+
+/** The theme variable a size's trigger height is drawn from: `--spacing-input-md`. */
+export function comboboxTriggerHeightVariable(size: InputSize): `--spacing-input-${InputSize}` {
+	return `--spacing-input-${size}`;
+}
+
+/**
+ * The trigger's `hitSlop` for a box drawn `height` tall under the resolved theme, grown toward
+ * `min` (the app's minimum touch target).
+ *
+ * Vertical only: the trigger fills its row, so its width is already past any minimum, and the
+ * sides border the screen or a sibling the caller laid out. The slop reaches into the `Field`'s own
+ * gaps (label, description) and, between stacked fields, a gap of 16 or more.
+ */
+export function resolveComboboxTriggerHitSlop(height: number, min: number = MIN_HIT_TARGET): HitSlopInsets | undefined {
+	const vertical = normalizeHitSlop(resolveMinimumHitSlop({ height, width: Number.MAX_SAFE_INTEGER }, min));
+	if (!vertical) return undefined;
+	return { bottom: vertical.bottom, left: 0, right: 0, top: vertical.top };
+}
+
+/** The trigger's accessibility action that clears the selection. */
+export const COMBOBOX_CLEAR_ACTION = "clear";
+
+/** Prefix of the per-chip remove actions; the option's value follows it. */
+export const COMBOBOX_REMOVE_ACTION_PREFIX = "remove:";
+
+export type ComboboxTriggerAction = { name: string; label: string };
+
+export type ComboboxTriggerActionOutcome = { type: "clear" } | { type: "remove"; value: string } | { type: "none" };
+
+/**
+ * The actions the trigger offers in place of the clear button and the chips'
+ * remove controls it hides from assistive technology: `clear` when the button
+ * is drawn, and `remove:<value>` for each drawn chip. Nothing while read-only
+ * or disabled, where those controls are not drawn.
+ */
+export function resolveComboboxTriggerActions({
+	isEditable,
+	canClear,
+	chips,
+	labels,
+}: {
+	isEditable: boolean;
+	canClear: boolean;
+	chips: readonly SelectOption[];
+	labels: { clear: string; removeChip: (label: string) => string };
+}): ComboboxTriggerAction[] {
+	if (!isEditable) return [];
+	const actions: ComboboxTriggerAction[] = [];
+	if (canClear) actions.push({ label: labels.clear, name: COMBOBOX_CLEAR_ACTION });
+	for (const option of chips) {
+		actions.push({ label: labels.removeChip(option.label), name: `${COMBOBOX_REMOVE_ACTION_PREFIX}${option.value}` });
+	}
+	return actions;
+}
+
+/** What an action name does, or `none` for one the trigger did not offer. */
+export function resolveComboboxTriggerActionOutcome(
+	actionName: string,
+	actions: readonly ComboboxTriggerAction[]
+): ComboboxTriggerActionOutcome {
+	if (!actions.some((action) => action.name === actionName)) return { type: "none" };
+	if (actionName === COMBOBOX_CLEAR_ACTION) return { type: "clear" };
+	if (actionName.startsWith(COMBOBOX_REMOVE_ACTION_PREFIX)) {
+		return { type: "remove", value: actionName.slice(COMBOBOX_REMOVE_ACTION_PREFIX.length) };
+	}
+	return { type: "none" };
+}
+
+/**
+ * The trigger's accessible name. While it shows its placeholder (`hasValue`
+ * false) and a field or title names it, the name carries the placeholder too
+ * — "Country, Choose a country" — so the visible text is in it (WCAG 2.5.3).
+ * A shown value stays in the accessibility value, not the name.
+ */
+export function resolveComboboxTriggerLabel({
+	label,
+	placeholder,
+	hasValue,
+	triggerInField,
+}: {
+	label: string | undefined;
+	placeholder: string | undefined;
+	hasValue: boolean;
+	triggerInField: (fieldLabel: string, placeholder: string) => string;
+}): string | undefined {
+	if (!label) return placeholder;
+	if (hasValue || !placeholder || label.includes(placeholder)) return label;
+	return triggerInField(label, placeholder);
 }

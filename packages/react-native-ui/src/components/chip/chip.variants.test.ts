@@ -3,15 +3,22 @@ import { declaredTokens } from "../../styles/theme-tokens.test";
 import { ICON_SIZE_TOKENS } from "../../styles/tokens";
 import { BADGE_COLORS, BADGE_FOREGROUND_TOKEN, BADGE_SIZES, badgeVariants } from "../badge/badge.variants";
 import {
+	CHIP_CLOSE_HIT_CAP,
 	CHIP_CLOSE_HIT_SLOP,
+	CHIP_CLOSE_LEADING_CAP,
+	CHIP_CLOSE_SIZE,
 	CHIP_COLORS,
 	CHIP_FOREGROUND_TOKEN,
+	CHIP_HEIGHTS,
 	CHIP_HIT_SLOP,
 	CHIP_SIZES,
 	CHIP_SURFACES,
 	CHIP_VARIANTS,
+	chipCloseSizeVariable,
 	chipVariants,
 	resolveChipCloseExposure,
+	resolveChipCloseHitCap,
+	resolveChipCloseHitSlop,
 	resolveChipForegroundToken,
 	resolveChipMode,
 	resolveChipSurface,
@@ -305,10 +312,49 @@ describe("hit slop", () => {
 		}
 	});
 
-	test("the close glyph grows its target with the chip", () => {
-		const slops = CHIP_SIZES.map((size) => CHIP_CLOSE_HIT_SLOP[size]);
-		expect(slops.every((slop) => slop > 0)).toBe(true);
-		expect([...slops]).toEqual([...slops].sort((a, b) => a - b));
+	test("the close glyph reaches as far as its cap allows, and 44 where the cap is not the limit", () => {
+		for (const size of CHIP_SIZES) {
+			const slop = resolveChipCloseHitSlop(size);
+			const reach = CHIP_CLOSE_SIZE[size] + slop.top + slop.bottom;
+			expect(reach).toBe(Math.min(44, CHIP_CLOSE_SIZE[size] + 2 * CHIP_CLOSE_HIT_CAP[size]));
+			expect(slop.right).toBe(slop.top);
+		}
+		expect(resolveChipCloseHitSlop("lg").top).toBe(13);
+	});
+
+	// The label sits a gap-1 / gap-1.5 / gap-2 before the glyph and, in a
+	// pressable chip, is the chip's own target. The inner close button is
+	// hit-tested first, so slop past half that gap removes the chip on a press
+	// meant to toggle it.
+	test("the close slop's leading side stops at half the label gap", () => {
+		const labelGap = { sm: 4, md: 6, lg: 8 } as const;
+		for (const size of CHIP_SIZES) {
+			expect(CHIP_CLOSE_LEADING_CAP[size]).toBe(labelGap[size] / 2);
+			for (const min of [44, 48]) {
+				expect(resolveChipCloseHitSlop(size, min).left).toBeLessThanOrEqual(labelGap[size] / 2);
+			}
+		}
+	});
+
+	test("the leading side is the right one in a right-to-left layout", () => {
+		const ltr = resolveChipCloseHitSlop("md", 44);
+		const rtl = resolveChipCloseHitSlop("md", 44, { isRTL: true });
+		expect(rtl).toEqual({ ...ltr, left: ltr.right, right: ltr.left });
+	});
+
+	test("the label gaps are the ones the cap assumes", () => {
+		expect(chipVariants({ size: "sm" }).root()).toMatch(/(^|\s)gap-1(\s|$)/);
+		expect(chipVariants({ size: "md" }).root()).toContain("gap-1.5");
+		expect(chipVariants({ size: "lg" }).root()).toContain("gap-2");
+	});
+
+	// Chip height = line height + py + border: 16+8+2, 20+12+2, 24+16+2.
+	test("the close slop stays within its chip plus half a gap-2", () => {
+		const chipHeight = { sm: 26, md: 34, lg: 42 } as const;
+		for (const size of CHIP_SIZES) {
+			const beyondGlyph = (chipHeight[size] - CHIP_CLOSE_SIZE[size]) / 2;
+			expect(CHIP_CLOSE_HIT_CAP[size]).toBeLessThanOrEqual(beyondGlyph + 4);
+		}
 	});
 });
 
@@ -331,5 +377,52 @@ describe("resolveChipCloseExposure", () => {
 	test("a pressable chip offers removal as an accessibility action", () => {
 		expect(resolveChipCloseExposure({ mode: "button", hasClose: true })).toBe("action");
 		expect(resolveChipCloseExposure({ mode: "toggle", hasClose: true })).toBe("action");
+	});
+});
+
+describe("CHIP_CLOSE_HIT_SLOP", () => {
+	test("is the 44pt slop held to each size's cap", () => {
+		expect(CHIP_CLOSE_HIT_SLOP).toEqual({ sm: 10, md: 13, lg: 13 });
+	});
+});
+
+describe("the close glyph under a retuned theme", () => {
+	test("its size variable is the icon step the root's icon slot sets", () => {
+		for (const size of CHIP_SIZES) {
+			const token = chipVariants({ size })
+				.icon()
+				.match(/\bsize-(icon-[\w-]+)\b/)?.[1];
+			expect(`--spacing-${token}`).toBe(chipCloseSizeVariable(size));
+		}
+	});
+
+	test("the restated chip heights are line height + py + border", () => {
+		expect(CHIP_HEIGHTS).toEqual({ sm: 26, md: 34, lg: 42 });
+	});
+
+	test("at the default glyph the cap is the published constant", () => {
+		for (const size of CHIP_SIZES) {
+			expect(resolveChipCloseHitCap(size)).toBe(CHIP_CLOSE_HIT_CAP[size]);
+			expect(resolveChipCloseHitSlop(size, 44, { closeSize: CHIP_CLOSE_SIZE[size] })).toEqual(
+				resolveChipCloseHitSlop(size)
+			);
+		}
+	});
+
+	test("a smaller glyph gets more slop, held to the room above, below and trailing it", () => {
+		const slop = resolveChipCloseHitSlop("md", 44, { closeSize: 12 });
+		expect(slop.top).toBe(13);
+		expect(slop.bottom).toBe(13);
+		expect(slop.right).toBe(13);
+		expect(resolveChipCloseHitCap("sm", 8)).toBe(13);
+	});
+
+	test("a larger glyph is capped by the room above and below it", () => {
+		expect(resolveChipCloseHitCap("sm", 20)).toBe(7);
+		expect(resolveChipCloseHitSlop("sm", 44, { closeSize: 20 }).top).toBe(7);
+	});
+
+	test("the leading side still stops at half the label gap", () => {
+		expect(resolveChipCloseHitSlop("md", 44, { closeSize: 12 }).left).toBe(CHIP_CLOSE_LEADING_CAP.md);
 	});
 });

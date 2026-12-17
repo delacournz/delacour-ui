@@ -11,10 +11,13 @@
 		"button",
 		"icon",
 		"icons",
+		"labels",
+		"looping-motion",
 		"surface",
 		"text",
 		"tv",
-		"use-calm-motion",
+		"use-labels",
+		"use-looping-motion",
 		"use-theme-color"
 	],
 	"dependencies": [
@@ -136,7 +139,17 @@
 		{
 			"path": "packages/react-native-ui/src/components/flow/flow.context.tsx",
 			"target": "flow/flow.context.tsx",
-			"namespace": "ui"
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../lib/labels",
+					"to": "@registry/lib/labels"
+				},
+				{
+					"from": "../../lib/looping-motion",
+					"to": "@registry/lib/looping-motion"
+				}
+			]
 		},
 		{
 			"path": "packages/react-native-ui/src/components/flow/flow.tsx",
@@ -144,12 +157,20 @@
 			"namespace": "ui",
 			"rewrites": [
 				{
-					"from": "../../hooks/use-calm-motion",
-					"to": "@registry/hooks/use-calm-motion"
+					"from": "../../hooks/use-labels",
+					"to": "@registry/hooks/use-labels"
+				},
+				{
+					"from": "../../hooks/use-looping-motion",
+					"to": "@registry/hooks/use-looping-motion"
 				},
 				{
 					"from": "../../hooks/use-theme-color",
 					"to": "@registry/hooks/use-theme-color"
+				},
+				{
+					"from": "../../lib/labels",
+					"to": "@registry/lib/labels"
 				}
 			]
 		},
@@ -159,6 +180,14 @@
 			"namespace": "ui",
 			"rewrites": [
 				{
+					"from": "../../lib/labels",
+					"to": "@registry/lib/labels"
+				},
+				{
+					"from": "../../lib/looping-motion",
+					"to": "@registry/lib/looping-motion"
+				},
+				{
 					"from": "../../lib/tv",
 					"to": "@registry/lib/tv"
 				}
@@ -167,7 +196,13 @@
 		{
 			"path": "packages/react-native-ui/src/components/flow/index.ts",
 			"target": "flow/index.ts",
-			"namespace": "ui"
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../lib/labels",
+					"to": "@registry/lib/labels"
+				}
+			]
 		}
 	],
 	"tests": [
@@ -179,7 +214,13 @@
 		{
 			"path": "packages/react-native-ui/src/components/flow/flow.variants.test.ts",
 			"target": "flow/flow.variants.test.ts",
-			"namespace": "ui"
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../lib/labels",
+					"to": "@registry/lib/labels"
+				}
+			]
 		}
 	],
 	"testDependencies": [
@@ -191,6 +232,14 @@
 			"target": "flow/flow.render.test.tsx",
 			"namespace": "ui",
 			"rewrites": [
+				{
+					"from": "../../hooks/use-labels",
+					"to": "@registry/hooks/use-labels"
+				},
+				{
+					"from": "../../hooks/use-looping-motion",
+					"to": "@registry/hooks/use-looping-motion"
+				},
 				{
 					"from": "../../test/render",
 					"to": "@registry/lib/test/render"

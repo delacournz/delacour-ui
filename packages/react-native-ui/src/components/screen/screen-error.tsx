@@ -1,13 +1,16 @@
 import type { ReactElement, ReactNode } from "react";
 import { View } from "react-native";
+import { useAnnouncement } from "../../hooks/use-announce";
+import type { ScreenLabels } from "../../lib/labels";
 import { Text } from "../text";
-import { screenVariants } from "./screen.variants";
+import { resolveScreenErrorAnnouncement, screenVariants } from "./screen.variants";
 import { ScreenContent } from "./screen-content";
 import { ScreenNavbar } from "./screen-navbar";
 import { ScreenRoot } from "./screen-root";
+import { useScreenLabels } from "./use-screen-labels";
 
 export type ScreenErrorProps = {
-	/** Headline. Defaults to a generic apology. */
+	/** Headline. Defaults to `labels.errorTitle`. */
 	title?: string;
 	/** What went wrong, in a sentence the user can act on. */
 	message: string;
@@ -15,8 +18,12 @@ export type ScreenErrorProps = {
 	onBack?: () => void;
 	/** Show the navbar at all. On by default — a dead end the user cannot leave is worse than the error. */
 	showNavbar?: boolean;
+	/** Speak the title and message when the screen appears. On by default; `false` leaves the error to be found by focus. */
+	announce?: boolean;
 	/** A retry button, or anything else worth offering below the message. */
 	children?: ReactNode;
+	/** The spoken strings, laid over `DelacourProvider`'s `labels`, which sit over English. `title` still wins. */
+	labels?: Partial<ScreenLabels>;
 };
 
 /**
@@ -24,6 +31,10 @@ export type ScreenErrorProps = {
  *
  * The title and message carry their own colour: a `View` does not cascade one
  * to a `Text` descendant.
+ *
+ * The content is an `alert` region, and the title and message are announced assertively once when
+ * the screen appears — one route per platform, so Android does not hear them twice. Replacing a
+ * `Screen.Loading` with this unmounts the loading announcement before it can overlap.
  *
  * Deliberately plain. A richer empty state — illustration, media slot, its own
  * compound surface — is its own component, and building one into this would
@@ -35,22 +46,36 @@ export type ScreenErrorProps = {
  * </Screen.Error>
  */
 export function ScreenError({
-	title = "Something went wrong",
+	title,
 	message,
 	onBack,
 	showNavbar = true,
+	announce = true,
 	children,
+	labels: labelsProp,
 }: ScreenErrorProps): ReactElement {
+	const labels = useScreenLabels(labelsProp);
+	const heading = title ?? labels.errorTitle;
 	const slots = screenVariants();
+	const { accessibilityLiveRegion } = useAnnouncement(resolveScreenErrorAnnouncement(heading, message, labels), {
+		channel: "announcement",
+		onMount: true,
+		politeness: "assertive",
+		enabled: announce,
+	});
 
 	return (
-		<ScreenRoot>
+		<ScreenRoot labels={labels}>
 			{showNavbar ? <ScreenNavbar>{onBack ? <ScreenNavbar.BackButton onPress={onBack} /> : null}</ScreenNavbar> : null}
 			<ScreenContent insets={["bottom"]}>
-				<View className={slots.errorContent()}>
+				<View
+					accessibilityLiveRegion={accessibilityLiveRegion}
+					accessibilityRole="alert"
+					className={slots.errorContent()}
+				>
 					<View className="gap-1">
 						<Text accessibilityRole="header" className={slots.errorTitle()}>
-							{title}
+							{heading}
 						</Text>
 						<Text className={slots.errorMessage()}>{message}</Text>
 					</View>

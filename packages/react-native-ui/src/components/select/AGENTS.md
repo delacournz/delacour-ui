@@ -20,12 +20,12 @@ engine. An app that imports no picker still never resolves it.
 | `select-trigger.tsx` | `Select.Trigger` — Input's box with the value and a turning chevron, or `asChild` to donate the press |
 | `select-item.tsx` | `Select.Item` — a prop-only marker; renders `null` |
 | `select-group.tsx` | `Select.Group` — the same, for a titled run |
-| `select-option-row.tsx` | The row leaf: label, description, leading icon, trailing check or box. Reads no context — `Combobox` draws it too |
+| `select-option-row.tsx` | The row leaf: label, description, leading icon, trailing check or box. Reads no select context (only `useLabels`) — `Combobox` draws it too |
 | `select.collect.ts` | `collectOptions` / `findChildOfType` — reads the markers into the `options` shape |
 | `select.context.tsx` | `SelectProvider`, `useSelect()`, `useSelectContext()`, `useSelectPart()` |
 | `select.types.ts` | `SelectOption`, `SelectOptionGroup`, `SelectRowOption`, `SelectEntry`, `SelectListRow`, `SelectHighlightRange` |
 | `select.variants.ts` | Pure `tv()` slots + every resolver, no RN imports — the sheet cap, the searchable list's floor and the list's virtualisation window among them |
-| `select.render.test.tsx` | Mounted under Jest inside `BottomSheetProvider` — trigger role, expanded and value, single and multiple picks, controlled and uncontrolled, limit, search, long-list virtualisation, `Field` inheritance, parts outside a root |
+| `select.render.test.tsx` | Mounted under Jest inside `BottomSheetProvider` — trigger role, expanded and value, the pinned header, single and multiple picks, controlled and uncontrolled, limit, search, long-list virtualisation, `Field` inheritance, parts outside a root |
 | `select.variants.test.ts` | |
 | `select.collect.test.ts` | |
 
@@ -72,7 +72,7 @@ engine. An app that imports no picker still never resolves it.
   disables a chosen row for `maxSelected`, or the selection could not be undone.
   A row disabled by the limit with no description of its own says "Limit
   reached" (`limitReachedText`).
-- **`onClose` is the sheet's, not the state's.** It is passed straight to `BottomSheet` and runs once the sheet has finished sliding down, later than `onValueChange` or the open state turning false. Move focus from here, never from the pick.
+- **`onClose` is the sheet's, not the state's.** It is passed straight to `BottomSheet` and runs once the sheet has finished sliding down, later than `onValueChange` or the open state turning false. Move focus from here, never from the pick. `onConfirm` (single only) says a close came from a pick — a press on the chosen row of a non-clearable select included — and not from a clear or a dismiss. It fires after `onValueChange`, and never for a clearable deselect, which empties the selection.
 - **Multiple never closes on a pick.** A sticky `Done` footer closes it; every
   close path — a pick, Done, a swipe, the overlay, the close button, or a
   controlled `isOpen` set to false — clears the query, because the clear reads
@@ -83,6 +83,16 @@ engine. An app that imports no picker still never resolves it.
   it raises is the sheet's to lift for. The close sits in a row of its own with
   the title (`headerBar`), not in the sheet's absolute corner, so with no title
   it still never covers the search field or the first row.
+- **The header is pinned while the rows scroll.** The list passes
+  `stickyHeaderIndices={[0]}` — FlatList puts `ListHeaderComponent` at child 0
+  and offsets the rows past it, and always mounts it whatever the window — so
+  the title, the close and the search stay at the top of a long list instead of
+  scrolling off with it. The `header` slot is `bg-popover`, the sheet's own
+  colour, so the rows pass under it unseen. It carries the list's `pt-2` (`sheetBody` sets `pt-0`), so it
+  rests at the list's top edge and pins where it rests; with the padding on the
+  content container it rode up 8pt before it stuck. It stays in the list rather than
+  above it, or dynamic sizing would stop counting it. Group headings are not
+  sticky.
 - **A sheet sized to its rows is capped.** `resolveSelectSheetMaxHeight` hands
   the sheet `maxDynamicContentSize` — the lower of 85% of the window and the room
   below the top inset less a 24pt gap — and the list scrolls inside it. Without
@@ -133,6 +143,15 @@ engine. An app that imports no picker still never resolves it.
   drawn with Checkbox's tokens (`border-input bg-card`, filling `bg-primary`)
   rather than by importing `../checkbox`, whose measured, animated box is a
   control of its own and would answer the press the row already answers.
+- **The spoken strings are the `labels` prop, not literals.** `SelectLabels` holds `opensList` (the
+  trigger's hint), `searchPlaceholder`, `empty`, `selectedCount(n)`, `limitReached`, `done` and
+  `option(label, description)` (a row's accessible name). Precedence: the explicit prop
+  (`searchPlaceholder`, `emptyText`, `formatSelectedCount`, `limitReachedText`, `doneText`) <- the root's
+  `labels` <- `DelacourProvider`'s `labels` <- English. The root resolves them once with
+  `useLabels("select", labels)` and shares them through `SelectContextValue.labels`; `SelectOptionRow` takes
+  a `labels` prop and falls back to `useLabels("select")`, so `Combobox` rows follow the provider's `select` labels.
+  `resolveSelectTriggerText` takes `labels` and `formatSelectOptionLabel` takes them as its last parameter.
+  `formatSelectedCount` is still exported, now a deprecated alias of the English `selectedCount`.
 - **The row is a leaf with no context.** `SelectOptionRow` takes the option,
   its state and a press handler, and `highlight` ranges for what a query
   matched (`splitHighlight` cuts the label). `Combobox` draws it from its own
@@ -148,6 +167,13 @@ engine. An app that imports no picker still never resolves it.
   The select registers its `open` with the `Field`, so tapping the label opens
   the sheet, and reads `Field.Label`'s text as its accessible name and its
   default sheet title.
+- **Validity is spoken, once.** `SelectRoot` calls `useFieldControlAccessibility`
+  a single time (fallback name: `title`, then `placeholder`; own hint "Opens a
+  list of options", dropped when read-only) and hands the result to the trigger
+  through context, so a custom `Select.Trigger` and `asChild` get it too. Name
+  is "Role, required"; hint is "Invalid: <error>. <description>. Opens a list of
+  options". `isRequired` is own prop, then the `Field`. The hook claims the label,
+  so `Field.Label` is not read twice. Android also gets `accessibilityLabelledBy`.
 - **Read-only looks normal and never opens.** The trigger stays enabled for a
   screen reader — it is not disabled, it is fixed — with no press feedback, and
   `open` refuses.
@@ -163,3 +189,16 @@ engine. An app that imports no picker still never resolves it.
 - **`presentation` is a union of one.** `"sheet"` today; an anchored member is
   added once the library has a popover. There is no platform-native picker mode
   — it would need a new native peer.
+
+## Test IDs
+
+`testID` goes on the trigger, and the sheet's parts derive from it:
+
+| Part | testID |
+| --- | --- |
+| A row | `${testID}-option-${value}` |
+| The pinned header (title, close, search) | `${testID}-header` |
+| The list | `${testID}-list` |
+| The search field | `${testID}-search` |
+| The close | `${testID}-close` |
+| Done, in multiple mode | `${testID}-done` |

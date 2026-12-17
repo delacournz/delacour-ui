@@ -13,8 +13,7 @@ import type { DemoMeta } from "@/demos/types";
 export const meta: DemoMeta = {
 	title: "Axes and the grid",
 	caption:
-		"`xAxis` and `yAxis` on the root plan the ticks — how many, and `formatLabel` for what they say. `ChartGrid` rules either axis or `both`, and `ChartYAxis` sits on whichever `side` it is told.",
-	note: "The root reserves the left gutter for the y labels whichever side they draw on, so a right-hand axis also takes `padding={{ right }}` to make room for itself.",
+		"`xAxis` and `yAxis` on the root plan the ticks — how many, and `formatLabel` for what they say. `ChartGrid` rules either axis or `both`, and `yAxis.side` puts the y labels — and the room the plot leaves for them — on the right.",
 	capture: { align: "stretch" },
 };
 
@@ -43,13 +42,12 @@ export function Demo(): ReactElement {
 			<CartesianChart
 				data={DATA}
 				font={font}
-				padding={{ right: 40 }}
 				xKey="month"
-				yAxis={{ formatLabel: thousands, tickCount: 4 }}
+				yAxis={{ formatLabel: thousands, side: "right", tickCount: 4 }}
 				yKeys={["revenue"]}
 			>
 				<ChartGrid axis="both" color="#8E8E9340" dash={[4, 4]} />
-				<ChartYAxis color="#8E8E93" side="right" />
+				<ChartYAxis color="#8E8E93" />
 				<ChartXAxis color="#8E8E93" />
 				<ChartLine color="#30D158" yKey="revenue" />
 			</CartesianChart>

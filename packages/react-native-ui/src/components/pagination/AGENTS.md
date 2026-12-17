@@ -27,8 +27,8 @@ disabled. The caller owns fetching and slicing.
 | `pagination.context.tsx` | The root's context, `usePagination` and the internal part guard |
 | `pagination.types.ts` | `PaginationTargetProps`, shared by every pressable part |
 | `pagination.variants.ts` | Pure `tv()` slots + every resolver and formatter, no RN imports |
-| `pagination.variants.test.ts` | |
-| `pagination.render.test.tsx` | Mounted under Jest — toolbar/item/arrow names and selected/disabled state, uncontrolled and controlled paging, clamp report, ellipsis jumps, simple/compact variants (adjustable value and actions), custom runs, Status, and the outside-root errors |
+| `pagination.variants.test.ts` | Resolvers and formatters, a custom labels object included |
+| `pagination.render.test.tsx` | Mounted under Jest — toolbar/item/arrow names and selected/disabled state, uncontrolled and controlled paging, clamp report, ellipsis jumps, simple/compact variants (adjustable value and actions), custom runs, Status, the `labels` prop and provider, and the outside-root errors |
 
 ## Design
 
@@ -81,14 +81,25 @@ disabled. The caller owns fetching and slicing.
   root disables every target.
 - **The fade lands on each element, never on the root.** A control already disabled at its end
   would otherwise fade twice under a disabled root.
-- **44pt targets in `sm`.** An `sm` target draws at 36 and carries 4pt of `hitSlop` on every
-  side (`PAGINATION_HIT_SLOP`). The `sm` run's gap is eight, so one target's slop meets its
-  neighbour's exactly and never overlaps it — an overlap would hand the press to whichever
-  sibling sits later in the tree. The suite reads both numbers back out of `tokens.css` and the
-  `run` slot.
+- **Slop follows the theme's height, not a constant.** Each target reads the resolved
+  `--spacing-button-sm` / `-md` and `resolvePaginationHitSlop` grows it toward the app's minimum.
+  A slop fixed from the default heights (36 and 44) left a denser style's targets at 40 (`sm` 32)
+  and 36 (`md` 36), under the minimum, with no sign anything had changed. The cross axis (top and
+  bottom) grows fully; the run axis is capped at half the run's gap (`PAGINATION_RUN_GAP`, 8 in `sm`
+  and 4 in `md`), because two slops meeting in a gap hand the press to whichever sibling sits later
+  in the tree. Under the default theme nothing is capped and nothing changes (`PAGINATION_HIT_SLOP`
+  keeps those numbers). Under a denser one the run axis can stay short of the minimum rather than
+  overlap: `sm` at 32 reaches 40 wide and 44 tall, `md` at 36 reaches 40 wide and 44 tall. A caller's
+  own `hitSlop` wins.
 
 ## Accessibility
 
+- **Every string is a label.** **The `labels` prop, `DelacourProvider`'s `labels` and the English
+  defaults supply every spoken or visible string** ("Page 3", "41–60 of 472", "Jump forward 5
+  pages", "Previous"), because a translation has to reach all of them from one place. Precedence is
+  defaults, then provider, then prop; the root resolves them once with `useLabels` and shares
+  them through the context, and the `format*` resolvers take them as a trailing argument so they
+  stay pure. A part's own `accessibilityLabel` still wins.
 - **Root**: `accessibilityRole="toolbar"`, named by `accessibilityLabel` ("Pagination").
 - **Item**: a button named "Page 3", `selected` when current.
 - **Previous / Next**: "Previous page" / "Next page", disabled at the ends.
@@ -119,8 +130,6 @@ disabled. The caller owns fetching and slicing.
 
 ## What it does not do
 
-- **No localisation in v1.** Every string — "Page 3", "41–60 of 472", "Jump forward 5 pages" —
-  is English, from the `format*` functions. A `labels` prop is the planned way in.
 - **No jump-to-page field and no page-size picker.** Build either as a custom part with
   `usePagination`, inside `Pagination.Summary`.
 - **No fetching, slicing or infinite scroll.** The caller turns a page into rows.

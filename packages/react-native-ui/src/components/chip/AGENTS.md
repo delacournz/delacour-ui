@@ -74,8 +74,18 @@ and `Chip.CloseButton`.
 - **Hit slop is vertical and capped at four points.** Chips wrap with `gap-2`;
   slop past half that gap reaches into the neighbouring row and makes a tap
   between two chips ambiguous. `CHIP_HIT_SLOP` is never horizontal for the same
-  reason. The close glyph gets `CHIP_CLOSE_HIT_SLOP` on every side instead — it
-  is 14–18 points, and its slop only reaches into its own chip's padding.
+  reason, so `sm` and `md` chips fall short of 44 tall on purpose: 26 + 8 = 34 and
+  34 + 8 = 42, and `lg` 42 + 4 = 46. The chip's height is line height + `py` +
+  border, not a token, so no theme retune moves it and `CHIP_HIT_SLOP` stays a
+  constant. The close glyph is bare and drawn at `--spacing-icon-xs/sm/md`
+  (14–18 by default), read live with `useThemeLength`, so it grows with the
+  theme's value on every side, capped by `resolveChipCloseHitCap` at its chip's
+  edge plus half a gap — more would land on the next chip, and the later sibling
+  wins the press. `CHIP_CLOSE_SIZE` and `CHIP_CLOSE_HIT_CAP` stay the default-token
+  values. Its leading
+  side stops at `CHIP_CLOSE_LEADING_CAP`, half the label gap: the close button is
+  the inner target, hit-tested first, so more would remove a pressable chip on a
+  press meant to toggle it.
 - **`onClose` is its own pressable, never a mode of the root.** The remove
   control is a `Chip.CloseButton` composed in last, so its tap is claimed by the
   inner detector and never also toggles the chip. It presses with `fade` —
@@ -107,6 +117,13 @@ and `Chip.CloseButton`.
   selection. `useChip()` exposes `isSelected` for a custom child that needs more.
 - **String children** are wrapped in a `Chip.Label` automatically, consecutive
   strings collapsing into one — the same rule as [`Badge`](../badge/AGENTS.md).
+- **The spoken strings are the `labels` prop, not literals**: the remove control's
+  name and the pressable chip's `remove` action come from `lib/labels` through
+  `useLabels("chip", labels)` (one key, `remove`). Precedence is defaults <-
+  `DelacourProvider` `labels` <- the root's prop, and `closeAccessibilityLabel` /
+  a `Chip.CloseButton`'s own `accessibilityLabel` still win. The resolved set rides
+  the chip context, so a hand-placed `Chip.CloseButton` reads it. No resolver
+  changed signature.
 - **No group, yet.** Single- and multi-select filter rows are composed from
   controlled chips (the playground's `filter-row` demo). A `Chip.Group` owning
   the value, as `Checkbox.Group` does, is the obvious next step once a second

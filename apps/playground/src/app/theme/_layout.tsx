@@ -5,7 +5,6 @@ import type { ReactElement } from "react";
 import { View } from "react-native";
 import { ThemeFooter } from "@/components/theme/theme-footer";
 import { renderThemeTabBar, ThemeTabBarProvider } from "@/components/theme/theme-tab-bar";
-import { ThemeTabsShadow } from "@/components/theme/theme-tabs-shadow";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 /**
@@ -23,8 +22,13 @@ import { ThemeToggle } from "@/components/theme-toggle";
  * was always below the fold and never beside the control that changed it. Two
  * tabs put them a swipe apart instead of a scroll.
  *
- * A `Screen.ScrollShadow` sits over both tabs, its top fade starting below the
- * floating bar so content dissolves into the gap rather than being cut by it.
+ * A bottom-only `Screen.ScrollShadow` sits over both tabs — a sibling of the
+ * navigator, because the two tabs are one scrolling surface as far as the reader
+ * is concerned and a fade that changed with the page would draw attention to the
+ * seam. It anchors itself at the footer's top edge and paints solid beneath the
+ * overlay footer, so rows dissolve above `Generate CSS` and never run crisp
+ * behind it or the home indicator. The top fade belongs to the tab bar and is
+ * drawn there, because a sibling of the navigator paints over the bar.
  *
  * `backBehavior="none"` is what makes the back button leave. `router.back()`
  * dispatches `GO_BACK` from the *focused* navigator, which is this one, and a
@@ -70,7 +74,7 @@ export default function ThemeLayout(): ReactElement {
 					<TopTabs.Screen name="index" options={{ title: "Design" }} />
 					<TopTabs.Screen name="preview" options={{ title: "Preview" }} />
 				</TopTabs>
-				<ThemeTabsShadow />
+				<Screen.ScrollShadow edges="bottom" />
 			</ThemeTabBarProvider>
 
 			<ThemeFooter />

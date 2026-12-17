@@ -1,4 +1,5 @@
 import { createContext, type ReactElement, type ReactNode, use } from "react";
+import type { SelectLabels } from "../../lib/labels";
 import type { InputSize, InputVariant } from "../input/input.variants";
 import type { SelectOption, SelectSelectionMode } from "./select.types";
 
@@ -26,8 +27,14 @@ export type SelectContextValue = {
 	/** What the trigger reads, or `undefined` while the placeholder shows. */
 	triggerText: string | undefined;
 	placeholder?: string;
-	/** The accessible name: the enclosing `Field.Label`'s text, else the sheet title. */
+	/** Whether the select is required — own prop, then the enclosing `Field`. */
+	isRequired: boolean;
+	/** The accessible name: the enclosing `Field.Label`'s text (", required" when required), else the sheet title or placeholder. */
 	accessibilityLabel?: string;
+	/** The enclosing `Field`'s invalid state, error and description, then the select's own hint. */
+	accessibilityHint?: string;
+	/** Android: the `Field.Label` element a name-less trigger is labelled by. */
+	accessibilityLabelledBy?: string;
 	/** Custom trigger content for the current selection. */
 	renderValue?: (selected: SelectOption[]) => ReactNode;
 	/** Opens the sheet. Does nothing while disabled or read-only. */
@@ -36,6 +43,8 @@ export type SelectContextValue = {
 	close: () => void;
 	/** What a row press does: select, deselect, or refuse at the limit. */
 	toggle: (value: string) => void;
+	/** The resolved spoken strings: the `labels` prop over `DelacourProvider`'s over English. */
+	labels: SelectLabels;
 	/** The root's `testID`, which the trigger wears. */
 	testID?: string;
 };

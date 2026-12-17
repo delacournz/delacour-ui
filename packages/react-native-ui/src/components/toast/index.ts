@@ -1,3 +1,4 @@
+export type { ToastLabels } from "../../lib/labels";
 export { Toast, type ToastProps } from "./toast";
 export {
 	type ToastContextValue,
@@ -52,6 +53,7 @@ export {
 	resolveToastEnterDelay,
 	resolveToastHaptic,
 	resolveToastInterrupts,
+	resolveToastPoliteness,
 	resolveToastRelease,
 	resolveToastRole,
 	resolveToastStack,

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { declaredTokens } from "../../styles/theme-tokens.test";
 import { BADGE_FOREGROUND_TOKEN, badgeVariants } from "../badge/badge.variants";
 import {
+	ANIMATED_BADGE_CLIP,
 	ANIMATED_BADGE_COLOR,
 	ANIMATED_BADGE_SIZES,
 	ANIMATED_BADGE_STATUSES,
@@ -85,7 +86,7 @@ describe("resolveAnimatedBadgeSlots", () => {
 			for (const size of ANIMATED_BADGE_SIZES) {
 				const badge = badgeVariants({ variant: "soft", color: ANIMATED_BADGE_COLOR[status], size });
 				const slots = resolveAnimatedBadgeSlots({ status, size });
-				expect(slots.root).toBe(badge.root());
+				expect(slots.root).toBe(badge.root({ className: ANIMATED_BADGE_CLIP }));
 				expect(slots.label).toBe(badge.label());
 				expect(slots.icon).toBe(badge.icon());
 			}
@@ -134,8 +135,24 @@ describe("resolveAnimatedBadgeSlots", () => {
 
 	test("defaults to md", () => {
 		expect(resolveAnimatedBadgeSlots({ status: "info" }).root).toBe(
-			badgeVariants({ variant: "soft", color: "info", size: "md" }).root()
+			badgeVariants({ variant: "soft", color: "info", size: "md" }).root({ className: ANIMATED_BADGE_CLIP })
 		);
+	});
+
+	// The width springs under content still rolling out: without the clip a shorter
+	// next word shows the old one spilling past the pill's sides.
+	test("clips the capsule at every status and size", () => {
+		for (const status of ANIMATED_BADGE_STATUSES) {
+			for (const size of ANIMATED_BADGE_SIZES) {
+				expect(resolveAnimatedBadgeSlots({ status, size }).root).toMatch(/\boverflow-hidden\b/);
+			}
+		}
+	});
+
+	test("lets a caller lift the clip", () => {
+		const root = resolveAnimatedBadgeSlots({ status: "info", className: "overflow-visible" }).root;
+		expect(root).toContain("overflow-visible");
+		expect(root).not.toMatch(/\boverflow-hidden\b/);
 	});
 });
 

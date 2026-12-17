@@ -73,6 +73,9 @@ export function resolveAnimatedBadgeForeground(status: AnimatedBadgeStatus): str
 	return BADGE_FOREGROUND_TOKEN.soft[ANIMATED_BADGE_COLOR[status]];
 }
 
+/** The capsule's clip: what hides the outgoing word while the width springs narrower under it. */
+export const ANIMATED_BADGE_CLIP = "overflow-hidden";
+
 export type AnimatedBadgeSlots = {
 	root: string;
 	content: string;
@@ -81,7 +84,7 @@ export type AnimatedBadgeSlots = {
 };
 
 /**
- * The badge's classes: `Badge`'s soft slots for the status's colour, verbatim.
+ * The badge's classes: `Badge`'s soft slots for the status's colour, verbatim, plus a clipped root.
  *
  * Read from `badgeVariants` rather than restated, so an `AnimatedBadge` and a
  * `Badge` of the same size can never drift apart in padding, type or icon step.
@@ -99,7 +102,10 @@ export function resolveAnimatedBadgeSlots({
 }): AnimatedBadgeSlots {
 	const slots = badgeVariants({ variant: "soft", color: ANIMATED_BADGE_COLOR[status], size });
 	return {
-		root: slots.root({ className }),
+		// Clipped, unlike `Badge`: the capsule springs its width under content that is still rolling
+		// out, so a shorter next word would otherwise show the old one spilling past the pill's sides.
+		// Nothing here has a `hitSlop` for the clip to cut. Before `className`, so a caller can lift it.
+		root: slots.root({ className: className ? `${ANIMATED_BADGE_CLIP} ${className}` : ANIMATED_BADGE_CLIP }),
 		content: `flex-row items-center ${CONTENT_GAP[size]}`,
 		label: slots.label({ className: labelClassName }),
 		icon: slots.icon(),

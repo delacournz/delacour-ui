@@ -81,6 +81,12 @@ one job, a small closed API.
   width at its parent's: without it a narrow badge would wrap the next word and
   report the wrapped width. The glyph is measured as a box of the icon step — a
   spinner in the measurer would spin for nobody.
+- **The capsule clips; `Badge`'s does not.** `Badge`, `Button` and `Chip` dropped
+  `overflow-hidden` so Android delivers touches in their `hitSlop`. This root keeps
+  it (`ANIMATED_BADGE_CLIP`): the width springs under content that is still rolling
+  out, so when the next word is shorter the old one would spill past the pill's
+  sides while it fades. Nothing here is pressable or has a `hitSlop` to lose. The
+  clip is merged before `className`, so a caller can still lift it.
 - **The first paint never jumps.** The root carries no width until the first
   measure, and that first measure is set without a spring.
 - **A text label is drawn on one line** (`numberOfLines={1}`) — the measurer lays

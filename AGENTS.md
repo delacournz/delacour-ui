@@ -246,7 +246,9 @@ shard waits on another.
 
 `seed.yml` (push to `develop`) is the one workflow that runs on `develop` for CI's sake. It runs
 every render suite once, records the times and saves them as a cache along with Jest's transform
-cache. Pull requests restore both from their base branch. It writes no status and gates nothing.
+cache. Pull requests restore both from their base branch; `resolve` picks the timings cache's key
+once per run, so every shard, a re-run one included, partitions from the same file. It writes no
+status and gates nothing.
 A missing or stale timings file still yields a complete partition, just a less even one.
 
 Unlike a local signoff, CI ignores the path gates: `registry` and `copied tests` run on every pull

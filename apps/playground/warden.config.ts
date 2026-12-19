@@ -31,10 +31,28 @@ const PREVIEWS_SPEC = {
 } satisfies WardenE2eSpec;
 
 /**
+ * The accessibility suite: one deep link and a handful of taps per test, but a countdown runs out
+ * its twelve seconds and the TalkBack row toggles a real screen reader.
+ */
+const A11Y_SPEC = {
+	actionTimeout: "30s",
+	assertionTimeout: "8s",
+	bundleId: BUNDLE_ID,
+	timeout: "3m",
+} satisfies WardenE2eSpec;
+
+/**
  * warden for the playground: the dev client `warden dev ios` installs, and the
  * `previews` suite `bun run previews` drives — one spec per component under
  * `e2e/previews/`, on the dev client against a Metro warden starts for the
  * run, N leased simulators sharing it (`--count N`).
+ *
+ * The `a11y` suite checks what the library tells a screen reader — announcements first — against
+ * the fixture route `src/app/e2e/announce.tsx`, on both platforms (`--platform android` for the
+ * second). It runs on warden's default `simulator` kind, a Release build with this worktree's JS
+ * repacked in and no Metro: the fixture is reached by deep link, and Android's debug dev client
+ * (about 174 MB) does not fit on warden's Pixel AVDs. Its `a11y` key launches iOS with warden's
+ * injected library, which is what records `UIAccessibilityPostNotification`. Signoff does not run it.
  *
  * The suite selects by `--specs <components>`, never by the git diff: which
  * demos need recapturing is a question of source hashes that
@@ -69,6 +87,17 @@ export default {
 			jobTimeoutMs: 30 * 60_000,
 			spec: PREVIEWS_SPEC,
 			// Selection is always explicit (`--specs`), so nothing here maps changes to specs.
+			unmatched: "skip",
+			unmapped: "run",
+		},
+		a11y: {
+			project: "playground",
+			specsDir: "e2e/a11y",
+			app: { kind: "simulator" },
+			a11y: { minSeverity: "error" },
+			shutdown: "idle",
+			jobTimeoutMs: 20 * 60_000,
+			spec: A11Y_SPEC,
 			unmatched: "skip",
 			unmapped: "run",
 		},

@@ -124,6 +124,23 @@ function HandoffCase(): ReactElement {
 }
 
 /**
+ * `Support.Status` speaks a change of availability on Android's default channel — a live region —
+ * and as an announcement on iOS. Every other case here uses the announcement channel on both.
+ */
+function StatusCase(): ReactElement {
+	const [fired, bump] = useFired();
+	return (
+		<>
+			<Trigger id="status-away" label="Go away" onPress={bump} />
+			<Fired count={fired} id="status-away" />
+			<Support availability={fired > 0 ? "away" : "online"}>
+				<Support.Status replyTime={FIXTURE.statusReplyTime} testID="status-shown" />
+			</Support>
+		</>
+	);
+}
+
+/**
  * The announcer itself, driven faster than any finger: ten messages on one key in one JS turn,
  * so the whole burst lands inside a single 500 ms window and must be heard as first and last.
  */
@@ -317,6 +334,7 @@ const CASES: Record<AnnounceCase, (props: { show: (state: ScreenState) => void }
 	toast: () => <ToastCase />,
 	"field-error": () => <FieldErrorCase />,
 	handoff: () => <HandoffCase />,
+	status: () => <StatusCase />,
 	burst: () => <BurstCase />,
 	stepper: () => <StepperCase />,
 	countdown: () => <CountdownCase />,

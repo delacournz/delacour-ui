@@ -73,6 +73,41 @@ describe("Support.Handoff", () => {
 	});
 });
 
+/**
+ * The default channel: a live region on Android, an announcement on iOS.
+ *
+ * Android's leg cannot count the live region yet. warden-uiad records a live-region change only for
+ * `CONTENT_CHANGE_TYPE_TEXT`, and `Support.Status` changes its content description, so the ring
+ * stays empty. Until warden reads that change type, Android asserts what it can: the element carries
+ * the new text and no announcement doubles it. That it is a polite live region shows in
+ * `warden ui snapshot --a11y` (`live=polite`); `device.snapshot()` has no a11y columns to read it from.
+ */
+describe("Support.Status", () => {
+	test("a change of availability is spoken once, by the platform's route", async ({
+		app,
+		device,
+		screen,
+		platform,
+	}) => {
+		await openCase(app, screen, "status");
+		const since = await announceCursor(device);
+		await fireOnce(screen, "status-away");
+		const status = screen.getByTestId("status-shown");
+		await expect(status).toHaveAccessibleName(new RegExp(`^Away\\. ${FIXTURE.statusReplyTime}$`));
+
+		if (platform === "ios") {
+			await expect(device).toHaveAnnounced(FIXTURE.statusReplyTime, { since });
+			const events = await announcedTimes(device, FIXTURE.statusReplyTime, { since, windowMs: WINDOW_MS });
+			expect(spoken(events)).toEqual(once(FIXTURE.statusReplyTime));
+			return;
+		}
+
+		const events = await announcedTimes(device, FIXTURE.statusReplyTime, { since, windowMs: WINDOW_MS });
+		expect(events.filter((event) => event.kind === "announcement")).toEqual([]);
+		expect(events.length).toBeLessThanOrEqual(1);
+	});
+});
+
 describe("Announcer coalescing", () => {
 	test("a burst inside one window is heard as its first and last message", async ({ app, device, screen }) => {
 		await openCase(app, screen, "burst");
@@ -126,11 +161,10 @@ describe("Countdown in its last minute", () => {
 		await fireOnce(screen, "countdown-start");
 
 		await expect(device).toHaveAnnounced("Time is up", { since, timeoutMs: FIXTURE.countdownMs + 5000 });
-		const events = await announcedTimes(device, /left$|^Time is up$/, { since, windowMs: WINDOW_MS });
+		const events = await announcedTimes(device, /./, { since, windowMs: WINDOW_MS });
 		const gaps = events.slice(1).map((event, i) => event.at - (events[i]?.at ?? event.at));
 
-		expect(events.length).toBeLessThanOrEqual(2);
-		expect(events.at(-1)?.text).toBe("Time is up");
+		expect(events.map((event) => event.text)).toEqual([...FIXTURE.countdownSpoken]);
 		expect(gaps.every((gap) => gap >= 9000)).toBe(true);
 	});
 });
@@ -224,7 +258,7 @@ describe("Splitter", () => {
 const LOADING_NAME = /^Loading(, busy)?$/;
 
 /**
- * Android's heading role is not checked: warden's uiautomator dump does not read
+ * Android's heading role is not checked: warden's uiautomator dump (`Uia.java`) has no read of
  * `AccessibilityNodeInfo.isHeading`, so a React Native `header` reads as a `group` there.
  */
 describe("Loading and error", () => {

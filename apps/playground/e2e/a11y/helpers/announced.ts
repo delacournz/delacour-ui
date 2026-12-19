@@ -28,7 +28,7 @@ export async function announceCursor(device: Device): Promise<number> {
  * message is spoken up to one window (500 ms) after the action, so counting too early undercounts.
  *
  * Throws when the Android ring overwrote events since `since`: a count over a gap means nothing.
- * The prototype of warden's `toHaveAnnouncedTimes` (WDN-A11Y-02 P2).
+ * A stand-in until warden-e2e can count announcements itself.
  */
 export async function announcedTimes(
 	device: Device,

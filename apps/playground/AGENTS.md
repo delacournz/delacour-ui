@@ -714,7 +714,8 @@ Publishing from a Release variant is the follow-up.
 
 `warden e2e a11y` checks what the library tells a screen reader, on both platforms. Today that is
 announcements: each `useAnnounce` / `useAnnouncement` pattern is spoken, once per platform, and
-never as an announcement **and** a live region on Android.
+never as an announcement **and** a live region on Android. `Support.Status` is the one case on
+Android's default live-region channel.
 
 ```bash
 cd apps/playground
@@ -764,8 +765,11 @@ make a burst.
 **What the tree reads differently per platform**, each pinned in the spec:
 - Android names the spinner "Loading, busy": React Native folds the busy state into the content
   description.
-- Android's `header` role reads as a `group`, because warden's uiautomator dump does not read
+- Android's `header` role reads as a `group`: warden's uiautomator dump (`Uia.java`) has no read of
   `isHeading`. `Screen.Error`'s heading role is asserted on iOS only.
+- Android's live-region change is not counted yet: warden-uiad records one only for
+  `CONTENT_CHANGE_TYPE_TEXT`, and `Support.Status` changes its content description. Its Android leg
+  asserts the new name and that no announcement doubles it; iOS counts the announcement.
 - An open dialog (Feedback) hides the page behind it on both platforms, its `fired` counter
   included. That spec uses the dialog's own Send button as proof the tap landed.
 

@@ -13,6 +13,7 @@ export const ANNOUNCE_CASES = [
 	"toast",
 	"field-error",
 	"handoff",
+	"status",
 	"burst",
 	"stepper",
 	"countdown",
@@ -43,10 +44,14 @@ export const FIXTURE = {
 	toast: { title: "Fixture toast", description: "Spoken once per platform." },
 	fieldError: "Fixture field error, spoken once.",
 	handoff: "Fixture handoff to a person.",
+	/** `Support.Status`'s reply time: the one pattern here on Android's default live-region channel. */
+	statusReplyTime: "Fixture reply time",
 	burstSteps: 10,
 	burst: (step: number) => `Burst step ${step}`,
 	/** Long enough to cross the 10 s milestone, short enough to keep the test under a minute. */
 	countdownMs: 12_000,
+	/** What a 12 s countdown says, in order: the 10 s milestone, then expiry. */
+	countdownSpoken: ["10 seconds left", "Time is up"],
 	textareaMax: 20,
 	/** Below the warning band, inside it (the last tenth: 2 of 20), and at the limit. */
 	textareaLengths: [17, 18, 20],

@@ -1,3 +1,4 @@
+import { ANNOUNCE_INTERVAL_MS } from "@delacour/react-native-ui/lib/announce";
 import { describe, expect, test } from "@delacour/warden-e2e";
 import { FIXTURE } from "../../src/lib/announce-fixture";
 import { announceCursor, announcedTimes, fireOnce, openCase, spoken } from "./helpers/announced";
@@ -16,9 +17,6 @@ test.use({ launch: "none", systemAlerts: "dismiss" });
 
 /** Long enough for the announcer's 500 ms window to close and the event to reach warden. */
 const WINDOW_MS = 1500;
-
-/** The announcer's coalescing window (`ANNOUNCE_INTERVAL_MS` in `lib/announce.ts`). */
-const ANNOUNCE_INTERVAL_MS = 500;
 
 /** One utterance of `text`, through the announcement API — never a live region beside it. */
 function once(text: string): ReturnType<typeof spoken> {

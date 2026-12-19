@@ -83,6 +83,7 @@ src/
 │   ├── components/               index.tsx — the docs' groups, one row each; [group].tsx — one group's galleries
 │   ├── blocks.tsx                every block, one row each
 │   ├── preview.tsx               the chrome-free capture frame — see Demos below
+│   ├── e2e/announce.tsx          the a11y suite's fixture, one announcement pattern per `?case=` — see Accessibility suite
 │   ├── +native-intent.ts         rewrites an incoming playground link — see Deep links
 │   ├── theme/                    the customizer, as two swipeable tabs — see Customizer
 │   ├── (blocks)/                 the key screens — see Blocks
@@ -120,8 +121,9 @@ src/
 `(components)` is a **route group**: the parentheses keep it out of the URL, so
 the file `(components)/button.tsx` is the route `/button`.
 
-`/theme`, `/preview`, `/components`, `/components/<group>` and `/blocks` are the only routes that
-are not a component's gallery or a block — the last three are the lists the hub opens. `components/`
+`/theme`, `/preview`, `/e2e/announce`, `/components`, `/components/<group>` and `/blocks` are the only routes that
+are not a component's gallery or a block — the last three are the lists the hub opens, and
+`/e2e/announce` is the [accessibility suite](#accessibility-suite)'s fixture, reached only by deep link. `components/`
 has no parentheses, so unlike `(components)/` it is a real path segment. Neither has a `Stack.Screen` of its own: `_layout.tsx` is a
 `<Stack>` with no children, so expo-router registers both from their filenames and
 `/theme` pushes as an ordinary card. Its one setting is the anchor — see
@@ -707,6 +709,70 @@ Publishing from a Release variant is the follow-up.
 | The clip jump-cuts at the loop | Its body does not return the UI to where it started |
 | A clip of a motionless screen | Every step found its target and the demo did not move: the `testID` is on a wrapper, not the part that answers the touch |
 | `preview-ready` never attached | The deep link did not land — the id in `capture()` is not a demo, or the app warden launched is not this worktree's; read `screen-at-failure.txt` in the batch directory |
+
+## Accessibility suite
+
+`warden e2e a11y` checks what the library tells a screen reader, on both platforms. Today that is
+announcements: each `useAnnounce` / `useAnnouncement` pattern is spoken, once per platform, and
+never as an announcement **and** a live region on Android.
+
+```bash
+cd apps/playground
+bunx warden e2e a11y --platform ios --all --headless
+bunx warden e2e a11y --platform android --all --headless
+A11Y_TALKBACK=1 bunx warden e2e a11y --platform android --all   # adds the TalkBack row, see below
+```
+
+`bunx` runs the workspace's pinned `warden`, which the specs' preload must match exactly; a global
+`warden` of another version makes the preload exit 2. **Signoff and CI do not run it**: it needs a
+Mac with simulators and emulators. Run it after changing an announcement, and in the device pass.
+
+| Piece | What it owns |
+| --- | --- |
+| `warden.config.ts` → `e2e.a11y` | The suite: `specsDir: e2e/a11y`, `app: { kind: "simulator" }`, and `a11y: { minSeverity: "error" }` — the key that launches iOS with warden's injected library, which records `UIAccessibilityPostNotification` |
+| `src/app/e2e/announce.tsx` | The fixture route. `dlc-ui-playground://e2e/announce?case=<id>` renders one pattern and its triggers |
+| `src/lib/announce-fixture.ts` | The case ids and every fixture string, shared by the route and the spec |
+| `e2e/a11y/announce.e2e.ts` | One `describe` per pattern |
+| `e2e/a11y/helpers/announced.ts` | `announcedTimes` (count both event kinds since a cursor, after the announcer's window), `openCase`, `fireOnce` |
+
+**The build is the `simulator` kind, not the dev client.** It is a Release build with this
+worktree's JS repacked in and no Metro, which is enough because the fixture is a deep link. The
+debug dev client (about 174 MB) fails with `INSUFFICIENT_STORAGE` on warden's Pixel AVDs. After a
+change under `packages/react-native-ui`, run `bunx warden repack <platform> --force` first: the
+repack's JS key does not always see a workspace package move.
+
+**The fixture is a plain route, never a gallery page.** The pager pre-mounts its pages, and an
+Alert or a `Field.Error` on a page nobody is looking at announces on mount (entering `/alert` gave
+22 announcements). Here nothing speaks until a trigger is pressed. A spec opens its case from a
+fresh launch, waits for `announce-ready:<case>`, takes a cursor with `device.announcements()`, and
+then fires the trigger. Every trigger is an `accessible` `Pressable` with a role, a label and a
+`testID`, because a `testID` reaches the uiautomator tree only on an accessibility element. Each
+also shows a `fired:<n>` counter, so a spec can tell "tapped twice" from "announced twice". Every
+string is unique to its case, so a match cannot come from another component.
+
+**Counting follows `lib/announce.ts`.** Within a 500 ms window per key, the first message is spoken
+at once and only the latest is spoken when the window closes. A burst inside one window is
+therefore exactly two events: the `burst` case calls `useAnnounce` ten times in one JS turn. A hold
+of `d` ms gives at most `1 + ceil(d/500)`, first value first and final value last: the `stepper`
+case long-presses Increment. Taps through the driver are too slow (about 0.4 s each on Android) to
+make a burst.
+
+**What a green run proves.**
+- iOS: the app *posted* the notification. VoiceOver does not run in the simulator.
+- Android: warden-uiad saw the event. That is not TalkBack's speech.
+
+**What the tree reads differently per platform**, each pinned in the spec:
+- Android names the spinner "Loading, busy": React Native folds the busy state into the content
+  description.
+- Android's `header` role reads as a `group`, because warden's uiautomator dump does not read
+  `isHeading`. `Screen.Error`'s heading role is asserted on iOS only.
+- An open dialog (Feedback) hides the page behind it on both platforms, its `fired` counter
+  included. That spec uses the dialog's own Send button as proof the tap landed.
+
+The `TalkBack ground truth` row is opt-in (`A11Y_TALKBACK=1`, Android only). `screenReader.spoken()`
+is built from focus moves (`source: "simulated"`) unless TalkBack's verbose log is on, and then it
+never holds an announcement, so the row fails by name when every line is simulated. Until warden
+reads TalkBack's speech, it belongs to the manual VoiceOver and TalkBack pass before a release.
 
 ## `_layout.tsx` is `DelacourProvider`'s only test
 

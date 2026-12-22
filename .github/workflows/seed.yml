@@ -96,7 +96,6 @@ jobs:
           key: jest-copied-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'packages/cli/scripts/verify/**') }}-${{ github.sha }}
           restore-keys: |
             jest-copied-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'packages/cli/scripts/verify/**') }}-
-            jest-copied-${{ runner.os }}-${{ runner.arch }}-
       - name: Copy every suite and run it under Jest
         working-directory: packages/cli
         run: bun run verify:expo --tests jest --cache-dir ${{ runner.temp }}/jest-copied

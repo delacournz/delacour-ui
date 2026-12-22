@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import { join, relative } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { readConfig } from "../src/config/resolve";
 import { CONFIG_FILENAME } from "../src/config/schema";
 import { TEST_RUNNERS, type TestRunner } from "../src/registry/test-runner";
@@ -98,8 +98,17 @@ function parseOptions(argv: string[]): Options {
 		tests: (tests as TestRunner | undefined) ?? null,
 		dir: value("--dir"),
 		maxWorkers: value("--max-workers") ?? null,
-		cacheDir: value("--cache-dir") ?? null,
+		cacheDir: resolveCacheDir(value("--cache-dir")),
 	};
+}
+
+/**
+ * `--cache-dir` resolved against the caller's working directory, like `--dir`. Jest runs with the
+ * scaffolded app as its working directory, so a relative path passed through as given would land
+ * inside `.verify/app` and be deleted with it on a run without `--keep`.
+ */
+function resolveCacheDir(raw: string | undefined): string | null {
+	return raw ? resolve(process.cwd(), raw) : null;
 }
 
 const HELP = `delacour verify:expo — prove the CLI produces a working Expo app

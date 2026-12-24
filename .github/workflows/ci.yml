@@ -295,7 +295,7 @@ jobs:
       #
       # Never add `bun run previews` here. It drives an iOS simulator and needs a Mac with Xcode;
       # its outputs (apps/web/public/previews/**, apps/web/src/previews/manifest.ts) are committed
-      # precisely so this builds on a simulator-less runner. See apps/web/AGENTS.md.
+      # precisely so this builds on a simulator-less runner. See .agents/rules/web/preview-media.md.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .turbo/cache

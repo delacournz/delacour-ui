@@ -9,7 +9,7 @@
  *
  * The output is **not** committed here. It goes on an `assets/<branch>` branch
  * and is linked from the pull request body — see
- * [AGENTS.md](../AGENTS.md#pull-request-screenshots) for why, and for the rule
+ * [pr-screenshots](../../../.agents/skills/pr-screenshots/SKILL.md) for why, and for the rule
  * that a change to the site's visuals recaptures this set in the same push.
  *
  * Two things make a capture reproducible rather than a photograph of one

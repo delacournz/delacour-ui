@@ -101,7 +101,7 @@ function parseArgs(argv: readonly string[]): Options {
 			case "--port":
 			case "--device":
 				throw new Error(
-					`${arg} is gone: warden owns the simulator, the dev build and Metro now. See apps/playground/AGENTS.md.`
+					`${arg} is gone: warden owns the simulator, the dev build and Metro now. See .agents/rules/playground/preview-capture.md.`
 				);
 			default:
 				throw new Error(`Unknown flag ${arg}`);

@@ -241,7 +241,7 @@ function axisValues(config: DesignSystemConfig, axis: AxisKey): readonly { value
  * configuration that option would produce, so the entire control surface is a
  * pure function of the code in the URL. That is what keeps the emit below it on
  * the server, the page usable with JavaScript off, and every intermediate state
- * shareable — see `apps/web/AGENTS.md`.
+ * shareable — see `.agents/rules/web/theme-page.md`.
  *
  * `config` is the *resulting* configuration rather than the option's own values,
  * and both the specimen and the code come from it. A base colour's `primary` is

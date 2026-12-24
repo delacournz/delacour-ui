@@ -35,8 +35,8 @@ const OFFSCREEN = 100_000;
  * Each hook is one formula from `core/AGENTS.md`, in dependency order, and none
  * of them writes anything: a gesture, an animation or a layout callback writes
  * the raw state and this re-derives. The keyboard values are real derivations
- * over `keyboardHeight` and `keyboardProgress`, which BSHEET-3 writes; until
- * then both are `0` and every keyboard term is inert.
+ * over `keyboardHeight` and `keyboardProgress`, which `src/keyboard`
+ * writes.
  */
 export function useSheetGeometry(state: SheetSharedState): SheetGeometry {
 	const resting = useDerivedValue(() => {

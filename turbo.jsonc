@@ -117,7 +117,9 @@
 				"$TURBO_ROOT$/registry/**",
 				"$TURBO_ROOT$/apps/web/content/**",
 				"$TURBO_ROOT$/apps/web/src/**",
+				"$TURBO_ROOT$/.agents/rules/**",
 				"$TURBO_ROOT$/.agents/skills/**",
+				"$TURBO_ROOT$/AGENTS.md",
 				"$TURBO_ROOT$/README.md"
 			],
 			"outputs": []

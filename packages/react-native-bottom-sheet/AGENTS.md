@@ -163,7 +163,7 @@ Bottom sheet → Engine gallery before it was called done, and the bugs that
 only a device shows were fixed there. What was seen, in short:
 
 - **Spine.** The trigger opens with the mount animation; a handle swipe reaches
-  the second snap point and the handle's accessibility value reads `SnapPoint 2 of 2`;
+  the second snap point and the handle's accessibility value reads `Snap point 2 of 2`;
   a content pan past the first snap point closes and `onOpenChange(false)` fires;
   an over-drag settles back; a tap on a `TextInput` inside the sheet focuses
   on the first try, so the overlay written before the panel does not compete

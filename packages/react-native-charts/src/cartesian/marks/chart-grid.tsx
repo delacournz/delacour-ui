@@ -28,8 +28,8 @@ export function ChartGrid({ axis = "y", color, lineWidth = 1, opacity, dash }: C
 	const { xTicks, yTicks, bounds } = useChartContext();
 
 	const path = useMemo(() => {
-		// `Skia.PathBuilder`, not `Skia.Path.Make()` — the mutating methods on
-		// `SkPath` are deprecated in Skia 2.x and warn on every construction.
+		// `Skia.PathBuilder`, not `Skia.Path.Make()` — `SkPath` has no mutating
+		// methods in Skia 3.
 		const builder = Skia.PathBuilder.Make();
 		for (const [x1, y1, x2, y2] of gridSegments({ bounds, xTicks, yTicks, axis })) {
 			builder.moveTo(x1, y1);

@@ -7,7 +7,7 @@
  * Previews are committed, so they need no `assets/` branch: the head commit already carries them.
  * Each image is a `raw.githubusercontent.com` URL pinned to a full commit SHA — the base's copy on
  * the left, the head's on the right. A SHA never moves, so GitHub's camo cache can never serve a
- * picture the URL no longer names (see "Pull request screenshots" in `apps/web/AGENTS.md`). A clip
+ * picture the URL no longer names (see the `pr-screenshots` skill). A clip
  * is its poster plus a link: a body renders an image from a raw URL but will not play an mp4.
  *
  * The SHAs must be on GitHub before the body renders, so push first. Prints nothing when no media

@@ -141,7 +141,7 @@ is deliberately nothing more than a config and a reducer.
 
 - **A snapshot is a value.** `{ value, context, history }` in, a new one out;
   `assign` returns a fresh context and the incoming snapshot is never touched.
-  That is what makes `useSheetMachine` a `useReducer` and lets a test replay a
+  That is what lets `useSheetMachine` hold it in `useState`, and a test replay a
   whole form in three lines.
 - **A refusal is data.** `transition` returns `err({ code: "no-transition" })`
   or `err({ code: "guard-rejected", from, to })` rather than throwing, and

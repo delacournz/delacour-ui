@@ -1,3 +1,11 @@
+---
+paths:
+  - "packages/react-native-ui/src/{components,lib,styles,hooks}/**"
+  - "packages/react-native-{charts,bottom-sheet}/src/**"
+  - "apps/playground/src/demos/**"
+  - "apps/playground/e2e/previews/**"
+---
+
 # Preview media follows the pixels
 
 **A change that can move a component's pixels recaptures its previews in the same branch, before the
@@ -16,4 +24,7 @@ the old picture until someone asks.
 - **PR:** push, then embed `bun run previews:pr-table` (before/after, raw URLs pinned to SHAs) in the
   body **at creation**, whether through `gh pr create` or the `dlc-pr` skill. Never a follow-up edit.
 
-Load the `recapture-previews` skill for the full loop. The rule in full: root `AGENTS.md`, Conventions.
+- **No Mac:** capturing drives an iOS simulator. In a cloud or Linux session, run `previews:affected` and
+  put the components and the command in the pull request as outstanding work. Never fake the media.
+
+Load the `recapture-previews` skill for the full loop.

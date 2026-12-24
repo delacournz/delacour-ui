@@ -28,10 +28,9 @@ reported them unmounts (`layout/`). `layoutReady` is derived from them, and an
 
 The keyboard values — `keyboardHeight`, `keyboardProgress`, `keyboardOwned` —
 are allocated here and every keyboard term in the geometry is a real
-derivation over them. BSHEET-3 writes them; until then they are `0`, `0` and
-`false`, and every keyboard term is inert. `footerContentHeight` is the same:
-allocated, derived over, and unmeasured until BSHEET-3 mounts a footer and the
-root sets `hasFooter`.
+derivation over them. `src/keyboard` writes them. `footerContentHeight` is the
+same: allocated and derived over here, and unmeasured until a `Footer` mounts
+and the root sets `hasFooter`.
 
 ## Intents
 

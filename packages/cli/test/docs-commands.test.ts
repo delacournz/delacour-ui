@@ -43,6 +43,7 @@ const SOURCES = [
 	...walk(join(ROOT, "apps/web/content/docs"), [".mdx"]),
 	...walk(join(ROOT, "apps/web/src/components"), [".ts", ".tsx"]),
 	...walk(join(ROOT, "packages/skills/src"), [".ts"]),
+	...walk(join(ROOT, ".agents/rules"), [".md"]),
 	join(ROOT, "README.md"),
 	join(ROOT, "AGENTS.md"),
 	join(ROOT, "packages/cli/README.md"),

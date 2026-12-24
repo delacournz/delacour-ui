@@ -85,7 +85,7 @@ const FILE_TAB_CLASS = "max-h-[28rem]";
  * only swaps highlighting in after hydration, with nothing moving. `Tabs` keeps
  * which tab is open as its own client state, and that is presentation rather
  * than page input: `?preset=` stays the only thing that decides what the CSS
- * says — see `apps/web/AGENTS.md`.
+ * says — see `.agents/rules/web/theme-page.md`.
  *
  * `items` gives fumadocs' simple mode, which draws the trigger strip itself;
  * each `Tab` names its `value` outright rather than relying on render order,

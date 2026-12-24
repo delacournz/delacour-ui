@@ -22,4 +22,4 @@ Once merged into `develop`, a changeset publishes an `x.y.z-alpha.<datetime>` sn
 to npm under `alpha`, and stays pending. The same merge opens or updates the
 `🔖 chore(release): vX.Y.Z` pull request against `develop`; merging that consumes every pending
 changeset, fast-forwards `main`, tags `vX.Y.Z`, and the tag publishes all four on `latest`. See
-[the root AGENTS.md](../AGENTS.md#releases) for the whole flow, diagrams included.
+[releases.md](../.agents/rules/repo/releases.md) for the whole flow, diagrams included.

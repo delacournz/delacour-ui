@@ -61,4 +61,4 @@ MIT. Four packages are published — [`delacour`](https://www.npmjs.com/package/
 charting engine, and
 [`@delacour/react-native-bottom-sheet`](https://www.npmjs.com/package/@delacour/react-native-bottom-sheet),
 the bottom sheet engine. Everything else in the workspace is private. See
-[Releases](AGENTS.md#releases) for how a change gets to npm.
+[Releases](.agents/rules/repo/releases.md) for how a change gets to npm.

@@ -52,7 +52,7 @@ export const DEFAULT_CONFIG: DesignSystemConfig = {
 /**
  * The palette options offered for a given base colour.
  *
- * shadcn hides the other six base colours from the Theme list, because a base
+ * shadcn hides the other base colours from the Theme list, because a base
  * colour used as an accent would repaint the whole page from a control that is
  * supposed to move only the primary. The selected base stays, as the way to say
  * "no accent".
@@ -87,7 +87,7 @@ export function normalizeConfig(stored: Partial<DesignSystemConfig> | null): Des
  * One axis changed, with everything around it re-validated.
  *
  * A customizer moves one control at a time, and one of those controls invalidates
- * another: `palettesForBaseColor` hides the other six base colours from the Theme
+ * another: `palettesForBaseColor` hides the other base colours from the Theme
  * and Chart Color lists, so moving Base Color from `stone` to `zinc` leaves
  * `theme: "stone"` naming a palette that axis no longer offers. Unnormalised it
  * survives in state, disappears from the strip, and re-enters the config through

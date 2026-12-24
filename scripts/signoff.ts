@@ -53,7 +53,7 @@ export type CheckStatus = "passed" | "failed" | "skipped";
 
 /** One turbo task, as the `--summarize` run summary reports it. */
 export type TurboTaskTiming = {
-	/** `<package>#<task>`, e.g. `@delacour/splitpush#build`. */
+	/** `<package>#<task>`, e.g. `@delacour/web#build`. */
 	taskId: string;
 	durationMs: number;
 	/** Replayed from cache rather than executed — near-zero time, and no evidence the work ran. */

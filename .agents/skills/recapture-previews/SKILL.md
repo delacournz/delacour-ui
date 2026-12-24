@@ -5,10 +5,14 @@ description: Recapture the documentation preview media (apps/web/public/previews
 
 # Recapture previews
 
-The rule this skill serves is in the root `AGENTS.md`, under Conventions: a change that can move a
+The rule this skill serves is `.agents/rules/preview-recapture.md`: a change that can move a
 component's pixels recaptures its previews **in the same branch, before the pull request opens**,
 and the pull request embeds them **when it is created**. The capture pipeline itself is documented
-in `apps/playground/AGENTS.md`, "Capturing preview media" — read it before debugging a capture.
+in `.agents/rules/playground/preview-capture.md` — read it before debugging a capture.
+
+**Capturing needs a Mac with Xcode.** In a cloud or Linux session do step 1, then put the affected
+components and the exact step 2 command in the pull request as outstanding work. Do not hand-edit the
+manifest or reuse old media to make the branch look recaptured.
 
 Run everything from the repo root.
 
@@ -57,7 +61,7 @@ script prints warden's batch directory; read, in order:
 2. `results.jsonl` / `e2e-report.json` — which spec and step
 3. the Metro and device logs beside them
 
-The symptom table under "If a capture looks wrong" in `apps/playground/AGENTS.md` covers the common
+The symptom table under "If a capture looks wrong" in `.agents/rules/playground/preview-capture.md` covers the common
 causes (a container needing `capture.align: "stretch"`, a portal needing `frame: "device"`, a
 `testID` on a wrapper). Fix a missing `testID` in the component, not with retries.
 

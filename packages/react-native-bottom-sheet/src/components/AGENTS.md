@@ -14,7 +14,7 @@ none takes a class; every `displayName` is `DelacourBottomSheet.BottomSheet.X`.
 | `bottom-sheet-portal.tsx` | The frame the sheet measures itself against — inside a teleport `Portal` to the nearest host under a provider, in place with `inline` or without one; registers the sheet as presented |
 | `bottom-sheet-overlay.tsx` | The scrim: a React Native `Pressable`, written before the panel |
 | `bottom-sheet-container.tsx` | The panel — the surface that moves; inset by `detachedFrame` and `box-none` when detached |
-| `bottom-sheet-background.tsx` | The panel's absolute-fill surface, `pointerEvents: none`; exactly the sheet's `height` tall when detached |
+| `bottom-sheet-background.tsx` | The panel's absolute-fill surface, `pointerEvents: none`; sized by the clamped `surfaceHeight` when detached |
 | `bottom-sheet-handle.tsx` | The grabber's row: the handle pan and the adjustable accessibility element |
 | `bottom-sheet-content.tsx` | The static body: the content pan, the `bodyClip` clip, the `contentArea + bodyInset` layout box, the measured inner box and the inset spacer |
 | `bottom-sheet-footer.tsx` | The sticky footer: translated to `footerTop`, its styled box padded through the band and measured less the band into `footerContentHeight` |
@@ -23,8 +23,8 @@ none takes a class; every `displayName` is `DelacourBottomSheet.BottomSheet.X`.
 | `bottom-sheet-description.tsx` | Supporting copy; publishes a `nativeID` of its own |
 
 `Host` and `Provider` live in `src/portal` and are named on the compound from
-there. Parts that arrive later: `Footer` and `TextInput` (BSHEET-3), `ScrollView`,
-`FlatList` and `SectionList` (BSHEET-4), `Steps` and `Step` (BSHEET-6b).
+there. `ScrollView`, `FlatList` and `SectionList` live in `src/scrollable`, `Steps`
+and `Step` in `src/steps`.
 
 ## The render tree
 
@@ -33,7 +33,7 @@ teleport Portal — only under a provider (absoluteFill of the host, zIndex from
  Portal — the frame (absolute, top: topInset, box-none, overflow hidden, zIndex; measures the container)
   Overlay  (absoluteFill — margins and gap included, opacity from index, pointerEvents auto|none, RN Pressable)
   Container — the panel (absoluteFill, translateY: position; detached: left/width from detachedFrame, overflow visible, box-none)
-    Background (absoluteFill, pointerEvents none; detached: height = sheet height)
+    Background (absoluteFill, pointerEvents none; detached: height = surfaceHeight)
     Handle     (pan detector; measures handleHeight)
     Content    (pan detector; clip: overflow hidden, animated maxHeight = bodyClip)
       layout box (animated maxHeight = contentArea + bodyInset; height too under fillParent)
@@ -96,7 +96,7 @@ resolved.
   Hiding the app itself (TalkBack, and VoiceOver for the app view) is the
   provider-owning skin's job; the engine has no handle on the app's view.
 - The handle is the sheet's one `adjustable` element: increment and decrement
-  move a snap point, and its value reads `SnapPoint i of n`. The overlay is
+  move a snap point, and its value reads `Snap point i of n`. The overlay is
   hidden from assistive technology while it is transparent.
 
 ## Contexts

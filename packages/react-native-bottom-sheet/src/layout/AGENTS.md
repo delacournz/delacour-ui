@@ -17,9 +17,9 @@ How the sheet learns the sizes the geometry needs.
 | `containerBottomOffset` | the same frame, via `measureInWindow` | how much of a keyboard overlaps the sheet at all (BSHEET-3) |
 | `handleHeight` | `Handle` | the dynamic snap point, `contentArea` |
 | `contentHeight` | `Content`'s inner box | the dynamic snap point |
-| `footerContentHeight` | `Footer`'s inner box (BSHEET-3) | the dynamic snap point, `footerTop` |
+| `footerContentHeight` | `Footer`'s inner box | the dynamic snap point, `footerTop` |
 
-Scrollables (BSHEET-4) feed `contentHeight` from `onContentSizeChange`
+Scrollables feed `contentHeight` from `onContentSizeChange`
 instead of a layout.
 
 ## The reset is the point
@@ -37,8 +37,8 @@ sheet that never becomes ready.
 ## Container resize
 
 The frame's height goes through `acceptContainerLayout`, which refuses
-Android's adjustResize double-count while a keyboard is up. Inert until
-BSHEET-3 writes `keyboardHeight`, and correct once it does. A height that is
+Android's adjustResize double-count while a keyboard is up (`src/keyboard` writes
+`keyboardHeight`). A height that is
 accepted while the sheet is open makes the intent reaction jump the sheet to
 the same index in the re-derived snap points (`state/`).
 

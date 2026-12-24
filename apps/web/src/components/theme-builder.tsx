@@ -26,7 +26,7 @@ import {
  * **There is no state in this file.** Every option is a `<Link>` to this same
  * route carrying the code for the configuration that option would produce, so
  * the whole control surface is a pure function of `?preset=`. That is not a
- * stylistic choice — it is what keeps the three claims `apps/web/AGENTS.md`
+ * stylistic choice — it is what keeps the three claims `.agents/rules/web/theme-page.md`
  * makes about this route true once it became interactive: the emit below stays
  * on the server and in the first paint, the page still works with JavaScript
  * off, and every intermediate state is a URL someone can share or bookmark.

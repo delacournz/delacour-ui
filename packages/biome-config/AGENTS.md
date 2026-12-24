@@ -19,21 +19,16 @@ Inheritance is two hops, and only the first names this package:
 biome.jsonc  (repo root, "root": true)
   └── extends ["./packages/biome-config/root.jsonc"]
 
-packages/react-native-ui/biome.jsonc   "extends": "//",  "root": false
-packages/react-native-charts/biome.jsonc       "extends": "//",  "root": false
-packages/react-native-bottom-sheet/biome.jsonc "extends": "//",  "root": false
-apps/playground/biome.jsonc      "extends": "//",  "root": false
-packages/tsconfig/biome.jsonc    "extends": "//",  "root": false
-packages/types/biome.jsonc       "extends": "//",  "root": false
-packages/biome-config/biome.jsonc "extends": "//", "root": false
+every apps/* and packages/* biome.jsonc
+  └── "extends": "//", "root": false
 ```
 
 **`"extends": "//"` means "the repo root config", not a path into this package.**
 A package config reaches these rules through the root, never directly — which is
 why adding a second file here does not automatically reach anyone.
 
-Each package config carries a `files.includes` narrowing the scope, and two
-carry a deliberate `overrides` block:
+Each package config carries a `files.includes` narrowing the scope, and
+some carry a deliberate `overrides` block, for example:
 
 - `react-native-ui` turns off `noDuplicateCustomProperties` for `src/styles/theme.css`,
   because light and dark redefine the same token names inside their own
@@ -42,7 +37,7 @@ carry a deliberate `overrides` block:
   Expo Router derives route names from filenames and its conventions
   (`_layout`, `[id]`, `+not-found`) are not kebab-case.
 
-Both carry the reason as a comment beside them. A new override needs one too.
+Each carries the reason as a comment beside it. A new override needs one too.
 
 ## Rules worth knowing
 
@@ -73,8 +68,9 @@ Both carry the reason as a comment beside them. A new override needs one too.
   than the linter: no `any`, discriminated unions instead. The warning is a
   backstop, not the policy.
 - **`useFilenamingConvention` is `error`.** Kebab-case throughout —
-  `bottom-sheet-scroll-view.tsx`, never `BottomSheetScrollView.tsx`. The Expo
-  Router carve-out above is the only exemption.
+  `bottom-sheet-scroll-view.tsx`, never `BottomSheetScrollView.tsx`. The only
+  exemptions are the two route folders, Expo Router's `src/app` and TanStack
+  Router's `src/routes`.
 - **`useExhaustiveDependencies` is `warn`**, because a Reanimated shared value is
   a stable reference the rule cannot see through.
 
@@ -92,7 +88,7 @@ root [AGENTS.md](../../AGENTS.md).
 ## Changing a rule
 
 Edit `root.jsonc`. A rule that genuinely cannot hold in one package is turned off
-in that package's `overrides` with a comment saying why, as the two above do —
+in that package's `overrides` with a comment saying why, as the ones above do —
 never by copying the rule set.
 
 Keep the `$schema` version in step with the `@biomejs/biome` devDependency at the
@@ -101,8 +97,8 @@ repo root. A schema ahead of the binary reports valid options as unknown.
 ## Known gaps
 
 **`react.jsonc` is exported and shipped but nothing extends it.** It is
-`root.jsonc` plus `css.parser.tailwindDirectives`, and the two packages that
-need that parser — `react-native-ui` and `playground` — declare it inline in their own
-`biome.jsonc` instead. So the setting is written in three places and the file
-that exists to hold it is dead. Either point those two configs at it or delete
+`root.jsonc` plus `css.parser.tailwindDirectives`, and the three workspaces that
+need that parser — `react-native-ui`, `playground` and `web` — declare it inline in their own
+`biome.jsonc` instead. So the setting is written in four places and the file
+that exists to hold it is dead. Either point those three configs at it or delete
 it; leaving it is the drift this package exists to prevent.

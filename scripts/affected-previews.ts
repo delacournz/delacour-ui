@@ -13,7 +13,7 @@
  *
  * It over-approximates on purpose: an import edge says a file *can* change the pixels, not that it
  * did. A doc-comment edit still lists its component — the agent reading the output decides, and the
- * root `AGENTS.md` says how.
+ * `.agents/rules/preview-recapture.md` says how.
  */
 
 import { dirname, join, normalize } from "node:path";

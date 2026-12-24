@@ -18,8 +18,7 @@ export type ContainerLayout = {
  * nothing.
  *
  * The height goes through `acceptContainerLayout`, which refuses Android's
- * adjustResize double-count while a keyboard is up. Inert until BSHEET-3
- * writes `keyboardHeight`, and correct once it does.
+ * adjustResize double-count while a keyboard is up.
  *
  * Unmounting resets every value to `UNMEASURED`, for the same reason
  * `useMeasureHeight` does.

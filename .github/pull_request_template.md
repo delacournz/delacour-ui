@@ -19,8 +19,8 @@ them after the last visual commit, not at the start:
     bun run screenshots                 # → apps/web/screenshots/, gitignored
 
 Then push them to `assets/<branch>` under the short SHA they photograph and
-link the raw URLs here. `apps/web/AGENTS.md` has the whole procedure and the
-reasons behind both halves of it.
+link the raw URLs here. `.agents/skills/pr-screenshots/SKILL.md` has the whole
+procedure and the reasons behind both halves of it.
 
 **Push again and the pictures are stale.** A body that shows a control the
 branch no longer has is worse than a body with no pictures — recapture in the

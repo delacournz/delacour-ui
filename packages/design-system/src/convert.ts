@@ -117,7 +117,7 @@ const EXTENSIONS: Record<string, { dark: string; light: string }> = {
 		dark: "color-mix(in oklch, var(--foreground) 50%, var(--muted-foreground))",
 	},
 	// shadcn v4 dropped this and paints its destructive button `text-white`;
-	// five components here still read it. A literal, not `var(--background)`,
+	// many components here still read it. A literal, not `var(--background)`,
 	// which is near-black in dark and would vanish on red.
 	"--destructive-foreground": { light: "oklch(0.985 0 0)", dark: "oklch(0.205 0 0)" },
 	// No shadcn counterpart to derive from, so these stay literal.

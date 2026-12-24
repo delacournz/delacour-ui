@@ -13,7 +13,7 @@ import { fontSpecimen } from "@/lib/google-fonts";
  * controls and a field out of the *resolved* tokens, so every axis on the page
  * visibly moves something.
  *
- * **It is not a live component preview.** `apps/web/AGENTS.md` rules those out
+ * **It is not a live component preview.** `.agents/rules/web/preview-media.md` rules those out
  * because rendering `@delacour/react-native-ui` in a browser means React Native's
  * whole runtime; nothing here imports the library. These are `div`s painted with
  * values, the same trick the axis specimens have always used — so what it shows

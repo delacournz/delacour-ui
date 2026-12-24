@@ -21,72 +21,15 @@ React Native component kit. Do not add one, and do not port patterns from one.
 ```bash
 bun run typecheck          # bun check --no-script
 bun run check              # Biome lint + format
-bun test                   # logic suites (`*.test.ts`) — see Testing
+bun run test               # logic suites (`*.test.ts`); bare `bun test` also picks up the Jest ones and fails
 bun run test:render        # render suites (`*.render.test.tsx`) under Jest — see Testing
 bun run gen-exports        # regenerate package.json exports
 ```
 
 ## Directory structure
 
-One component per folder. The folder's `index.ts` is that component's public
-entry point, and the folder name is its export subpath.
-
-```
-src/
-├── components/{name}/    one folder per component — see Components below
-├── expo/                 Expo-only entry points — navigation-theme, blur-layer
-├── hooks/                use-controllable-state, use-theme-color,
-│                         use-keyboard-state-sync, use-navigation-theme,
-│                         use-calm-motion, use-scroll-sections,
-│                         use-scroll-source, use-reduce-transparency,
-│                         use-minimum-hit-target, use-announce,
-│                         use-labels, use-modal-accessibility,
-│                         use-looping-motion
-├── icons/central.ts      Central Icons re-export
-├── lib/                  cn, tv, merge-props, compose-refs, slot, color,
-│                         keyboard-animation, navigation-theme, calm-motion, labels,
-│                         paging, scroll-sections, scroll-maths, scroll-edges,
-│                         wrap-text-children, announce, modal-accessibility,
-│                         looping-motion, interactive-child
-├── styles/               index / base / tokens / theme CSS, plus tokens.ts
-├── test/                 the render-test kit — Jest setup and renderWithProviders
-├── display-name.test.ts  The package-wide displayName check — see rule 12
-├── docs.test.ts          The package-wide documentation check — see Testing
-├── render-tests.test.ts  The package-wide render-test check — see Testing
-├── variant-axes.test.ts  The package-wide axis-export check — see Testing
-└── uniwind-env.d.ts      /// <reference types="uniwind/types" />
-```
-
-### The scroll family's shared code
-
-`ScrollFade`, `ScrollBlur`, `ScrollCanvas` and `ScrollHeader` follow a scrollable
-without wrapping it, and they share three modules that sit outside any one
-folder, so none of the four imports another:
-
-| Module | What it holds |
-| --- | --- |
-| `hooks/use-scroll-source.tsx` | `ScrollSource` — offset, content and layout size as shared values, plus the axis and an animated ref. `useScrollSource()` makes one for a scrollable of your own and returns the props to spread onto it; `ScrollSourceProvider` shares one; `useResolvedScrollSource(name, explicit?)` is how an effect finds its source — the prop, else the nearest provider, else a thrown error naming the effect |
-| `lib/scroll-maths.ts` | The pure maths: `readScrollEvent`, `scrollEdgeOpacity`, `scrollProgress` |
-| `lib/scroll-edges.ts` | The pure edge-band geometry: `SCROLL_EDGES`, `resolveFadeEdges`, `resolveFadeBand`, `resolveFadeGradient` |
-
-Three rules hold them together:
-
-- **Nothing clones a scrollable to attach `onScroll`.** The caller spreads
-  `scrollProps` onto it. Cloning collides with Reanimated's handler composition
-  and with the handlers every `Screen` scrollable already owns.
-- **A `<Screen>` is a source with no wiring.** `ScreenRoot` mounts an internal
-  bridge (`screen/screen-scroll-source.tsx`) that republishes the screen's own
-  `scrollY` / `contentHeight` / `layoutHeight`. The import points screen → hook,
-  never back, so installing the hook never drags `Screen` in. A Screen's
-  scrollables (`ChatList` aside) publish their sizes on layout and content-size
-  change as well as on scroll, as `useScrollSource` does; `scrollEdgeOpacity`'s
-  unmeasured policy — start follows the offset, end draws — covers the first
-  frame, and a `ChatList` until it scrolls.
-- **Every function in `scroll-maths.ts` and `scroll-edges.ts` is a
-  self-contained `"worklet"`.** A module-scope helper called from inside a worklet
-  can be missing from its closure on the UI thread — `undefined is not a
-  function` mid-scroll, invisible to `bun test`. Each writes its own clamp inline
-  and none calls another; do not tidy the repetition into a helper.
+One component per folder under `src/components/`. The folder's `index.ts` is that
+component's public entry point, and the folder name is its export subpath.
 
 Everything belonging to a component — sub-components, variants, tests, local
 hooks, helpers — lives in its folder and is re-exported from that `index.ts`.
@@ -97,70 +40,18 @@ component's design decisions live: its axes, what it refuses to do, and the
 failure each rule prevents. It also carries the folder's file map, so the list
 of parts is documented beside the parts rather than in a tree here that drifts
 the moment a file is added. This document holds only what every component
-shares.
+shares. Claude Code does not load those files by itself, so
+[a rule](../../.agents/rules/ui/component-docs.md) asks for the read.
 
-### Announcements
+Outside the component folders: `src/expo` (anything on an optional Expo peer, rule 4), `src/hooks` and
+`src/lib` (shared, one export subpath per file), `src/icons/central.ts`, `src/styles` (the CSS and
+`tokens.ts`) and `src/test` (the render-test kit). The `*.test.ts` files directly under `src/` check the
+whole package.
 
-A component that has to be *heard* — a result, a value after a step, a loading state settling —
-goes through one helper rather than calling `AccessibilityInfo` itself, because the platforms
-disagree and getting it wrong is either silence or double speech:
+### The scroll family's shared code
 
-| Module | What it holds |
-| --- | --- |
-| `lib/announce.ts` | The pure half: `resolveAnnounceRoute` (one route per platform — iOS announces, Android uses a live region **or** an announcement, the web a live region), `resolveLiveRegion`, and `createAnnouncer`, which throttles and coalesces per key |
-| `hooks/use-announce.ts` | The platform binding: `announce(message, options)`, `useAnnounce()` (keyed to the instance, pending speech dropped on unmount) and `useAnnouncement(message, options)`, which returns the `accessibilityLiveRegion` to spread and announces only where that live region does not |
-
-Four rules:
-
-- **Never both on Android.** A live region and `announceForAccessibility` carrying the same text are
-  heard twice. `useAnnouncement` picks one; a hand-written `accessibilityLiveRegion` beside an
-  `announce()` call is the bug this exists to remove.
-- **iOS has no live regions.** VoiceOver ignores `accessibilityLiveRegion`, so a component relying on
-  one alone is silent there. That is why `useAnnouncement` announces on iOS whatever the channel.
-- **A stream takes the announcement channel.** A live region speaks every change and cannot be
-  throttled; a stepper held down or a clock ticking passes `channel: "announcement"` so the
-  announcer coalesces the burst to its first and last message.
-- **Every announcing component takes an opt-out** — an `announce` prop (or the component's own
-  equivalent) passed through as `enabled`, for an app that speaks the same event itself.
-
-### Looping motion
-
-A loop that never ends by itself — a marquee, a typing caret, a marching edge, autoplay — asks one
-hook whether to move, because WCAG 2.2.2 (Pause, Stop, Hide) wants three things of it and each
-component used to answer a different subset:
-
-| Module | What it holds |
-| --- | --- |
-| `lib/looping-motion.ts` | The pure half: `resolveLoopingMotion` (the hold — `calm`, `screen-reader`, `paused` or `none`), `resolveLoopingMotionActions` and `resolveLoopingMotionToggleLabel` |
-| `hooks/use-looping-motion.ts` | `useLoopingMotion({ isPaused, defaultPaused, onPausedChange, labels })` and `useScreenReaderEnabled()`, one shared subscription for every caller |
-
-Rules:
-
-- **Calm motion and a screen reader rest the loop; a user pause freezes it.** A rest state is the
-  whole phrase, the still strip scrolled by hand; a pause stops where it is so resume carries on.
-- **Every looping component takes `isPaused` / `defaultPaused` / `onPausedChange`.** That is the
-  persistent pause an app wires to its own control. Accessibility actions go only on an element
-  that is already one accessible element — making a container `accessible` to host them swallows
-  its children.
-- **A transition is not a loop.** A panel opening or a preview lifting ends by itself and reads
-  `useCalmMotion` directly.
-- The pause control's strings are `labels.motion` (`useLabels`).
-
-### Merged containers
-
-A container that is one accessibility element (`accessible`) is read as one stop: a screen reader
-never focuses anything inside it, so a `Pressable` composed into it is unreachable however it looks.
-A container that has to stay one stop keeps its inner controls reachable the way `Chip`, `Attachment`
-and `Badge` do — **one stop, each inner control mirrored as a named `accessibilityActions` entry, and
-the drawn duplicate hidden** (`accessibilityElementsHidden` plus
-`importantForAccessibility="no-hide-descendants"`), so nothing is announced twice.
-
-| Module | What it holds |
-| --- | --- |
-| `lib/interactive-child.ts` | `findInteractiveChild` (walks the element tree a container was handed for a press handler or control role, skipping hidden subtrees) and `warnInteractiveChildInAccessible`, a development-only warning, once per component and control, when an `accessible` container wraps one |
-
-It reads props, not the rendered tree, so a control a composite child draws internally is not seen;
-a merged container still decides its own actions rather than relying on the warning.
+`ScrollFade`, `ScrollBlur`, `ScrollCanvas` and `ScrollHeader` follow a scrollable through
+`hooks/use-scroll-source.tsx` and never clone it: [scroll-family.md](../../.agents/rules/ui/scroll-family.md).
 
 ## Components
 
@@ -262,7 +153,7 @@ a merged container still decides its own actions rather than relying on the warn
 | [TagInput](src/components/tag-input/AGENTS.md) | `@delacour/react-native-ui/tag-input` | Free-form tags typed into one field box, as removable chips |
 | [Table](src/components/table/AGENTS.md) | `@delacour/react-native-ui/table` | Rows and columns of short values, lined up by one set of column rules |
 | [Tabs](src/components/tabs/AGENTS.md) | `@delacour/react-native-ui/tabs` | A bar, a measured indicator and a swipeable pager |
-| [Text](src/components/text/AGENTS.md) | `@delacour/react-native-ui/text` | The type scale, as twelve presets |
+| [Text](src/components/text/AGENTS.md) | `@delacour/react-native-ui/text` | The type scale, as thirteen presets |
 | [TextAnimation](src/components/text-animation/AGENTS.md) | `@delacour/react-native-ui/text-animation` | Reveal, typing, rotating, counting and rolling text on one clock |
 | [Textarea](src/components/textarea/AGENTS.md) | `@delacour/react-native-ui/textarea` | A multiline field, sized in rows |
 | [TimePicker](src/components/time-picker/AGENTS.md) | `@delacour/react-native-ui/time-picker` | A time of day on snapping wheels, in a sheet or inline |
@@ -342,7 +233,8 @@ its slot set, so a sibling would buy nothing but a second file to open.
    both import nothing but React and React Native types. `spinner.context.tsx`
    exists precisely for this: `SpinnerContent` needs `useSpinner`, and reading it
    from `./spinner` would close `spinner.tsx ⇄ spinner-content.tsx`.
-4. **Anything importing an Expo package lives in `src/expo/`.** That directory
+4. **Anything importing an optional Expo package lives in `src/expo/`.**
+   (`expo-linear-gradient` is a required peer, and components import it directly.) That directory
    is the one place a framework dependency is allowed, and the import path says
    so: `@delacour/react-native-ui/expo/navigation-theme`. Everything under it depends
    on an **optional** peer, which is what the granular exports make safe — an
@@ -410,341 +302,39 @@ its slot set, so a sibling would buy nothing but a second file to open.
     `src/display-name.test.ts` fails the build with the name of any component
     that lacks one.
 13. **A change that moves a component's pixels recaptures its previews in the same
-    branch.** The capture hash covers the demo, not this package, so editing
-    `button.variants.ts` and running `bun run previews` incrementally re-captures
-    nothing and the docs keep the old picture. Run `bun run previews:affected` —
-    it walks the imports from the diff, so a Button change also names the Dialog
-    that renders one — then `bun run previews -- -- --only <list> --force --headless`,
-    commit the media and `manifest.ts`, and embed the before/after in the pull
-    request when it opens. Tests, docs, comments and logic no capture exercises
-    are exempt. The full rule is under Conventions in the root `AGENTS.md`; the
-    `recapture-previews` skill walks it.
+    branch.** An incremental `bun run previews` skips it, because the capture hash
+    covers the demo and not this package. `bun run previews:affected` names the
+    components; the `recapture-previews` skill is the procedure.
+14. **Speech, loops and merged containers go through the shared hooks.** A component
+    announces with `useAnnounce` / `useAnnouncement`, never `AccessibilityInfo`; a
+    motion that never ends by itself asks `useLoopingMotion`; and a container that is
+    one accessible element mirrors each inner control as an accessibility action,
+    because a screen reader cannot reach inside it. Every announcing component takes an
+    `announce` opt-out, and none sets a live region beside an announcement, which
+    Android speaks twice. The reasons:
+    [accessibility.md](../../.agents/rules/ui/accessibility.md).
 
 ## Sizing
 
-**An icon's size is a class, and it drives the glyph's `size` prop — not a
-style.** That indirection is forced, not stylistic. `CentralIconBase` spreads
-its props onto `<Svg>` *before* setting its own `width`/`height` from `size`,
-and `react-native-svg`'s `Svg.render()` then merges `{...style, ...props}` (props
-win) and pushes the width/height-derived styles onto the root **last**. A
-`size-4` that resolved to `style.width` is overridden every single time.
-
-So `icon.tsx` runs the class through `withUniwind` in manual mode to recover the
-width and hands that number to the glyph:
-
-```tsx
-const StyledIconGlyph = withUniwind(IconGlyph, {
-	size: { fromClassName: "className", styleProperty: "width" },
-});
-```
-
-`withUniwind` is called at **module scope**. In render it would mint a new
-component type every frame and remount the icon.
-
-**Precedence, weakest source first.** The first four are one `cn()` chain, so the
-last `size-*` wins; the fifth is a different mechanism entirely, which is what
-makes "inherited class plus caller-supplied number" resolve correctly.
-
-| Source | How it wins |
-| --- | --- |
-| `ICON_FALLBACK_SIZE_CLASS` | first in the chain |
-| the enclosing `IconDefaultsProvider`'s `className` | second |
-| a named `size="lg"` | third |
-| the caller's `className` | last in the chain |
-| a numeric `size={18}` | **bypasses the chain** — `withManualUniwind` skips its mapping when the target prop is already defined |
-
-`resolveIconSizeClass` builds that chain, and `resolveSpinnerRootClass` does the
-same for a spinner's root. Both are pure, so the whole ladder is reachable from
-`bun test`.
-
-**A numeric size can never become a class.** Tailwind's scanner is static, so a
-runtime `` `size-[${n}px]` `` is never compiled and Uniwind's store has nothing to
-look up — it would silently draw nothing. Named sizes are classes; the numeric
-escape hatch stays a prop (`Icon`) or an inline `style` (a `Spinner` root, which
-drops its size class entirely in that case rather than leaving a loser behind).
-
-**Overriding through `className` uses `size-*`, not `w-*` with `h-*`.**
-tailwind-merge conflicts `size` into `w`/`h` but not the reverse, so a trailing
-`w-6` will not clear a leading `size-5`.
-
-**Sizes are semantic tokens, not raw utilities.** `tokens.css` owns the values
-in Tailwind's own namespaces, so they compile to ordinary utilities:
-
-| Token | Utility | What it sizes |
-| --- | --- | --- |
-| `--spacing-button-*` | `h-button-md`, `w-button-md` | a button's height, and its square footprint at an `icon-*` size |
-| `--spacing-icon-*` | `size-icon-md` | any glyph — `Icon`, `Spinner`, a row's chevron |
-| `--text-button-*` | `text-button-md` | a button's label, paired with its height |
-| `--radius-button-*` | `rounded-button-md` | a button's corner, half its height — a capsule, and a circle at an `icon-*` size |
-| `--spacing-input-*` | `h-input-md`, `min-h-input-md` | a field's height — fixed on one line, a floor when multiline |
-| `--text-input-*` | `text-input-md` | a field's value, paired with its height |
-| `--spacing-navbar-row` | `h-navbar-row` | the navbar's control row, without its safe-area band |
-| `--spacing-screen-gutter` | `px-screen-gutter` | the gutter `Screen.Header`, `Screen.Navbar` and content share |
-| `--spacing-fab-*` | `size-fab-md`, `h-fab-md` | a floating action button's circle, and an extended one's height |
-
-**The generic corner scale is derived, not enumerated.** `rounded-xs` through
-`rounded-4xl` are multiples of one `--radius` — shadcn's own scale — declared
-`@theme inline` in `tokens.css`, so a `--radius` copied out of a web app retunes
-every rounded edge in the package at once. `--radius-button-*` is deliberately
-outside it: a button's corner is half its own height, a shape rather than a step,
-and it must not move when a consumer retunes `--radius`.
-
-**`Surface`, `ListGroup` and `Accordion` share one root corner: `rounded-md`.**
-That is the 0.8 step of the ramp, at every size. A card or an `Alert` (both
-drawn on a `Surface`) stacked above a grouped list is the most common screen in
-the library, and two different radii one above the other read as two design
-languages. Before they were pinned together the corner was set in two places
-that had drifted apart — the surface at `rounded-lg`, the groups at `rounded-md`.
-Change one and change all three. The tray rules sit outside this: a
-`material="tray"` surface is `rounded-2xl` and a panel in it `rounded-xl`.
-`--radius` itself is the 1.0 step, `rounded-lg`.
-
-The pair used to sit two steps up the ramp, at `rounded-2xl`, which is roughly
-twice the corner shadcn gives a card in the styles this library ports: measured
-off shadcn's own Mira and Rhea, a card is ~7px and ~17px, against the 8 and 16
-those styles set `--radius` to. A group was visibly rounder than the card beside
-it in every one of the eight.
-
-Only `--radius` survives to runtime — `inline` means each step is substituted
-into its utilities and no `--radius-md` variable is emitted. A component that has
-to compute a corner in JavaScript reads `--radius` and applies its own
-multiplier, restated in TypeScript and pinned against `tokens.css` by a test.
-`resolveCheckboxFillRadius` is the one case: the fill has to track a border whose
-radius a consumer is allowed to change. It deliberately does *not* sit concentric
-inside that border — two coincident antialiased curves leave a seam at every
-corner, so the fill overlaps the ring instead. See
-[Checkbox](src/components/checkbox/AGENTS.md).
-
-**`Icon` and `Spinner` share one scale.** `SPINNER_SIZES` *is* `ICON_SIZES`, so
-`size="md"` is the same edge length in both and one can stand in for the other
-with nothing moving. A component indexes that scale at its own step name rather
-than restating a number: a button's `sm`/`md`/`lg` icon is
-`icon-sm`/`icon-md`/`icon-lg`. That is what makes the button's loading swap
-free — see [Button](src/components/button/AGENTS.md).
-
-**It sizes more than glyphs.** A `Checkbox`'s square reads the same scale two
-steps above its own tick, rather than minting `--spacing-checkbox-*`. The test
-for that pins the *offset*, not the points — which is the difference between a
-coupling that survives a retune and one that quietly stops holding.
-
-A token is named for what it sizes, not for an abstract category, and a control
-that shares another's heights gets its own namespace rather than borrowing one.
-`Input` is the case this rule was written for: `--spacing-input-*` names the same
-36/44/52 as `--spacing-button-*` rather than reading `h-button-md`, so a field
-and the button beside it can be retuned independently. They are meant to stay
-level, so `tokens.test.ts` asserts that outright — which is the difference
-between a coupling that is checked and one that is merely hoped for.
-
-**A geometry token is declared twice, and that is not an accident.**
-`tokens.css` holds the value `apps/web` reads — the docs site imports only that
-file. `theme.css`'s `@variant native` block holds the copy React Native reads.
-The reason is how Uniwind compiles a variable: one declared in a plain `@theme`
-block is resolved and INLINED at build time, so `h-button-md` would carry a
-literal 44 and no runtime override could reach it; one declared inside a
-`@variant` compiles to a getter against the live store. That is the whole
-difference between a kit whose density an app can retune and one whose density
-is a build artefact. `native` rather than `light`/`dark` because it is a
-registered platform variant merged into the base variables every theme
-inherits, so one block covers both — and none of these numbers change at dusk.
-`styles/geometry.test.ts` asserts the two copies agree.
-
-**Adding a token means editing two files.** Put the value in `tokens.css` and
-the name in `src/styles/tokens.ts`. Miss the second and tailwind-merge stops
-recognising the utility, so a caller's override quietly stops working;
-`tokens.test.ts` asserts the two lists match, and reads the CSS to check the
-scale still ascends.
+Sizes are semantic tokens (`h-button-md`, `size-icon-md`), not raw utilities. An icon's size is a class;
+a numeric size stays a prop, because Tailwind never compiles a runtime class. A new geometry token goes in
+`tokens.css`, `theme.css`'s `@variant native` block and `styles/tokens.ts`. Tables, precedence and the
+corner scale: [sizing.md](../../.agents/rules/ui/sizing.md).
 
 ## Theming
 
-`src/styles/theme.css` holds the palette in **two layers**, which is shadcn's
-shape rather than an invention:
-
-```css
-@layer theme {
-	:root {
-		@variant light { --primary: oklch(0.205 0 0); }
-		@variant dark  { --primary: oklch(0.922 0 0); }
-	}
-}
-
-@theme inline {
-	--color-primary: var(--primary);
-}
-```
-
-The raw name is what a theme declares; the `@theme inline` alias is what mints
-`bg-primary`. Adding a token means editing **both** — a name declared in the
-variants and forgotten in the alias block is unreachable, and no `bg-*` exists
-for it. `styles/theme-tokens.test.ts` fails on the gap, and is also the reader
-every suite that checks a token against `theme.css` shares.
-
-**The typeface is four tokens, not three.** `theme.css` names `--font-sans`,
-`--font-serif`, `--font-mono` and `--font-heading` per platform, because React
-Native's `fontFamily` takes a single family name with no fallback list.
-`TEXT_BASE_CLASS` emits `font-sans`, which is what puts every piece of text on
-that variable; `Text.Code`'s `font-mono` and `Text.Display`/`.Title`/`.Header`'s
-`font-heading` are emitted later in the same tailwind-merge group and still win.
-`Input`'s `field` slot restates `font-sans` because it styles a raw `TextInput`
-— the one text surface here that is not a `Text` and inherits nothing.
-`--font-heading` defaults to the same family as `--font-sans`, so pairing a
-display face with body text is something an app opts into rather than something
-this package decides.
-
-Two rules the tooling enforces rather than suggests:
-
-- **Both variants declare the same names.** Uniwind refuses to build otherwise
-  ("All themes must have the same variables").
-- **`@theme inline` emits no `--color-*` variable at all.** It substitutes the
-  raw value into each utility, so `--color-primary` does not exist at runtime.
-  Anything reading a colour from JavaScript reads the **raw** name —
-  `useThemeColor("destructive")` looks up `--destructive`. The same is true of
-  the corner scale: only `--radius` survives, and a component computing a corner
-  applies the multiplier itself (see `resolveCheckboxFillRadius`).
-
-Components reference semantic names — `bg-background`, `text-muted-foreground` —
-and never a raw palette colour or a `dark:` prefix; the variable swap handles the
-theme. For a prop that needs a colour *value* rather than a class (an icon's
-`color`, a gradient stop), use `useThemeColor`.
-
-**An icon's size is a class; an icon's colour is a token.** The asymmetry is
-deliberate. Tailwind's spacing scale genuinely owns 14/16/18/20/22/24/32, so a
-class is the better name for them. A colour class cannot express a literal
-(`#EC4899`) or reach an SVG paint prop like a gradient's `stopColor`, and
-`useThemeColor` already covers both — so a colour-class path would leave two
-colour systems in the package rather than replacing one.
-
-**A navigator paints its own chrome from its own theme**, and nothing connects
-that to these tokens. `expo-router` mounts its `NavigationContainer` with no
-`theme`, so React Navigation's light default stands however dark the app is —
-and on iOS the native stack hands `colors.background` to the
-`UINavigationController`'s view, which is the slab visible between the cards
-during a push and at their rounded corners. That layer is set from the theme
-with no escape hatch, so a `contentStyle` in `screenOptions` cannot reach it;
-only a theme fixes it.
-
-A theme also goes the other way now. `apps/playground`'s `/theme` screen composes one and its
-footer opens `ui.delacour.co.nz/theme?preset=<code>`, which renders it as a `theme.css` in the
-shape above, ready to paste over the file — and as a `globals.css` for the web. Both halves are
-`@delacour/design-system`, which owns the axes, the resolver and — since it is the only consumer
-that is not the CLI — `convert.ts` itself.
-
-`useNavigationTheme()` returns the six colours React Navigation's theme has,
-resolved from these tokens, plus whether the active theme is dark. It returns
-**plain values, not a `Theme`**, and imports nothing from a navigation library —
-this package takes no navigation dependency, the same reason
-`Screen.Navbar.BackButton` takes an `onPress` rather than calling a router. The
-app spreads them over the framework's own base theme, which also supplies
-`fonts`, whose shape is platform-specific and would drift if restated here.
-
-`NavigationTheme` in `src/expo/` does the wiring — it is the one place
-`expo-router` is imported, behind an optional peer (rule 4), so an app on a
-different navigator uses the hook directly and skips it.
-
-`dark` comes from Uniwind's active theme, never React Native's `useColorScheme`:
-an app that lets the user force light or dark against the system setting would
-otherwise theme its navigator the wrong way round. A slot resolving to nothing
-is omitted rather than returned as `undefined`, so spreading the result cannot
-punch a hole in the base theme.
-
-The mapping lives in `lib/navigation-theme.ts`, free of React Native imports,
-and a test asserts every token it names is declared in **both** variants of
-`theme.css`. A slot pointing at a token no theme emits would resolve to
-`undefined`, be dropped, and silently leave the light default in place — the
-exact failure the hook exists to fix.
-
-### The page sits below the card, in both themes
-
-shadcn ships `--background` and `--card` as the same white in light, and steps
-them apart only in dark. That works on the web because a card is separated by a
-shadow. Nothing here casts one, so a `ListGroup` on a `Screen` was white on
-white — a hairline border around nothing — while the same component in dark read
-as a raised surface. One component, two different ideas of what a card is.
-
-Light's `--background` is therefore the near-white step the ramp already carries
-for `--sidebar` (`oklch(0.985 0 0)`), leaving `--card` the white above it. It
-invents no colour and collides with nothing: `secondary` and `muted` sit lower
-at `0.97`. **Light elevation is deliberately a fraction of dark's** — on a light
-ground a surface lifts by a percent or two, where in dark it lifts by seven.
-
-Two consequences worth knowing:
-
-- `--elevated` follows `--card` in light, not `--background`. It is the surface
-  that must sit ABOVE `muted` — `Tabs`' selected capsule — and following the
-  page would now sink it to a hair above the track it has to rise out of.
-- `apps/web`'s `--color-fd-background` mirrors this value, and
-  `apps/web/src/styles/app.css.test.ts` fails if the two drift. The docs site
-  composites captured simulator media onto that colour, so a mismatch shows up
-  as a seam around every preview.
-
-A pasted palette that sets `background` and `card` to the same value gets
-shadcn's flat light mode back, which is a choice a consumer is free to make.
+Components use semantic names (`bg-background`, `text-muted-foreground`), never a raw palette colour or a
+`dark:` prefix. Where a prop needs a colour value, use `useThemeColor("destructive")` with the raw token
+name, because `--color-*` does not exist at runtime. A new token goes in both variants of `theme.css` and
+in its `@theme inline` block. The reasons: [theming.md](../../.agents/rules/ui/theming.md).
 
 ## Testing
 
-Two runners, split by file name, because one cannot do the other's job:
-
-| Suite | Runner | Covers |
-| --- | --- | --- |
-| `*.test.ts` | `bun test` | Pure logic — `cn`, `mergeProps`, `composeRefs`, the `tv()` variant functions, every `*.logic.ts` / `*.utils.ts` |
-| `*.render.test.tsx` | Jest (`bun run test:render`, jest-expo) | A mounted component — role, name, accessibility state, callbacks, controlled and uncontrolled state, compound parts |
-
-`bun test` cannot render anything: React Native ships Flow-typed source that Bun's
-transpiler cannot parse. So it skips `*.render.test.tsx`
-(`--path-ignore-patterns`), and Jest's `testMatch` takes only those. This is still
-why a slotted variant definition lives in a `*.variants.ts` file free of React
-Native imports — the class matrix is asserted in milliseconds by Bun, and a render
-suite never asserts a class string.
-
-**Every component has a render suite.** How to write one — the provider wrapper,
-driving a control through accessibility actions because Jest has no touch system,
-what each suite covers, how to add a native mock — is
-[`src/test/AGENTS.md`](src/test/AGENTS.md). `src/render-tests.test.ts` fails by
-name for a component folder without `{name}.render.test.tsx`, so a new component
-ships with one.
-
-A render suite that finds a bug fixes the component in the same change. The
-first one did: a disabled `Switch` still flipped on a screen reader's activation,
-because only the pan was gated.
-
-`separatorVariants` is the deliberate exception. It sits in `separator.tsx`, so
-`bun test` cannot reach it and its class strings are asserted nowhere — the
-reasoning lives in its doc comment and the behaviour is checked on a simulator.
-A new single-element component that colocates its `tv()` takes the same trade.
-A component with parts, or with a pure resolver, does not get to make it.
-
-`src/display-name.test.ts` is the one test that reaches a `.tsx` at all, and it
-does it by reading the file as **text** — walking `src/` with `node:fs`, matching
-component declarations against `displayName` assignments, and importing nothing.
-That is the move available whenever a convention is real but no renderer can
-check it: assert against the source. `styles/tokens.test.ts` reads `tokens.css`
-the same way, and `src/docs.test.ts` reads the folder tree.
-
-`src/docs.test.ts` is why every component folder carries an `AGENTS.md`. It fails
-by name for a folder with no doc, for a doc that is only a heading, and for a
-component missing from the **Components** table above — because a doc nobody can
-find is the same failure one step later. It exists because `Radio` shipped
-exported, tested and rendered in the playground and stayed undocumented for
-fifteen commits, while nine bullets in other components already pointed at rules
-nobody had written down. Documentation belongs in the commit that changes the
-code, and this is what holds that.
-
-`src/variant-axes.test.ts` is why every variant axis reaches its component's
-`index.ts`. An axis is a `const` array and the union read off it —
-`export type BadgeMaterial = (typeof BADGE_MATERIALS)[number]` — and the test
-fails by name for either half missing from the folder's export lists. Declaring a
-union that way is declaring it public; a union nothing outside the folder may
-name is written as a plain string-literal type instead. It exists because
-`Badge`, `Button` and `Surface` each grew a public `material` prop whose type and
-values stayed behind the index, so a caller could pass the prop but not name it.
-
-What a render suite cannot see — layout, animation, a real gesture, the native
-modules `src/test/setup.ts` stubs — is still verified in `apps/playground` on a
-simulator.
-
-This is also why a component's pure decisions belong in its `*.variants.ts`
-rather than inline in the `.tsx` — `resolveButtonLayout`, `resolveIconSizeClass`
-and `resolveSpinnerRootClass` live there so the whole matrix is reachable from
-`bun test`.
+`*.test.ts` holds pure logic and runs under `bun test`; `*.render.test.tsx` mounts a component and runs
+under Jest (`bun run test:render`), because Bun cannot parse React Native's Flow source. Every component
+has a render suite. Keep decisions in `*.variants.ts`, free of React Native imports, so `bun test` reaches
+them. Layout, animation and real gestures are checked in `apps/playground` on a simulator. What each
+package-wide check enforces: [testing.md](../../.agents/rules/ui/testing.md).
 
 ## Adding a component
 
@@ -772,10 +362,10 @@ and `resolveSpinnerRootClass` live there so the whole matrix is reachable from
 7. Write its demos in `apps/playground/src/demos/{name}/`, list them in that
    folder's `index.ts`, and render them from
    `apps/playground/src/app/(components)/{name}.tsx` — a six-line `DemoGallery`
-   shell. Add a row for it to the `ListGroup` on `src/app/index.tsx`, and check
-   it on a simulator. A demo is one file that becomes four things: the gallery
-   section, the chrome-free capture frame, the published media and the
-   documentation snippet — so the contract it has to satisfy is stricter than a
+   shell. Add its row to `apps/playground/src/components-index.ts` and its glyph to
+   `src/components/component-icons.ts`, and check it on a simulator. A demo is one
+   file that becomes three things: the gallery section, the chrome-free capture
+   frame and the published media — so the contract it has to satisfy is stricter than a
    gallery's was. It is written down in
    [`apps/playground/src/demos/AGENTS.md`](../../apps/playground/src/demos/AGENTS.md).
    `bun test` fails by name for a component with no demo.
@@ -797,274 +387,13 @@ and `resolveSpinnerRootClass` live there so the whole matrix is reachable from
 
 ## Compound component layout
 
-One file per part. `button.tsx` holds the root and nothing else the parts need,
-`button-label.tsx` holds `Button.Label`. The point is navigability: a part has a
-path of its own rather than a line number in a 270-line file.
-
-The root file ends with a single `Object.assign` naming every slot:
-
-```tsx
-function ButtonRoot({ … }: ButtonProps): ReactElement { … }
-
-/**
- * Full doc comment, with @example blocks, lives HERE — on the const.
- */
-export const Button = Object.assign(ButtonRoot, {
-	/** One line per slot. This is what hovering `<Button.Label>` shows. */
-	Label: ButtonLabel,
-	StartContent: ButtonStartContent,
-	EndContent: ButtonEndContent,
-	displayName: "DelacourUI.Button",
-});
-```
-
-and every part file ends with its own, on the line after the closing brace:
-
-```tsx
-export function ButtonLabel({ className, ...props }: ButtonLabelProps): ReactElement { … }
-ButtonLabel.displayName = "DelacourUI.Button.Label";
-```
-
-Five things about that block are load-bearing:
-
-1. **The root must be a `function` declaration.** Passing a function
-   *expression* to `Object.assign` takes it off React Compiler's known-HOC list,
-   and the component is dropped from compilation silently — no warning, the
-   memoization simply disappears.
-2. **The doc comment goes on the `const`, never on `XRoot`.** A doc left on the
-   private root hovers as empty at the call site; the `@example` blocks are lost.
-3. **Per-slot one-liners are the reason to prefer `Object.assign`** over
-   `Button.Label = ButtonLabel`. They surface on hover at `<Button.Label>`,
-   where the trailing-assignment form showed nothing.
-4. **`displayName` is required, on every component, and it is
-   `DelacourUI.` + the component's dotted path in the public API.** React
-   DevTools reads `displayName || name`, so without it every tree row, error
-   stack and profiler entry reads `ButtonRoot`.
-
-   ```
-   DelacourUI.Button                 root
-   DelacourUI.Button.Label           slot — the Object.assign key, verbatim
-   DelacourUI.Input.Group            nested compound root
-   DelacourUI.Input.Group.Prefix     nested slot
-   DelacourUI.Text.Display           preset
-   ```
-
-   **Every** component takes one, not only the roots — a part, a context
-   provider (`DelacourUI.Badge.Provider`, `DelacourUI.Text.ClassProvider`) and an
-   internal leaf nobody imports (`DelacourUI.Spinner.Arc`,
-   `DelacourUI.Screen.Footer.Background`) all appear in a DevTools tree, so all
-   three need a name that says where they sit. A non-slot component dots under
-   whatever owns it.
-
-   There are two legal forms and no third. A root's goes **inside the
-   `Object.assign`**; everything else takes a trailing statement on the line
-   after its closing brace, as `button-label.tsx` does above and as the two
-   `memo` consts and the `forwardRef` scrollables in `screen/` do after their
-   `});`. `Button.displayName = …` *after* the assign is a type error.
-
-   A `forwardRef` scrollable is cast to a hand-written component type to keep its
-   generic, and that type declares `displayName?: string` for exactly this — see
-   [Screen](src/components/screen/AGENTS.md).
-
-   Three names do not fall out of the rule mechanically. `DelacourProvider` is
-   `DelacourUI.Provider`, because prefix-plus-symbol would stutter and this
-   matches its export subpath. `ListGroup`'s slots keep the flat keys the assign
-   gives them — `DelacourUI.ListGroup.ItemPrefix`, never `.Item.Prefix`. And
-   `ScreenRoot` is named by the assign in `screen.tsx` rather than in
-   `screen-root.tsx`, the one root that lives in a different file from its own
-   compound surface — do not add a second assignment beside the declaration.
-
-   `src/display-name.test.ts` enforces all of this. It reads the `.tsx` tree as
-   source text rather than importing it, so it works where no renderer does; a
-   new component fails `bun test` by name until it is named.
-5. **A slot may not be named `name`, `length`, `caller` or `arguments`.** Those
-   are non-writable on a function and `Object.assign` throws at module init.
-
-**One carve-out: a part that is a pure preset lives in the root file.** A part
-naming a variant and nothing else — reading no context, holding no logic, no
-state — has nothing to navigate *to*, so a file of its own would be folder weight
-without the payoff this rule exists for. `Text` is the one that qualifies today:
-its twelve presets are `function` declarations in `text.tsx`, each with its own
-doc comment, and it needs no shared-implementation leaf because there are no part
-files to close a cycle with. A part that calls a `useXPart` hook or wraps its own
-children — `Button.Label`, `ListGroup.Item` — does **not** qualify. Do not
-"tidy" `Text`'s presets into twelve files.
-
-Helpers follow their caller, not the root: `wrapListGroupItemText` lives in
-`list-group-item.tsx` because `ListGroup.Item` wraps its own bare text, while
-`withDividers` stays in `list-group.tsx` because the root inserts the dividers.
-Putting a part's helper in the root file closes a cycle.
-
-`{name}.types.ts` holds **only** prop types shared by two or more modules in the
-folder (`ButtonSlotProps`, `ListGroupSlotProps`, `ListGroupTextProps`). A type
-with exactly one consumer stays in that consumer's file.
-
-Parts are exported from their own module so the root can import them, but are
-**not** re-exported from `index.ts` — the public surface stays the root, its prop
-types, its context and its variants. Nothing outside reaches past the index.
-
-## Consuming from an app
-
-```css
-/* app global.css — use the real workspace path, not a node_modules path:
-   Bun symlinks workspace packages and Tailwind's scanner cannot follow
-   symlinks, so classes would be silently dropped from production builds. */
-@import '@delacour/react-native-ui/styles';
-@source '../../../../packages/react-native-ui/src';
-```
-
-Wrap the app's root in `DelacourProvider` — the gesture root every `Pressable`
-needs above it, the safe-area provider and the keyboard provider `Screen` reads,
-and the keyboard state sync that keeps them honest. An app that uses
-an overlay mounts `OverlayProvider` inside it, and an app that uses `BottomSheet`
-mounts the engine's `BottomSheetProvider` inside that — `DelacourProvider` cannot
-mount either, because teleport and the engine are optional peers. The two share
-one teleport host; see [Overlay](src/components/overlay/AGENTS.md):
-
-```tsx
-import { BottomSheetProvider } from "@delacour/react-native-ui/bottom-sheet";
-import { OverlayProvider } from "@delacour/react-native-ui/overlay";
-import { DelacourProvider } from "@delacour/react-native-ui/provider";
-
-<DelacourProvider>
-  <OverlayProvider>
-    <BottomSheetProvider>{children}</BottomSheetProvider>
-  </OverlayProvider>
-</DelacourProvider>;
-```
-
-Compose the four by hand only in an app that already has a root stack of its
-own — and then `<KeyboardStateSync />` is required, not optional polish, and must
-be a child of `KeyboardProvider`:
-
-```tsx
-import { KeyboardStateSync } from "@delacour/react-native-ui/hooks/use-keyboard-state-sync";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { KeyboardProvider } from "react-native-keyboard-controller";
-import { initialWindowMetrics, SafeAreaProvider } from "react-native-safe-area-context";
-
-<GestureHandlerRootView>
-  <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-    <KeyboardProvider>
-      <KeyboardStateSync />
-      {children}
-    </KeyboardProvider>
-  </SafeAreaProvider>
-</GestureHandlerRootView>;
-```
-
-See [Screen](src/components/screen/AGENTS.md) for what breaks without the state
-sync, and [DelacourProvider](src/components/provider/AGENTS.md) for why the
-safe-area provider is seeded and why the gesture root takes no `style`.
-
-```tsx
-import { Button } from "@delacour/react-native-ui/button";
-import { Icon } from "@delacour/react-native-ui/icon";
-import { IconArrowRight } from "@delacour/react-native-ui/icons/central";
-
-// The icon inherits the button's size and its variant's colour.
-<Button haptic="selection" onPress={next}>
-  <Button.Label>Continue</Button.Label>
-  <Icon icon={IconArrowRight} />
-</Button>;
-
-<Button accessibilityLabel="Favourite" size="icon-md" variant="ghost">
-  <Icon icon={IconHeart} />
-</Button>;
-```
-
-The package ships raw `.tsx`; there is no build step. Uniwind's transform runs
-in the consuming app's Metro pipeline, so a precompiled build would arrive after
-that transform with its classNames already dead.
+One file per part; the root ends in a single `Object.assign` that names every slot and the
+`displayName`: [compound-components.md](../../.agents/rules/ui/compound-components.md).
 
 ## The registry
 
-`packages/cli` derives a registry from this package's source — one item per
-component folder — so the `delacour` CLI can copy components into someone
-else's repository rather than them taking a dependency on this package.
-Both are supported; see [Publishing](#publishing). Nothing about that
-is maintained by hand: the files come from the folder, the dependency graph
-comes from the imports, and the CLI's `classifySource` restates the same
-conventions `scripts/gen-exports.ts` reads.
-
-The registry is metadata only. An item names the file **here** —
-`packages/react-native-ui/src/components/button/button.tsx` — at the ref it was read
-from, so there is no copy of this package anywhere in `registry/`. The import
-rewrite a copy used to carry travels beside the file instead, as a list of
-specifiers, and `add` applies it.
-
-Two things follow for anyone adding to this package:
-
-1. **A new component needs an entry in `packages/cli/src/registry/config.ts`.**
-   `ITEM_META` holds its title and description. The builder throws without one
-   rather than shipping an unnamed item.
-2. **A new npm import needs classifying in the same file.** `PACKAGE_INSTALL`
-   decides whether the CLI installs it with `expo install` (native modules and
-   anything bound to the SDK) or with the project's package manager. An
-   unclassified import fails the build — deliberately, because the default
-   would be the one that installs a native module at a version the SDK cannot
-   build.
-
-Then run `bun --filter delacour run registry:build` and commit `registry/`. CI
-fails if it is stale, since the registry is served straight out of the
-repository. What changes is the item JSON — a component's `.tsx` appears in a
-diff once, here.
-
-`bun --filter delacour run verify:expo` is the check worth running before you
-believe it: it scaffolds a real Expo app, adds every item, and typechecks the
-result. A component whose imports only resolve inside this monorepo passes
-`bun test` and fails there.
-
-**What a copy carries is read by someone with neither Bun nor this package's tests.**
-`add` copies every non-test file of a folder, `AGENTS.md` included, into a project on any
-package manager, and drops each `*.test.ts`. So no shipped file — source comment, CSS
-comment or `AGENTS.md` — may name Bun (`bun test`, `bun run …`, `bunx`) or a specific test,
-fixture or `*.e2e.ts` file; `registry:build` fails on one, listing every offence. Write
-the invariant instead of what checks it: "pure, so it is unit-testable", not "reachable
-from `bun test`". In an `AGENTS.md`, a maintainer-only pointer — which test pins a rule,
-a preview capture command — goes inside `<!-- registry:omit -->` … `<!-- /registry:omit -->`,
-on its own lines or inline mid-sentence, and the copy leaves it out. A Files-table row
-whose first cell names a test is dropped from the copy automatically, so keep listing
-tests there. See rule 8 in `packages/cli/AGENTS.md`.
-
-A component folder that follows the rules above needs nothing else. Relative
-imports crossing a folder — `../icon`, `../../lib/cn` — are recorded as
-placeholders at build time and resolved to the consumer's own aliases at `add`
-time, so write them exactly as you would anyway.
-
-**Tests ship too, on request.** A `*.test.ts` — and a `*.test-helpers.ts` or
-`*.fixtures.ts` — goes into its item's `tests` list, and `delacour add --tests`
-copies it beside the source. Two rules follow from a test landing in someone
-else's layout:
-
-- **A test reads off disk only from its own folder.** `join(import.meta.dirname,
-  "../../styles/theme.css")` resolves here and nowhere else; the builder fails on
-  it. Import `THEME_CSS` / `TOKENS_CSS` from `styles/theme-tokens.test.ts`
-  instead — an import is rewritten with the copy.
-- **A suite about the whole library lives at the root of `src`.** `docs.test.ts`,
-  `display-name.test.ts`, `cn.parity.test.ts` scan every folder, belong to no
-  item, and never ship.
-
-## Publishing
-
-This package ships **two ways**, and both come off the same source:
-
-| Channel | What the consumer gets |
-| --- | --- |
-| `delacour add button` | The component's source copied into their repo, imports rewritten to their aliases. They own it. |
-| `bun add @delacour/react-native-ui` | The package from npm, imported by subpath — `@delacour/react-native-ui/button`. |
-
-The registry is the primary channel and the reason this package exists in the shape it does; npm
-is there for anyone who would rather take an upgradeable dependency than own the code.
-
-**There is still no build step, and adding one would break both channels.** Uniwind's transform has
-to run inside the consuming app's Metro pipeline, so a precompiled build would arrive with its
-classNames already dead. `files` is `["src", "README.md"]` — the raw `.tsx` *is* the artefact, and
-the per-component `AGENTS.md` files travel with it on purpose.
-
-An npm consumer's Metro must therefore transpile this package out of `node_modules`, which the
-registry path never has to do. `verify:expo` covers the copy path only; the npm path is verified by
-installing a `npm pack` tarball into a scratch Expo app.
-
-Releases are Changesets-driven — see the [root AGENTS.md](../../AGENTS.md#releases). A change here
-that should reach npm needs `bun run changeset` committed with it.
+The `delacour` CLI copies this source into other projects, `AGENTS.md` files included. A new component
+needs an `ITEM_META` entry and a new npm import a `PACKAGE_INSTALL` entry, both in
+`packages/cli/src/registry/config.ts`; then run `bun --filter delacour run registry:build` and commit
+`registry/`. Shipped text names neither Bun nor a test file. Details, consuming from an app and the npm
+channel: [registry-and-publishing.md](../../.agents/rules/ui/registry-and-publishing.md).

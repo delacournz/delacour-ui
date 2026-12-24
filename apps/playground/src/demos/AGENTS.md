@@ -2,7 +2,7 @@
 
 A demo is the smallest renderable statement about a component: no navigation, no
 heading, no explanation drawn on screen. Each one is a single `.tsx` file
-exporting a `Demo` component and a `meta` object, and that one file feeds four
+exporting a `Demo` component and a `meta` object, and that one file feeds three
 surfaces:
 
 | Surface | What it uses |
@@ -10,12 +10,9 @@ surfaces:
 | The playground gallery | `Demo` alone on its own page, with `meta.title` and `meta.align` |
 | The capture route (`src/app/preview.tsx`) | `Demo` alone, centred, chrome-free |
 | The published media | A screenshot or an MP4 of that route |
-| The documentation snippet | The file's own source, minus `meta` |
 
 That is the whole point of the arrangement. A caption cannot drift from the demo
-it describes and a documented snippet cannot drift from the component that was
-photographed, because in both cases there is nowhere else for them to be
-written.
+it describes, because there is nowhere else for it to be written.
 
 ## Layout
 
@@ -57,7 +54,8 @@ map.
 ## The rules
 
 **Imports are restricted, and this is the load-bearing one.** A demo may import
-only from `@delacour/react-native-ui/*`, `react`, `react-native`, the native peers,
+only from `@delacour/react-native-ui/*`, the two engine packages
+(`@delacour/react-native-charts`, `@delacour/react-native-bottom-sheet`), `react`, `react-native`, the native peers,
 `uniwind` (a peer too — `compare/themes` takes `ScopedTheme` from it), and
 `@/demos/types`. Nothing else — not `@/components/section`, not `expo-router`,
 not a helper two folders up. The source extractor **throws** on a violation,
@@ -143,7 +141,7 @@ already declared one for its published card does not restate it here.
 ## `meta.capture` is opt-in
 
 A demo without it renders in the gallery and produces no files. The galleries
-carry over two hundred sections between them; capturing every one in both themes
+carry hundreds of demos between them; capturing every one in both themes
 is tens of megabytes of PNG, most of it demos nobody would put in a document. So
 galleries stay exhaustive and captured demos are curated — **four to six per
 component**, one of them `hero: true` for the components index.

@@ -11,9 +11,9 @@ While the axes lived under `apps/playground/src/`, only one of them could.
 
 | Module | Import | What it is |
 | --- | --- | --- |
-| `base-colors.ts` | `@delacour/design-system/base-colors` | `BASE_COLORS` — 7 neutral ramps, light and dark, transcribed from shadcn |
+| `base-colors.ts` | `@delacour/design-system/base-colors` | `BASE_COLORS` — 8 neutral ramps, light and dark: shadcn's seven (`neutral` adjusted for contrast) plus the house `graphite` |
 | `themes.ts` | `…/themes` | `ACCENT_THEMES` — 17 shadcn accents plus the house `delacour`, ~9 tokens each |
-| `styles.ts` | `…/styles` | `STYLES` — 8 geometry bundles, Vega … Rhea |
+| `styles.ts` | `…/styles` | `STYLES` — 9 geometry bundles: shadcn's eight, Vega … Rhea, plus the house `vela` |
 | `radii.ts` | `…/radii` | `RADII` — five corners, `default` deferring to the style |
 | `fonts.ts` | `…/fonts` | `FONTS` — 26 families, each carrying its TTF-embedded name |
 | `config.ts` | `…/config` | `DesignSystemConfig`, `DEFAULT_CONFIG`, `normalizeConfig`, `withAxis` |
@@ -47,7 +47,7 @@ keeps the dependency arrow pointing one way.
 
 The React Native half stays in the app:
 `apps/playground/src/design-system/store.ts` is MMKV plus
-`Uniwind.updateCSSVariables`, and it is the only file left there.
+`Uniwind.updateCSSVariables`, and it is the one file there that touches either.
 
 ## Geometry is numbers here and units in the CSS
 
@@ -140,7 +140,7 @@ and Node's CJS config loader, and it stays dependency-free so it can.
 ## `withAxis` is the move both customizers make
 
 Changing one axis is not a spread, because one axis invalidates another:
-`palettesForBaseColor` hides the other six base colours from the Theme and Chart
+`palettesForBaseColor` hides the other base colours from the Theme and Chart
 Color lists, so moving Base Color from `stone` to `zinc` leaves `theme: "stone"`
 naming a palette that axis no longer offers.
 
@@ -173,7 +173,7 @@ selecting it leaves an app exactly as `react-native-ui` ships — asserted again
 ## `convert.ts` lives here, not in the CLI
 
 It is `delacour theme`'s entire implementation, and it is pure — a string in, a
-string out, with no imports at all. It moved for two reasons: `packages/cli` has
+string out, with no imports from outside this package. It moved for two reasons: `packages/cli` has
 no `exports` map (only `bin` and `files: ["dist"]`), so nothing outside it could
 import the module; and `emit.ts` needs it to produce the native `theme.css`
 shape, which would otherwise be a second implementation of a shipped command.

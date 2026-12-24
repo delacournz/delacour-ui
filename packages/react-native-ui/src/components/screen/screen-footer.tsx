@@ -82,7 +82,7 @@ export type ScreenFooterProps = ScreenPlacementProps & {
  *
  * The sticky view sits *inside* the positioned view rather than being it, so
  * this file needs no `withUniwind` wrapper — it takes a `style` and never a
- * `className`. See AGENTS.md rule 6.
+ * `className`. See AGENTS.md rule 7.
  *
  * @example
  * <Screen.Footer>
@@ -119,8 +119,8 @@ export function ScreenFooter({
 	// footer can mount into a state left "open" by a keyboard that vanished
 	// without a `keyboardWillHide` — and then float a keyboard-height off the
 	// bottom of a screen with no keyboard on it. Repair on mount; a no-op
-	// whenever an input is genuinely focused, which is what keeps the
-	// `isKeyboardOpen` hand-off below working.
+	// whenever an input is genuinely focused, so it never closes a keyboard that
+	// is really open.
 	useKeyboardAnimationGuard();
 
 	// Sticking before the first measure would translate a zero-height box.

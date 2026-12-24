@@ -12,7 +12,7 @@ own text inheritance through classNames. Compound root plus thirteen presets:
 | File | What it holds |
 | --- | --- |
 | `index.ts` | → `@delacour/react-native-ui/text` |
-| `text.tsx` | Root, all twelve presets, the `Object.assign` surface — the pure-preset carve-out to one file per part, see [Compound component layout](../../../AGENTS.md#compound-component-layout) |
+| `text.tsx` | Root, all thirteen presets, the `Object.assign` surface — the pure-preset carve-out to one file per part, see [Compound component layout](../../../AGENTS.md#compound-component-layout) |
 | `text.context.tsx` | `TextClassProvider`, `useTextClass()` |
 | `text.variants.ts` | Pure `tv()` + `resolveTextClass`, no RN imports |
 | `text.variants.test.ts` | |
@@ -52,7 +52,7 @@ own text inheritance through classNames. Compound root plus thirteen presets:
   `--text-paragraph` / `--text-paragraph--line-height` **pair**, registered in
   `tokens.ts` — one utility carrying both.
 - **`color` is page-level only — no `-foreground` family.** `X-foreground` means
-  "content drawn on an `X` surface" (rule 10), and mapping a surface variant to
+  "content drawn on an `X` surface" (rule 11), and mapping a surface variant to
   its foreground is already each surface component's job
   (`BUTTON_FOREGROUND_TOKEN`, `LIST_GROUP_FOREGROUND_TOKEN`). A second copy of
   that map here could drift from it. Text on a coloured surface writes the

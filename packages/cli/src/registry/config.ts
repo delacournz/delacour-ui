@@ -52,8 +52,8 @@ export const PACKAGE_INSTALL: Record<string, PackageInstall> = {
 	"@legendapp/list": "expo",
 	// Ships a Fabric portal view, so it is version-matched and needs a rebuild.
 	"react-native-teleport": "expo",
-	// Ships a native 2D renderer, and Expo 58 bundles 2.14.0 — a bare `bun add`
-	// would fetch the newest and fail at the linker rather than at install.
+	// Ships a native 2D renderer, so it needs a rebuild. Expo 58's bundled list
+	// names only the old `@shopify/react-native-skia` (2.14), not this package.
 	"react-native-skia": "expo",
 	// Ships MapLibre's native map view and a config plugin, so it needs a
 	// rebuild. Expo does not bundle it; `expo install` takes npm's latest. Only

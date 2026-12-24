@@ -14,8 +14,8 @@ const BOXES = Array.from({ length: OTP_LENGTH }, (_, index) => index);
  *
  * Typing a digit advances, clearing steps back, and a paste or the OS's autofill
  * (`oneTimeCode`) spreads across all six — the rules are `applyOtpInput`, which
- * is pure and tested. The library has no one-time-code input, so this composes
- * six `Input`s; if it earns a component, that is the gap to report.
+ * is pure and tested. It composes six `Input`s by hand and predates the library's
+ * `OtpInput`, which is what an app should reach for.
  */
 export default function OtpBlock(): ReactElement {
 	const router = useRouter();

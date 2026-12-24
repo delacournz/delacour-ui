@@ -30,7 +30,7 @@ export type ScreenContentProps = ScreenInsetProps & {
  * The gesture area is what makes a downward drag on the keyboard dismiss it
  * interactively rather than only on a tap. It takes an inline `flex: 1` rather
  * than a class — it is a third-party component, so a `className` would need a
- * `withUniwind` wrapper, and AGENTS.md rule 6 keeps that budget for components
+ * `withUniwind` wrapper, and AGENTS.md rule 7 keeps that budget for components
  * that genuinely need styling rather than a single flex value.
  *
  * No edges are inset by default: a screen with an overlay navbar wants its

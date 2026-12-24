@@ -180,7 +180,7 @@ jobs:
 
   # Every production binary and every OTA update is tagged on GitHub, on the
   # commit it came from — `scripts/eas-tag.ts` has the naming, and the
-  # "Git tags" section of AGENTS.md the setup. `needs` alone gates each one: a
+  # "Git tags" section of .agents/rules/playground/eas.md the setup. `needs` alone gates each one: a
   # skipped build or publish skips its tag, so a forced-native run tags only
   # builds and an OTA run only updates.
   #

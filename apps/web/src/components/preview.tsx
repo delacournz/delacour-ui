@@ -12,7 +12,7 @@ export type PreviewProps = {
  * A component preview: the real component, photographed on a simulator.
  *
  * The library ships raw `.tsx` compiled by Uniwind's **Metro** transform, so
- * these components cannot render on the web at all — see this app's AGENTS.md.
+ * these components cannot render on the web at all — see `.agents/rules/web/preview-media.md`.
  * The media here is the real component on a real device, which is a more honest
  * illustration than a react-native-web reproduction would be anyway.
  *

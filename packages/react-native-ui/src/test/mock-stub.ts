@@ -5,7 +5,7 @@
 /**
  * A value every property read and call of which returns another such value:
  * enough for a module whose results feed native code a test never reaches
- * (`Presets.System.selection()`, `Skia.Path.Make().addCircle(...)`).
+ * (`Presets.System.selection()`, `Skia.PathBuilder.Make().moveTo(...)`).
  */
 export function mockDeepStub(): unknown {
 	const target = () => undefined;

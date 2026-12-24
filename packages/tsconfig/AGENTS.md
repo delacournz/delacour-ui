@@ -17,7 +17,8 @@ Three base configs. A package extends one by its file path; there is no
 packages/react-native-ui           →  @delacour/tsconfig/tsconfig.react-native.json
 packages/react-native-charts       →  @delacour/tsconfig/tsconfig.react-native.json
 packages/react-native-bottom-sheet →  @delacour/tsconfig/tsconfig.react-native.json
-packages/types                     →  @delacour/tsconfig/tsconfig.base.json
+packages/{types,brand,cli,design-system,skills}  →  @delacour/tsconfig/tsconfig.base.json
+apps/web             →  extends nothing
 apps/playground      →  expo/tsconfig.base            ← not this package
 ```
 

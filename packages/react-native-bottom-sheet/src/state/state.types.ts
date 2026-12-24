@@ -75,9 +75,9 @@ export type SheetSharedState = {
 	/** Which scrollable is the body, `NONE` for static content. Set by `createBottomSheetScrollable` on focus. */
 	scrollableType: SharedValue<ScrollableType>;
 	keyboardOwned: SharedValue<boolean>;
-	/** keyboard-controller's `progress`, `0` until BSHEET-3 wires the keyboard. */
+	/** keyboard-controller's `progress`, `0` while it is closed. */
 	keyboardProgress: SharedValue<number>;
-	/** The keyboard's height inside the container, positive, `0` until BSHEET-3. */
+	/** The keyboard's height inside the container, positive, `0` while it is closed. */
 	keyboardHeight: SharedValue<number>;
 	/** The pending request from the JS thread, `null` once resolved. */
 	intent: SharedValue<SheetIntent | null>;

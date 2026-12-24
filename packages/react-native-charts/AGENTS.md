@@ -16,7 +16,7 @@ import { getYForX, makeScale } from "@delacour/react-native-charts/core";
 ## Commands
 
 ```bash
-bun test                 # the pure core, ~160 assertions
+bun test                 # the pure core
 bun run typecheck
 bun run check            # Biome
 ```
@@ -35,8 +35,8 @@ broke the rule. `src/purity.test.ts` fails first and fails by name.
 
 The consequence is the shape of the package: the chart's geometry is plain
 data, and everything above `core/` is a thin translator. That is not a testing
-tax. It is what makes ~160 assertions of scale, tick, curve and solver maths
-runnable in 80ms with no simulator.
+tax. It is what makes the scale, tick, curve and solver maths testable in
+milliseconds with no simulator.
 
 ## The flat-worklet rule
 
@@ -63,7 +63,7 @@ exact solver lives in `y-for-x.test.ts` as an **oracle**, checked against
 bisection over a thousand random curves. That is the right place for a second
 implementation of anything.
 
-Only five modules carry the directive, all under `core/`. Keeping that surface
+Module-scope worklets live only in a handful of `core/` modules. Keeping that surface
 narrow is what makes the rule cheap — the overwhelming majority of chart maths
 runs once per data change on the JS thread, not once per frame on the UI one.
 
@@ -136,7 +136,7 @@ one — that is a README line, not a component.
 | `src/core/text` | Axis gutters from measured label widths, and label anchoring — for axes and for bars |
 | `src/core/shape` | Bars, scatter marks and candles as SVG paths, each on a fixed verb sequence |
 | `src/core/polar` | Pie geometry: slices from values, the eleven-verb slice path, hit-testing |
-| `src/skia` | The only folder importing Skia values: paths and fonts |
+| `src/skia` | Path-parsing and font helpers over Skia. Roots, marks, axes and `src/animation` import Skia too; `core/` must not |
 | `src/cartesian` | The chart root, its context, the marks and the axes |
 | `src/polar` | The pie and donut root, its context, and the slice, label and inset marks |
 | `src/gesture` | The scrub, as shared values holding only numbers |

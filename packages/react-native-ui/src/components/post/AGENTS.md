@@ -16,6 +16,7 @@ animated. Compound root plus `Post.Header`, `Post.Author`, `Post.Community`, `Po
 | `post-author.tsx` | `Post.Author` — face, name, verified check, handle, relative time |
 | `post-community.tsx` | `Post.Community` — the header a `vote` card leads with |
 | `post-action.tsx` | `Post.Action` — an icon button in the header |
+| `post-card-action.tsx` | Internal `PostCardAction` — the screen-reader stop for a pressable card's own press and long press |
 | `post-title.tsx` | `Post.Title` |
 | `post-body.tsx` | `Post.Body` — the tokenised renderer and the "more" clamp |
 | `post-media.tsx` | `Post.Media` — the fixed-shape frame, fallback and scrim |

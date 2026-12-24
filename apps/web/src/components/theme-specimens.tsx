@@ -18,7 +18,7 @@ import type { ReactElement } from "react";
  *
  * Nothing here imports `@delacour/react-native-ui`. These are `div`s wearing
  * resolved values, which is a different thing from the live component previews
- * `AGENTS.md` rules out — those would need React Native's runtime in a browser.
+ * `.agents/rules/web/preview-media.md` rules out — those would need React Native's runtime in a browser.
  */
 
 /** A colour value from the resolved palette, for a specimen that draws it directly. */

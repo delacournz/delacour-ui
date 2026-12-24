@@ -1,11 +1,10 @@
 # skia
 
-The only folder that imports Skia values. Small translators, plus the canvas-id seed.
+Small translators from the core's output to Skia: paths and fonts.
 
 Everything below `core/` computes numbers; this turns them into things Skia can
-draw. Keeping the surface this narrow is deliberate — Skia 2.x renamed and
-restructured a good deal of the path API, so every future migration is these
-files and nothing else.
+draw. The roots, marks, axes and `animation/` import Skia as well, so a Skia
+migration touches them too; only `core/` must stay free of it.
 
 ## Files
 

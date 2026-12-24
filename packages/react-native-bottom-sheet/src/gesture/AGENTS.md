@@ -15,8 +15,8 @@ The two pans that drive a sheet, and the haptic hooks they fire.
 or content), where the drag began and which snap point was under it.
 
 `onChange` turns the finger's travel into a height — `startBase −
-translationY`, less the scrollable's offset for a content pan once BSHEET-4
-wires one — rubber-banded by `resistOverDrag` past the lowest and highest
+translationY`, less the scrollable's offset for a content pan when one
+is registered — rubber-banded by `resistOverDrag` past the lowest and highest
 snap point and never above the container. The lowest is the closed height when
 `enablePanDownToClose`, else the first snap point. `crossedSnapPoint` decides the
 snap point haptic; entering the rubber band fires the over-drag haptic once.
@@ -46,7 +46,7 @@ The content pan waits six points of vertical travel before it claims a touch
 and gives up after twelve horizontal, so a tap lands on the button or the
 field under it and a horizontal pager inside the sheet keeps its swipe. The
 handle pan claims immediately. Both keep running when the finger leaves the
-view. Scrollables (BSHEET-4) wrap their native gesture in
+view. Scrollables wrap their native gesture in
 `simultaneousWithExternalGesture(pans.content)`.
 
 ## Per-gesture memory

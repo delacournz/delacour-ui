@@ -708,6 +708,22 @@ Publishing from a Release variant is the follow-up.
 | A clip of a motionless screen | Every step found its target and the demo did not move: the `testID` is on a wrapper, not the part that answers the touch |
 | `preview-ready` never attached | The deep link did not land — the id in `capture()` is not a demo, or the app warden launched is not this worktree's; read `screen-at-failure.txt` in the batch directory |
 
+## Device interaction specs
+
+`e2e/interactions/` holds what only a device can answer about a touch: which view takes it, on each
+platform's own hit testing. The specs open a demo on `/preview` in the repacked `simulator` build, so
+there is no Metro. A repack does not notice an edit under `packages/`, so force one first:
+
+```bash
+cd apps/playground
+warden repack ios --force && warden e2e interactions --all --platform ios
+warden repack android --force && warden e2e interactions --all --platform android
+```
+
+Signoff and CI do not run them. Run both platforms after a change to what takes a touch, and put the
+result in the pull request. A demo they open needs `capture: { frame: "device" }`, or `/preview`
+shrinks it to its content.
+
 ## `_layout.tsx` is `DelacourProvider`'s only test
 
 `DelacourProvider` has no gallery and no row on the index, because every route in

@@ -88,6 +88,24 @@ When a pager or tab navigator mounts several scrollables in one `Screen`, pass `
 <Screen.ScrollArea isActive={useIsFocused()}>…</Screen.ScrollArea>
 ```
 
+## Touches around a footer
+
+An `overlay` footer takes touches only where its children are, so a row showing beside a narrow footer can still be tapped. Pass `touchBandHeight` to keep a full-width strip that takes them instead, measured up from the bottom of the footer's content.
+
+<Preview id="screen/footer-pass-through" />
+
+```tsx
+<Screen.Footer sticky touchBandHeight={COMPOSER_HEIGHT}>
+  <MessageComposer />
+</Screen.Footer>
+```
+
+`contentClassName` caps the content's width on a tablet.
+
+```tsx
+<Screen.Footer contentClassName="w-full max-w-lg self-center">…</Screen.Footer>
+```
+
 ## Keyboard toolbars
 
 Pass how far a keyboard toolbar's top edge stands above the keyboard as `keyboardOffset` and a sticky footer sits on top of the bar, with a `keyboardAware` scroll area clearing both.
@@ -227,6 +245,8 @@ Pinned chrome at the bottom, and the part that rides the keyboard.
     isFocused: { type: "boolean", description: "Whether a field inside the footer holds focus, which changes the clearance it asks for." },
     fadeBorderOnScroll: { type: "boolean" },
     keyboardOffset: { type: "number", default: "0", description: "Sticky only. Lift the footer this much further while the keyboard is open, onto a bar riding the keyboard — a form toolbar. A keyboard-aware scroll area clears it too. The distance from the keyboard's top edge to the bar's: its height plus any gap it floats at." },
+    touchBandHeight: { type: "number", default: "0", description: "Overlay only. Height of a full-width strip that takes touches instead of letting them through, measured up from the bottom edge of the footer's content. Everything under the content is part of it." },
+    contentClassName: { type: "string", description: "The box around the children, inside the gutter. Its height is measured, so give it padding rather than a vertical margin." },
     className: { type: "string" },
     children: { type: "ReactNode" },
   }}

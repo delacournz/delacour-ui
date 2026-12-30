@@ -27,6 +27,7 @@ whole-screen states.
 | `screen-header.tsx` | `Screen.Header` |
 | `screen-footer.tsx` | `Screen.Footer` |
 | `screen-footer-background.tsx` | The footer's backing and its top hairline — internal |
+| `screen-footer-touch-band.tsx` | The strip `touchBandHeight` adds — internal |
 | `screen-scroll-shadow.tsx` | `Screen.ScrollShadow`, and its two axes — `SCROLL_SHADOW_EDGES` and `SCROLL_SHADOW_ANCHORS` |
 | `screen-scroll-area.tsx` | `Screen.ScrollArea` |
 | `screen-flat-list.tsx` | `Screen.FlatList` |
@@ -117,6 +118,28 @@ whole-screen states.
   rather than joining the tokens in `tokens.css` — one constant drives both the
   render and the reserve, so they cannot drift. Do not "tidy" them into
   utilities.
+- **An overlay footer takes touches only where its children are.** It spans the
+  screen, and its boxes paint nothing, so a touch in a margin belongs to the row
+  showing through it. All four — the positioned view, the sticky view, the
+  safe-area view and the content box — carry `pointerEvents="box-none"`
+  (`resolveFooterPointerEvents`); one left out takes the touch for the rest. It
+  needs a device to see: Android's `ReactViewGroup.onTouchEvent` consumes a touch
+  on any view that is not `box-none`, so a scroll could not start in a margin,
+  while Gesture Handler there already skips a view with no background and iOS
+  hit-tests both the same way. Tap and drag beside a raised pill on each platform
+  after touching any of them. A `static` footer
+  is opaque chrome and keeps its touches. A `View` the caller stretches across
+  the footer still takes them: the footer cannot know which of its children is a
+  margin, so a row that only positions its content needs its own `box-none` or
+  `self-center`.
+- **`touchBandHeight` is a `GestureDetector` around an empty view, not an empty
+  view.** Gesture Handler on Android ignores a view with no background unless it
+  is a detector's direct child, so a bare band would stop a scroll and still let a
+  `Pressable` row behind it fire. `resolveFooterTouchBand` measures it up from the
+  bottom of the footer's CONTENT and adds the floating gap and the safe-area
+  inset beneath, so one number means the same reach on every phone. It is mounted
+  behind the content, inside the sticky view so it rides the keyboard, and never
+  reaches above the footer's own box.
 - **Two occupancy numbers, differing by exactly the safe-area inset.**
   `footerOccupancy` is what the footer covers in list-content space and is the
   same in both keyboard states; `footerAboveKeyboard` is what it covers above an

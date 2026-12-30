@@ -21,6 +21,8 @@ export {
 	footerAboveKeyboard,
 	footerOccupancy,
 	resolveFooterBorderOpacity,
+	resolveFooterPointerEvents,
+	resolveFooterTouchBand,
 	resolveNavbarBorderOpacity,
 	resolveScreenEdgePadding,
 	resolveScreenViewPadding,

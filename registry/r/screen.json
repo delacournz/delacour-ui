@@ -31,6 +31,7 @@
 	"expoDependencies": [
 		"@legendapp/list",
 		"expo-linear-gradient",
+		"react-native-gesture-handler",
 		"react-native-keyboard-controller",
 		"react-native-reanimated",
 		"react-native-safe-area-context",
@@ -113,6 +114,11 @@
 		{
 			"path": "packages/react-native-ui/src/components/screen/screen-footer-background.tsx",
 			"target": "screen/screen-footer-background.tsx",
+			"namespace": "ui"
+		},
+		{
+			"path": "packages/react-native-ui/src/components/screen/screen-footer-touch-band.tsx",
+			"target": "screen/screen-footer-touch-band.tsx",
 			"namespace": "ui"
 		},
 		{

@@ -7,6 +7,8 @@ import {
 	footerOccupancy,
 	resolveBackButtonHitTarget,
 	resolveFooterBorderOpacity,
+	resolveFooterPointerEvents,
+	resolveFooterTouchBand,
 	resolveNavbarBorderOpacity,
 	resolveScreenEdgePadding,
 	resolveScreenErrorAnnouncement,
@@ -45,6 +47,7 @@ const CONTAINER_SLOTS = [
 	"footerBackground",
 	"footerBorder",
 	"footerContent",
+	"footerTouchBand",
 	"loading",
 	"errorContent",
 ] as const;
@@ -134,6 +137,40 @@ describe("footerAboveKeyboard", () => {
 		for (const offset of [0, 42, 56]) {
 			expect(footerAboveKeyboard(58, offset) - footerAboveKeyboard(58)).toBe(offset);
 		}
+	});
+});
+
+describe("resolveFooterPointerEvents", () => {
+	test("lets touches through an overlay footer's own boxes, which paint nothing", () => {
+		expect(resolveFooterPointerEvents("overlay")).toBe("box-none");
+	});
+
+	test("leaves a static footer alone, since it is opaque chrome", () => {
+		expect(resolveFooterPointerEvents("static")).toBeUndefined();
+	});
+});
+
+describe("resolveFooterTouchBand", () => {
+	test("covers the strip from the content's bottom edge up, and everything under it", () => {
+		expect(resolveFooterTouchBand({ height: 44, placement: "overlay", safeAreaBottom: 34 })).toBe(
+			44 + SCREEN_FLOATING_BOTTOM_GAP + 34
+		);
+	});
+
+	test("reaches the same height above the content on a phone with no inset", () => {
+		const above = (safeAreaBottom: number) =>
+			resolveFooterTouchBand({ height: 60, placement: "overlay", safeAreaBottom }) - safeAreaBottom;
+		expect(above(0)).toBe(above(34));
+	});
+
+	test("is absent by default and for a height that is not one", () => {
+		for (const height of [0, -8]) {
+			expect(resolveFooterTouchBand({ height, placement: "overlay", safeAreaBottom: 34 })).toBe(0);
+		}
+	});
+
+	test("is absent from a static footer, which already takes every touch", () => {
+		expect(resolveFooterTouchBand({ height: 44, placement: "static", safeAreaBottom: 34 })).toBe(0);
 	});
 });
 

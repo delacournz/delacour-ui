@@ -30,13 +30,27 @@ const PREVIEWS_SPEC = {
 	timeout: "15m",
 } satisfies WardenE2eSpec;
 
+/** The interaction suite: one deep link and a few touches per test. */
+const INTERACTIONS_SPEC = {
+	actionTimeout: "30s",
+	assertionTimeout: "8s",
+	bundleId: BUNDLE_ID,
+	timeout: "3m",
+} satisfies WardenE2eSpec;
+
 /**
  * warden for the playground: the dev client `warden dev ios` installs, and the
  * `previews` suite `bun run previews` drives — one spec per component under
  * `e2e/previews/`, on the dev client against a Metro warden starts for the
  * run, N leased simulators sharing it (`--count N`).
  *
- * The suite selects by `--specs <components>`, never by the git diff: which
+ * The `interactions` suite holds what only a device can answer about a touch —
+ * which view takes it, on each platform's own hit testing. Its specs open a demo
+ * on `/preview` in the repacked `simulator` build, with no Metro. A repack does
+ * not notice an edit under `packages/`, so run `warden repack <platform> --force`
+ * first: `warden e2e interactions --all --platform ios|android`. Signoff does not run it.
+ *
+ * The `previews` suite selects by `--specs <components>`, never by the git diff: which
  * demos need recapturing is a question of source hashes that
  * `scripts/capture-previews.ts` answers before it calls `warden e2e`.
  */
@@ -69,6 +83,14 @@ export default {
 			jobTimeoutMs: 30 * 60_000,
 			spec: PREVIEWS_SPEC,
 			// Selection is always explicit (`--specs`), so nothing here maps changes to specs.
+			unmatched: "skip",
+			unmapped: "run",
+		},
+		interactions: {
+			project: "playground",
+			specsDir: "e2e/interactions",
+			app: { kind: "simulator" },
+			spec: INTERACTIONS_SPEC,
 			unmatched: "skip",
 			unmapped: "run",
 		},

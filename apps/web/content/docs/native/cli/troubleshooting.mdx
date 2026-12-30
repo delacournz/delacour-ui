@@ -139,6 +139,12 @@ Files at those paths were there before the CLI was, so it stopped without writin
 `--src <dir>` to give the copies a directory of their own, or `--overwrite` to take the registry's. See
 [In a package that already has files](/docs/native/cli/init#in-a-package-that-already-has-files).
 
+### `biome lint` fails on the copied files, or doctor warns on Biome
+
+The recommended rules reject Tailwind's directives, a token declared once per theme, and an index
+used as a key. `doctor` runs the project's own Biome and names each setting to change. The block to paste is
+in [If the project lints with Biome](/docs/native/cli/init#if-the-project-lints-with-biome).
+
 ### `update` left conflict markers in a file
 
 You and the registry changed the same lines, and it will not guess between you. Open the file,

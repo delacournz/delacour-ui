@@ -1,10 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { x } from "tinyexec";
 import { add } from "../src/commands/add";
+import { type Check, runBiomeCheck } from "../src/commands/doctor";
 import { init } from "../src/commands/init";
-import { readConfig } from "../src/config/resolve";
+import { loadConfig, readConfig } from "../src/config/resolve";
 import { CONFIG_VERSION } from "../src/config/schema";
 import { contentHash } from "../src/lock/hash";
 import { readLock } from "../src/lock/lock";
@@ -79,6 +81,74 @@ describe("add, in a workspace whose catalog holds an older major", () => {
 			{ name: "tailwind-variants", declared: "3.3.1", required: "^4.0.0", catalog: "catalog:" },
 		]);
 		expect(result?.dependencies.satisfied).not.toContain("tailwind-variants");
+	});
+});
+
+/**
+ * Everything the CLI copies, under the Biome config a project starts with.
+ *
+ * The overrides are read out of the docs page rather than repeated here, so the
+ * block a reader pastes is the block this proves sufficient.
+ */
+describe("every component, in a project that lints with Biome", () => {
+	const biome = join(REGISTRY, "../node_modules/.bin/biome");
+	const page = join(REGISTRY, "../apps/web/content/docs/native/cli/init.mdx");
+	const recommended = { linter: { rules: { preset: "recommended" } } };
+	let root: string;
+
+	const configure = (config: string) => writeFile(join(root, "biome.json"), config);
+	const check = async (): Promise<Check> => runBiomeCheck(await loadConfig(root));
+	const lint = () => x(biome, ["lint", "--diagnostic-level=error", "src"], { nodeOptions: { cwd: root } });
+	const documented = async (): Promise<object> => {
+		const block = /```json title="biome\.json"\n([\s\S]*?)```/.exec(await readFile(page, "utf-8"))?.[1];
+		return JSON.parse(block ?? "null") as object;
+	};
+
+	beforeAll(async () => {
+		root = await scaffold("expo-app");
+		await mkdir(join(root, "node_modules/.bin"), { recursive: true });
+		await symlink(biome, join(root, "node_modules/.bin/biome"));
+		await init([], { ...SHARED, cwd: root });
+		await add([], { ...SHARED, all: true, cwd: root });
+	});
+
+	test("doctor has nothing to say when the project has no Biome config", async () => {
+		expect((await check()).status).toBe("pass");
+	});
+
+	test("a stock config fails on them, and doctor names each setting", async () => {
+		await configure(JSON.stringify(recommended));
+		const { fix, status } = await check();
+
+		expect((await lint()).exitCode).toBe(1);
+		expect(status).toBe("warn");
+		expect(fix).toContain("css.parser.tailwindDirectives");
+		expect(fix).toContain("noDuplicateCustomProperties");
+		expect(fix).toContain("noArrayIndexKey");
+		expect(fix).not.toContain("noExcessiveCognitiveComplexity");
+	});
+
+	test("the documented overrides are enough", async () => {
+		await configure(JSON.stringify({ ...recommended, ...(await documented()) }));
+
+		expect((await lint()).exitCode).toBe(0);
+		expect((await check()).status).toBe("pass");
+	});
+
+	test("a rule the project turned on itself is named too", async () => {
+		const rules = { preset: "recommended", complexity: { noExcessiveCognitiveComplexity: "error" } };
+		await configure(JSON.stringify({ ...(await documented()), linter: { rules } }));
+		const { fix, status } = await check();
+
+		expect(status).toBe("warn");
+		expect(fix).toContain("complexity/noExcessiveCognitiveComplexity");
+		expect(fix).not.toContain("noArrayIndexKey");
+	});
+
+	test("a config Biome refuses is skipped, not blamed on the components", async () => {
+		await configure("{ bad");
+
+		expect((await check()).status).toBe("skip");
 	});
 });
 

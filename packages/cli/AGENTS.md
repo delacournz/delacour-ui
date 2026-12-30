@@ -80,6 +80,7 @@ src/
 │   ├── write-files.ts    plan every file before writing any of it
 │   ├── installed.ts      which registry items are on disk, from the index alone
 │   ├── formatter.ts      find and run the project's own Biome or Prettier, over stdin
+│   ├── biome.ts          what the project's own Biome says about the copied files, for doctor
 │   ├── git.ts            whether a file has changes git has not got
 │   ├── exports-map.ts, package-scaffold.ts, shared-package.ts   the shared-package layout
 │   └── uniwind-env.ts    the type-shim constants
@@ -615,6 +616,15 @@ corrupts both. `ui/output.ts` routes every error to stderr and drops everything 
 
 `runChecks()` returns the results and prints nothing; `doctor()` prints them. The MCP server calls
 the first — writing a report to stdout would corrupt the protocol.
+
+### The Biome check runs the project's Biome
+
+`project/biome.ts` lints the copied directories with the project's own binary and keeps the errors on files
+the lock records, instead of reading `biome.json`: `extends` hides settings, and a rule may be one only that
+project turned on. It warns and never fails. `init.mdx`'s `biome.json` block is the documented answer,
+and `test/init-add.test.ts` pastes that block over a stock config and lints everything `add --all` copies,
+so a component that breaks another recommended rule fails there: fix the component, or add the rule to the
+block and say why.
 
 ### `theme` exists because Uniwind cannot read a `.dark {}` block
 

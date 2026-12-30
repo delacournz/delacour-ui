@@ -125,6 +125,41 @@ plumbing and re-runs of `init` leave it alone.
 </Step>
 </Steps>
 
+## If the project lints with Biome
+
+The copied files are source in your repository, so your linter reads them. Biome's recommended rules
+fail on three things in them, and `init` does not edit your Biome config. Merge this in:
+
+```json title="biome.json"
+{
+  "css": { "parser": { "tailwindDirectives": true } },
+  "overrides": [
+    {
+      "includes": ["**/styles/theme.css"],
+      "linter": { "rules": { "suspicious": { "noDuplicateCustomProperties": "off" } } }
+    },
+    {
+      "includes": ["**/components/ui/**"],
+      "linter": { "rules": { "suspicious": { "noArrayIndexKey": "off" } } }
+    }
+  ]
+}
+```
+
+- **`tailwindDirectives`** lets Biome parse `@source`, `@theme` and `@variant`. Without it every
+  stylesheet here is a syntax error.
+- **`noDuplicateCustomProperties`** counts a token declared under both `@variant light` and
+  `@variant dark` as a duplicate.
+- **`noArrayIndexKey`** fires on lists that never reorder, such as the digits of a countdown.
+
+`noExcessiveCognitiveComplexity` is not an error in the recommended set. If you turned it on, add it to the
+`components/ui` override under `complexity`. `delacour doctor` runs your own Biome over the copied
+files and names each rule still failing, with the path to turn it off for.
+
+That covers `biome lint`. `biome check` also compares formatting and import order, which
+`biome check --write` settles once; [`update`](/docs/native/cli/updating) formats the registry's side
+the same way, so the change does not read as an edit.
+
 ## What it does not change
 
 `tsconfig.json` and `app.config.ts` are **read, never written**.

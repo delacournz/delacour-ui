@@ -50,9 +50,9 @@ export type SliderProps = Omit<ViewProps, "children"> & {
 	isInvalid?: boolean;
 	/** Played on grab and as the value crosses a step. `false` silences it. */
 	haptic?: false | HapticFeedback;
-	/** Fires on every change during the drag. */
+	/** Fires on every change during a drag, and once per assistive step. Never for a `value` passed in from outside. */
 	onChange?: (value: number | number[]) => void;
-	/** Fires once, when the drag is released. Where a network write belongs. */
+	/** Fires once, when a drag is released or an assistive step lands. Where a network write belongs. */
 	onChangeEnd?: (value: number | number[]) => void;
 	/**
 	 * The spoken strings, laid over `DelacourProvider`'s `labels`, which sit over English. A

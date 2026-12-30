@@ -157,6 +157,7 @@
 		"./hooks/use-modal-accessibility": "./src/hooks/use-modal-accessibility.ts",
 		"./hooks/use-navigation-theme": "./src/hooks/use-navigation-theme.ts",
 		"./hooks/use-reduce-transparency": "./src/hooks/use-reduce-transparency.ts",
+		"./hooks/use-screen-bottom-edge": "./src/hooks/use-screen-bottom-edge.ts",
 		"./hooks/use-screen-bottom-inset": "./src/hooks/use-screen-bottom-inset.tsx",
 		"./hooks/use-scroll-sections": "./src/hooks/use-scroll-sections.ts",
 		"./hooks/use-scroll-source": "./src/hooks/use-scroll-source.tsx",

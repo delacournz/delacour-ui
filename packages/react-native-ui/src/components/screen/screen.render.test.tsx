@@ -11,13 +11,13 @@ import {
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { resetAnnouncer } from "../../hooks/use-announce";
 import { LabelsProvider } from "../../hooks/use-labels";
+import { useScreenBottomEdge } from "../../hooks/use-screen-bottom-edge";
 import { useScreenBottomInset } from "../../hooks/use-screen-bottom-inset";
 import { act, fireEvent, renderWithProviders, screen, waitFor } from "../../test/render";
 import { Button } from "../button";
 import { Screen } from "./screen";
 import { type ScreenContextValue, useScreen } from "./screen.context";
 import { SCREEN_FLOATING_BOTTOM_GAP, SCREEN_FOOTER_PADDING } from "./screen.variants";
-import { useChatBottomEdge } from "./use-screen-scroll-insets";
 
 const tap = (name: string) => fireEvent(screen.getByRole("button", { name }), "accessibilityTap");
 
@@ -1022,10 +1022,10 @@ describe("a bottom inset", () => {
 		const captured: {
 			height: SharedValue<number> | null;
 			progress: SharedValue<number> | null;
-			chat: ReturnType<typeof useChatBottomEdge> | null;
+			chat: ReturnType<typeof useScreenBottomEdge> | null;
 		} = { chat: null, height: null, progress: null };
 		function Chat(): null {
-			captured.chat = useChatBottomEdge();
+			captured.chat = useScreenBottomEdge();
 			return null;
 		}
 		function Harness(): ReactElement {

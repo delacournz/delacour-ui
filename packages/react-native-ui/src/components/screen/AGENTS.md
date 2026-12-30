@@ -46,6 +46,7 @@ whole-screen states.
 | `screen.variants.test.ts` | |
 | `use-screen-scroll-insets.ts` | The reserve every scrollable shares |
 | `hooks/use-screen-bottom-inset.tsx` | `Screen.BottomInsetProvider` and `useScreenBottomInset()` — outside the folder, so a list component can read it without pulling in `Screen` |
+| `hooks/use-screen-bottom-edge.ts` | `useScreenBottomEdge()` — the edge a keyboard-lifted list clears, held while the keyboard is up. Needs no `Screen`, so another component's chat list can call it |
 | `lib/bottom-inset.ts` | `resolveBottomEdge` and `resolveBottomObstruction`, the arithmetic every bottom reserve is built from |
 
 ## Design
@@ -197,7 +198,7 @@ whole-screen states.
   the keyboard less its `offset`, over a spacer that already holds `offset`, and
   the lift is fixed when the keyboard starts to open. A bar that hides BECAUSE the
   keyboard opened would shrink the spacer and drop the newest message behind the
-  composer. `useChatBottomEdge` freezes the edge until the keyboard has closed;
+  composer. `useScreenBottomEdge` freezes the edge until the keyboard has closed;
   behind it the bar changes nothing on screen.
 - **With no footer the scroll shadow uses the bar's height itself**, not the
   larger of it and the safe area, so a bar sliding away takes the fade to the

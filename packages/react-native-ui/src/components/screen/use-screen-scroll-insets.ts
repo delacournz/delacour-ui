@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import {
@@ -13,6 +13,7 @@ import {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
+import { useScreenBottomEdge } from "../../hooks/use-screen-bottom-edge";
 import { useScreenBottomInset } from "../../hooks/use-screen-bottom-inset";
 import { resolveBottomEdge } from "../../lib/bottom-inset";
 import { useScreenPart } from "./screen.context";
@@ -137,60 +138,6 @@ export type ChatComposerSpacer = {
 	total: number;
 };
 
-/** How long the bottom edge must hold still before {@link useChatBottomEdge} re-renders with it. */
-const BOTTOM_EDGE_SETTLE_MS = 100;
-
-/**
- * The bottom edge a chat list clears, held still while the keyboard is up.
- *
- * A chat list is lifted by `keyboardHeight - offset`, on top of a spacer that
- * already holds `offset`. The two only cancel out when they are the same number,
- * and the lift is fixed when the keyboard starts to open. So a bar that hides
- * BECAUSE the keyboard opened must not shrink the spacer: the newest message
- * would drop behind the composer by the bar's height. Behind an open keyboard
- * the bar's height changes nothing on screen, and the edge catches up once the
- * keyboard has closed.
- *
- * `edge` drives the spacer on the UI thread. `offset` is the same number as JS
- * state, for the scroller props that take one, and settles after the bar stops
- * so that hiding it is one re-render rather than one per frame.
- */
-export function useChatBottomEdge(): { edge: SharedValue<number>; offset: number } {
-	const { bottom } = useSafeAreaInsets();
-	const bottomInset = useScreenBottomInset();
-	const keyboard = useReanimatedKeyboardAnimation();
-	const [offset, setOffset] = useState(() =>
-		resolveBottomEdge({ bottomInset: bottomInset.value, safeAreaBottom: bottom })
-	);
-	const edge = useSharedValue(offset);
-	const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-	const settle = (next: number) => {
-		if (timer.current) clearTimeout(timer.current);
-		timer.current = setTimeout(() => setOffset(next), BOTTOM_EDGE_SETTLE_MS);
-	};
-
-	useEffect(() => {
-		return () => {
-			if (timer.current) clearTimeout(timer.current);
-		};
-	}, []);
-
-	useAnimatedReaction(
-		() => ({
-			isClosed: keyboard.progress.value === 0,
-			next: resolveBottomEdge({ bottomInset: bottomInset.value, safeAreaBottom: bottom }),
-		}),
-		({ isClosed, next }) => {
-			if (!isClosed || next === edge.value) return;
-			edge.value = next;
-			scheduleOnRN(settle, next);
-		}
-	);
-
-	return { edge, offset };
-}
-
 /**
  * The STATIC layout spacer a chat list reserves for the composer. Live growth
  * and keyboard motion go through the UI-thread values above, never here.
@@ -216,7 +163,7 @@ export function useChatComposerBaseSpacerHeight(estimatedFooterHeight = 0): Chat
 /** {@link useChatComposerBaseSpacerHeight}, with the live height and the lift offset `Screen.ChatList` needs beside it. */
 export function useChatComposerSpacer(estimatedFooterHeight = 0) {
 	const measured = useFooterBaselineHeight(estimatedFooterHeight);
-	const { edge, offset } = useChatBottomEdge();
+	const { edge, offset } = useScreenBottomEdge();
 	const occupancy = footerOccupancy(measured, offset);
 	const spacer: ChatComposerSpacer = { gap: CHAT_COMPOSER_GAP, occupancy, total: occupancy + CHAT_COMPOSER_GAP };
 	const occupancyStyle = useAnimatedStyle(() => ({ height: footerOccupancy(measured, edge.value) }));

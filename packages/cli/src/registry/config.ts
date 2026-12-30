@@ -863,6 +863,10 @@ export const ITEM_META: Record<string, ItemMeta> = {
 		title: "useReduceTransparency",
 		description: "Whether iOS's Reduce Transparency is on, live, so a blur can swap for an opaque wash.",
 	},
+	"use-screen-bottom-edge": {
+		title: "useScreenBottomEdge",
+		description: "The bottom edge a keyboard-lifted list clears, held still while the keyboard is up.",
+	},
 	"use-screen-bottom-inset": {
 		title: "useScreenBottomInset",
 		description: "What a bar drawn outside every screen occupies, for a scrollable that has to clear it.",

@@ -3928,6 +3928,7 @@
 				"use-keyboard-state-sync",
 				"use-labels",
 				"use-minimum-hit-target",
+				"use-screen-bottom-edge",
 				"use-screen-bottom-inset",
 				"use-scroll-source",
 				"use-theme-color"
@@ -6478,6 +6479,27 @@
 			"devDependencies": [],
 			"files": [
 				"hooks/use-reduce-transparency.ts"
+			]
+		},
+		{
+			"name": "use-screen-bottom-edge",
+			"type": "registry:hook",
+			"title": "useScreenBottomEdge",
+			"description": "The bottom edge a keyboard-lifted list clears, held still while the keyboard is up.",
+			"registryDependencies": [
+				"bottom-inset",
+				"use-screen-bottom-inset"
+			],
+			"dependencies": [],
+			"expoDependencies": [
+				"react-native-keyboard-controller",
+				"react-native-reanimated",
+				"react-native-safe-area-context",
+				"react-native-worklets"
+			],
+			"devDependencies": [],
+			"files": [
+				"hooks/use-screen-bottom-edge.ts"
 			]
 		},
 		{

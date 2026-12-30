@@ -149,6 +149,15 @@ const spacer = useAnimatedStyle(() => ({
 }));
 ```
 
+A chat list the keyboard lifts by `keyboardHeight - offset` uses `useScreenBottomEdge()` instead. It holds the edge still while the keyboard is up, so a bar that hides then does not move the newest message.
+
+```tsx
+const { edge, offset } = useScreenBottomEdge();
+const spacer = useAnimatedStyle(() => ({ height: composerHeight + edge.value }));
+```
+
+Pass `offset` to the list as its keyboard offset, and put `spacer` at the end of its content.
+
 ## Keyboard toolbars
 
 Pass how far a keyboard toolbar's top edge stands above the keyboard as `keyboardOffset` and a sticky footer sits on top of the bar, with a `keyboardAware` scroll area clearing both.
@@ -299,6 +308,7 @@ Pinned chrome at the bottom, and the part that rides the keyboard.
 ### `Screen.BottomInsetProvider`
 
 `useScreenBottomInset()` returns the nearest one's height as a read-only shared value, or 0 with none.
+`useScreenBottomEdge()` returns `{ edge, offset }`: the larger of that and the safe area, as a shared value and as a number.
 
 <TypeTable
   type={{

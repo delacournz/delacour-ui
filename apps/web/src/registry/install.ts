@@ -12667,7 +12667,7 @@ export const install = {
 		expo: ["@legendapp/list", "expo-linear-gradient", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 86,
+		fileCount: 87,
 		groups: [
 			{
 				name: "scroll-text",
@@ -12910,6 +12910,14 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-screen-bottom-inset.tsx", target: "src/hooks/use-screen-bottom-inset.tsx" },
+				],
+			},
+			{
+				name: "use-screen-bottom-edge",
+				title: "useScreenBottomEdge",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-screen-bottom-edge.ts", target: "src/hooks/use-screen-bottom-edge.ts" },
 				],
 			},
 			{
@@ -19043,7 +19051,7 @@ export const install = {
 		expo: ["@legendapp/list", "expo-linear-gradient", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 77,
+		fileCount: 78,
 		groups: [
 			{
 				name: "screen",
@@ -19272,6 +19280,14 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-screen-bottom-inset.tsx", target: "src/hooks/use-screen-bottom-inset.tsx" },
+				],
+			},
+			{
+				name: "use-screen-bottom-edge",
+				title: "useScreenBottomEdge",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-screen-bottom-edge.ts", target: "src/hooks/use-screen-bottom-edge.ts" },
 				],
 			},
 			{
@@ -20436,7 +20452,7 @@ export const install = {
 		expo: ["@legendapp/list", "expo-linear-gradient", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 106,
+		fileCount: 107,
 		groups: [
 			{
 				name: "page-header",
@@ -20715,6 +20731,14 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-screen-bottom-inset.tsx", target: "src/hooks/use-screen-bottom-inset.tsx" },
+				],
+			},
+			{
+				name: "use-screen-bottom-edge",
+				title: "useScreenBottomEdge",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-screen-bottom-edge.ts", target: "src/hooks/use-screen-bottom-edge.ts" },
 				],
 			},
 			{

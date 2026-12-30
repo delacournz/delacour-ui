@@ -19,4 +19,5 @@ added to an open keyboard. The nearest provider wins, and `height={0}` opts a sc
 provider nothing changes.
 
 `useScreenBottomInset()` reads the value for a scrollable of your own, with `resolveBottomEdge` and
-`resolveBottomObstruction` for the arithmetic.
+`resolveBottomObstruction` for the arithmetic. `useScreenBottomEdge()` is the same for a list the keyboard
+lifts, and holds still while the keyboard is up.

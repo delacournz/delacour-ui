@@ -1,3 +1,4 @@
+export { type ScreenBottomEdge, useScreenBottomEdge } from "../../hooks/use-screen-bottom-edge";
 export {
 	ScreenBottomInsetProvider,
 	type ScreenBottomInsetProviderProps,

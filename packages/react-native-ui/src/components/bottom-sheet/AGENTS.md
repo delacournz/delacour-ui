@@ -142,8 +142,9 @@ read those before touching behaviour, because behaviour is not here.
   separate registries, and `BackHandler` calls the newest listener first. The
   engine re-subscribes when its methods change, so after a parent render the
   sheet's listener is newer than a dialog's. The root turns `closeOnBack` off
-  while `topOverlay()` of the `OverlayProvider` registry is set, so back closes
-  the dialog and not the sheet under it.
+  while `topOverlay()` of the `OverlayProvider` registry is an entry other than the
+  sheet's own, so back closes the dialog and not the sheet under it. A sheet opened
+  from a dialog is that top entry, so it closes first.
 - **`Footer.sticky` defaults to `false`**, matching `Screen.Footer`, and this is
   the one engine default the skin overrides. A pinned footer takes
   `padding={BOTTOM_SHEET_FOOTER_PADDING}` through the engine's prop rather
@@ -152,7 +153,7 @@ read those before touching behaviour, because behaviour is not here.
   the test asserts it carries no vertical padding.
 - **A modal sheet hides the app from screen readers, scrim or not.** The engine's
   panel `accessibilityViewIsModal` hides only its siblings in the teleport host,
-  not the app, and sheets are not in `OverlayProvider`'s registry. So while a
+  not the app, and a sheet is in `OverlayProvider`'s registry only when opened over an overlay. So while a
   sheet is open, `modal` (the engine's root prop, default true) and the top of its
   host, and presented beside the app (the `"root"` host or the window layer), `Container` registers with
   `BottomSheetProvider`, which sets `accessibilityElementsHidden` and
@@ -171,7 +172,8 @@ read those before touching behaviour, because behaviour is not here.
   enclosing `BottomSheet.Host` still win (`explicitSheetHost`). It needs `OverlayProvider`: under
   `BottomSheetProvider` alone a sheet goes to the engine's nearest host, as before.
 - **A sheet opened over a dialog draws over it.** While an overlay is up, an opening sheet
-  registers with it as `sheet:<id>` and takes its `zIndex`. A sheet opened first stays under
+  registers with it, under the id `BottomSheetRoot` puts in `BottomSheetOverlayIdContext`, and
+  takes its `zIndex`. A sheet opened first stays under
   the dialog that comes after.
 - **The overlay's opacity is 1**, because `--overlay` carries its own alpha and
   the two theme variants carry different ones. `BOTTOM_SHEET_OVERLAY_OPACITY`

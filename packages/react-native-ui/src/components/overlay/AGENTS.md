@@ -49,7 +49,7 @@ imports an overlay never resolves it. The consequence is the same one thing to d
   band the later open is on top, and a re-open brings an overlay forward. The number is base plus
   **rank** in the band, never the raw open counter, so a long session cannot walk a dialog into
   the popover band — a test opens five thousand to prove it. A sheet opened while
-  a dialog or popover is up joins this registry in that overlay's band, as `sheet:<id>`, so it draws
+  a dialog or popover is up joins this registry in that overlay's band, so it draws
   over the dialog it was opened from. A sheet opened with nothing over it stays in its own.
 - **The registry entry lives exactly as long as `Overlay.Portal` is mounted.** Mount the portal
   only while `useOverlayPresence().isPresent`, and the registry, the z-order and the back button

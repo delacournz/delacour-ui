@@ -60,6 +60,28 @@ describe("add, in a project on an older major of a package the library needs", (
 	});
 });
 
+describe("add, in a workspace whose catalog holds an older major", () => {
+	test("compares the catalog's version rather than reading catalog: as any", async () => {
+		const root = await scaffold("expo-monorepo");
+		const app = join(root, "apps/mobile");
+		await patchJson(join(root, "package.json"), (pkg) => ({
+			...pkg,
+			workspaces: { packages: ["apps/*", "packages/*"], catalog: { "tailwind-variants": "3.3.1" } },
+		}));
+		await patchJson(join(app, "package.json"), (pkg) => ({
+			...pkg,
+			dependencies: { ...(pkg.dependencies as Record<string, string>), "tailwind-variants": "catalog:" },
+		}));
+
+		const result = await add(["button"], { ...SHARED, cwd: app });
+
+		expect(result?.dependencies.outdated).toEqual([
+			{ name: "tailwind-variants", declared: "3.3.1", required: "^4.0.0", catalog: "catalog:" },
+		]);
+		expect(result?.dependencies.satisfied).not.toContain("tailwind-variants");
+	});
+});
+
 describe("init and add, in a plain Expo app", () => {
 	let root: string;
 
@@ -251,6 +273,13 @@ describe("a shared package in a monorepo", () => {
 		expect(separator).not.toContain("@registry/");
 	});
 });
+
+async function patchJson(
+	path: string,
+	change: (json: Record<string, unknown>) => Record<string, unknown>
+): Promise<void> {
+	await writeFile(path, JSON.stringify(change(JSON.parse(await readFile(path, "utf-8"))), null, 2));
+}
 
 async function read(root: string, path: string): Promise<string> {
 	return readFile(join(root, path), "utf-8");

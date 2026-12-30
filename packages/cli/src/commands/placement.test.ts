@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { NO_CATALOGS } from "../project/catalogs";
 import type { ProjectInfo } from "../project/detect";
 import { defaultPlacement } from "./init";
 
@@ -14,6 +15,7 @@ function project(overrides: Partial<ProjectInfo>): ProjectInfo {
 		packageRoot: null,
 		packageJson: null,
 		workspaceRoot: null,
+		catalogs: NO_CATALOGS,
 		packageManager: "bun",
 		appRoot: null,
 		expoVersion: null,

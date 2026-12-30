@@ -72,6 +72,7 @@ src/
 │   ├── aliases.ts        tsconfig paths → an import prefix per namespace
 │   ├── css.ts            the managed @source block, and reading it back for doctor
 │   ├── metro.ts          wrapping the export with withUniwindConfig
+│   ├── catalogs.ts       what a workspace's `catalog:` versions stand for
 │   ├── package-manager.ts  the expo install / pm add split, and NPM_RANGES (plain packages at the library's range)
 │   ├── jsonc.ts          tsconfig.json is JSONC and usually has comments
 │   ├── css-entry.ts      the Tailwind entry an app already has
@@ -656,9 +657,16 @@ A pinned package already in `package.json` **below** its range counts as missing
 again at the range (`DependencyPlan.outdated` says which, and from what). A name alone was the test
 once: a project on `tailwind-variants` 3 took an update whose `lib/tv.ts` imports
 `tailwind-variants/config`, an entry only 4 has, and every suite reaching a `tv()` failed with
-`Cannot find module`. `belowRange` reads an exact version, `^`, `~` or `>=`; a `catalog:`,
+`Cannot find module`. `belowRange` reads an exact version, `^`, `~` or `>=`; a
 `workspace:`, tag or URL is left alone, and so is a version **above** the range — moving someone's
 dependency back a major is not the CLI's call.
+
+**A `catalog:` is compared at the version it stands for.** `project/catalogs.ts` reads the workspace root's
+catalogs — Bun's in `package.json`, pnpm's in `pnpm-workspace.yaml`, Yarn's in `.yarnrc.yml` — into
+`ProjectInfo.catalogs`. One below the range is in `outdated` with its `catalog` spec but **not** in `missing`:
+`bun add x@^4` replaces the app's `catalog:` with a range of its own and leaves the workspace on two
+versions, so the report says to raise the catalog instead. The YAML is read line by line, because two levels of
+`name: version` do not justify a parser in the bundle; a `catalog:` that resolves to nothing is left alone.
 
 ### `update` reads an old ref out of git when the registry is a directory
 

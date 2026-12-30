@@ -4,10 +4,10 @@ import { z } from "zod";
 import { findConfig, readConfig } from "../config/resolve";
 import { CONFIG_FILENAME } from "../config/schema";
 import { detectProject } from "../project/detect";
-import { commandLine } from "../project/package-manager";
+import { commandLine, type DependencyPlan } from "../project/package-manager";
 import { createRegistryClient } from "../registry/client";
 import { resolveItemGraph } from "../registry/resolve";
-import { type AddResult, add } from "./add";
+import { type AddResult, add, describeOutdated } from "./add";
 import { runChecks } from "./doctor";
 import { init } from "./init";
 import { type UpdateResult, update } from "./update";
@@ -316,6 +316,8 @@ function describeUpdate(result: UpdateResult): string[] {
 		lines.push("Not installed. Run from the app:", ...groups.map((group) => `  ${commandLine(group)}`));
 	}
 
+	if (result.dependencies) lines.push(...describeStale(result.dependencies));
+
 	for (const entry of result.missing) {
 		lines.push(
 			`Not added: ${entry.name}, needed by ${entry.neededBy.join(", ")} — the project does not hold it. Ask before calling add_components for it.`
@@ -356,6 +358,13 @@ function describeConfig(config: UpdateResult["config"]): string[] {
 	];
 }
 
+/** The packages the workspace catalog holds too low, which no install here puts right. */
+function describeStale(dependencies: DependencyPlan): string[] {
+	return dependencies.outdated
+		.filter((entry) => entry.catalog !== undefined)
+		.map((entry) => `Too old, and not installed over: ${describeOutdated(entry)}.`);
+}
+
 /**
  * Everything `add` would have printed, which under `--silent` it did not.
  *
@@ -367,8 +376,12 @@ function describeAdd(result: AddResult): string[] {
 	const { dependencies } = result;
 	const lines = [`Added ${result.items.join(", ")} — ${result.written} files.`];
 
+	const stale = describeStale(dependencies);
+	lines.push(...stale);
+
 	if (dependencies.missing.length === 0) {
-		if (dependencies.wanted.length > 0) lines.push("Every package they need is already installed.");
+		if (dependencies.wanted.length > 0 && stale.length === 0)
+			lines.push("Every package they need is already installed.");
 	} else if (result.installed) {
 		lines.push(`Installed: ${dependencies.missing.join(", ")}.`);
 	} else {

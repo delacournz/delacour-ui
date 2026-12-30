@@ -169,6 +169,48 @@ describe("planDependencies", () => {
 	});
 });
 
+describe("planDependencies, against a workspace catalog", () => {
+	const request = {
+		packageManager: "bun",
+		expoDependencies: [],
+		dependencies: ["tailwind-variants", "cn"],
+		devDependencies: [],
+	} as const;
+	const packageJson = { dependencies: { "tailwind-variants": "catalog:", cn: "catalog:ui" } };
+	const older = { default: { "tailwind-variants": "3.3.1" }, named: { ui: { cn: "^0.5.0" } } };
+
+	test("a catalog version below the range is outdated, not satisfied", () => {
+		const plan = planDependencies(request, packageJson, older);
+
+		expect(plan.outdated).toEqual([
+			{ name: "tailwind-variants", declared: "3.3.1", required: "^4.0.0", catalog: "catalog:" },
+		]);
+		expect(plan.satisfied).toEqual(["cn"]);
+	});
+
+	test("it is not installed over, since that would swap the app's catalog: for a range of its own", () => {
+		const plan = planDependencies(request, packageJson, older);
+
+		expect(plan.missing).toEqual([]);
+		expect(plan.groups).toEqual([]);
+	});
+
+	test("a catalog version inside the range is satisfied", () => {
+		const plan = planDependencies(request, packageJson, {
+			default: { "tailwind-variants": "^4.1.0" },
+			named: { ui: { cn: "0.5.2" } },
+		});
+
+		expect(plan.satisfied).toEqual(["cn", "tailwind-variants"]);
+		expect(plan.outdated).toEqual([]);
+	});
+
+	test("an entry the catalog does not hold is left alone, as a tag is", () => {
+		const plan = planDependencies(request, packageJson, { default: {}, named: {} });
+		expect(plan.satisfied).toEqual(["cn", "tailwind-variants"]);
+	});
+});
+
 describe("commandLine", () => {
 	test("renders a group as the line a user could paste", () => {
 		const [group] = installCommands({ ...NONE, packageManager: "pnpm", expoDependencies: ["react-native-svg"] });

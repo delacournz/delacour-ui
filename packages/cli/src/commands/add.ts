@@ -11,6 +11,7 @@ import {
 	type InstallRequest,
 	missingPackages,
 	narrowRequest,
+	type OutdatedPackage,
 	type PackageChoice,
 	packageChoices,
 	planDependencies,
@@ -214,7 +215,7 @@ export async function settleDependencies(
 		dependencies: collect(items, "dependencies"),
 		devDependencies: collect(items, "devDependencies"),
 	};
-	const plan = planDependencies(request, project.packageJson);
+	const plan = planDependencies(request, project.packageJson, project.catalogs);
 
 	reportDependencies(plan, output);
 
@@ -225,7 +226,9 @@ export async function settleDependencies(
 	}
 
 	const install =
-		chosen.size === plan.missing.length ? plan : planDependencies(narrowRequest(request, chosen), project.packageJson);
+		chosen.size === plan.missing.length
+			? plan
+			: planDependencies(narrowRequest(request, chosen), project.packageJson, project.catalogs);
 
 	for (const group of install.groups) {
 		await output.task(`${group.label}: ${group.packages.join(", ")}`, () =>
@@ -235,7 +238,7 @@ export async function settleDependencies(
 
 	const declined = new Set(plan.missing.filter((name) => !chosen.has(name)));
 	if (declined.size > 0) {
-		const left = planDependencies(narrowRequest(request, declined), project.packageJson);
+		const left = planDependencies(narrowRequest(request, declined), project.packageJson, project.catalogs);
 		output.warn(
 			[
 				`Not installed — the components that need ${declined.size === 1 ? "it" : "these"} will not build until you run:`,
@@ -399,9 +402,7 @@ function reportDependencies(plan: DependencyPlan, output: Output): void {
 	if (plan.wanted.length === 0) return;
 
 	const lines = plan.groups.map((group) => `  ${style.code(commandLine(group))}`);
-	for (const entry of plan.outdated) {
-		lines.push(`  ${style.dim(`${entry.name} is ${entry.declared} here; the components need ${entry.required}`)}`);
-	}
+	for (const entry of plan.outdated) lines.push(`  ${style.dim(describeOutdated(entry))}`);
 	if (plan.satisfied.length > 0) {
 		lines.push(`  ${style.dim(`already installed — ${plan.satisfied.join(", ")}`)}`);
 	}
@@ -409,11 +410,23 @@ function reportDependencies(plan: DependencyPlan, output: Output): void {
 	output.info(
 		[
 			plan.missing.length === 0
-				? `Needs ${count(plan.wanted, "external package")}, all already here.`
+				? `Needs ${count(plan.wanted, "external package")}, ${plan.outdated.length === 0 ? "all already here" : "none to install"}.`
 				: `Needs ${count(plan.wanted, "external package")}, ${plan.missing.length} not here yet:`,
 			...lines,
 		].join("\n")
 	);
+}
+
+/**
+ * One package too old for the components, and where that is put right.
+ *
+ * A version the workspace catalog sets is not installed over, so it is the one
+ * line here with something left for the reader to do.
+ */
+export function describeOutdated(entry: OutdatedPackage): string {
+	const line = `${entry.name} is ${entry.declared} here; the components need ${entry.required}`;
+	if (entry.catalog === undefined) return line;
+	return `${line} — raise it in the workspace catalog (${entry.catalog}) and re-run your install`;
 }
 
 /**

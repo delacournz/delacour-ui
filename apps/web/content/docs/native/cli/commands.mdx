@@ -114,6 +114,14 @@ too, and is installed again at the library's range. The report says which, and f
 
 A newer version than the range is left alone.
 
+A `catalog:` dependency is compared at the version your workspace catalog gives it. If that is too
+old, `add` names it and installs nothing over it, because doing so would swap your `catalog:` for a
+range of its own. Raise the version in the catalog and run your install:
+
+```txt
+│    tailwind-variants is 3.3.1 here; the components need ^4.0.0 — raise it in the workspace catalog (catalog:) and re-run your install
+```
+
 Then it asks which to install, one checkbox per missing package, all ticked, each naming the
 command it goes through and the components that need it:
 

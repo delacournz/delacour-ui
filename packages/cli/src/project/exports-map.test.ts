@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { ConfigPaths } from "../config/schema";
-import { buildExportsMap } from "./exports-map";
+import { buildExportsMap, mergeExports } from "./exports-map";
 
 const PATHS: ConfigPaths = {
 	ui: "src/components/ui",
@@ -99,5 +99,58 @@ describe("nested namespaces", () => {
 
 		expect(map["./icons/central"]).toBe("./src/lib/icons/central.ts");
 		expect(map["./lib/icons/central"]).toBeUndefined();
+	});
+});
+
+describe("mergeExports", () => {
+	const paths: ConfigPaths = {
+		ui: "src/components/ui",
+		lib: "src/lib",
+		hooks: "src/hooks",
+		styles: "src/styles",
+		icons: "src/lib/icons",
+	};
+	const generated = { "./button": "./src/components/ui/button/index.ts", "./lib/cn": "./src/lib/cn.ts" };
+
+	test("keeps every entry it did not write: conditions, patterns, nulls and plain paths", () => {
+		const existing = {
+			".": { types: "./src/index.d.ts", default: "./src/index.ts" },
+			"./*": "./src/*.tsx",
+			"./internal/*": null,
+			"./theme": "./src/styles/theme.css",
+			"./lib/native/clock": "./src/lib/native/clock.ts",
+		};
+
+		expect(mergeExports(existing, generated, paths)).toEqual({ ...existing, ...generated });
+	});
+
+	test("keeps the package's own target for a name both want", () => {
+		const existing = { "./button": "./src/button.tsx" };
+		expect(mergeExports(existing, generated, paths)["./button"]).toBe("./src/button.tsx");
+	});
+
+	test("drops an entry it wrote whose file is gone, and follows one whose file was renamed", () => {
+		const existing = {
+			"./gone": "./src/components/ui/gone/index.ts",
+			"./hooks/use-gone": "./src/hooks/use-gone.ts",
+			"./icons/gone": "./src/lib/icons/gone.ts",
+			"./styles/gone": "./src/styles/gone.css",
+			"./lib/cn": "./src/lib/cn.tsx",
+		};
+
+		expect(mergeExports(existing, generated, paths)).toEqual(generated);
+	});
+
+	test("reads a bare string or a set of conditions as the root entry it stands for", () => {
+		expect(mergeExports("./src/index.ts", generated, paths)["."]).toBe("./src/index.ts");
+		expect(mergeExports({ import: "./src/index.ts" }, generated, paths)["."]).toEqual({ import: "./src/index.ts" });
+	});
+
+	test("leaves the order the package chose, and sorts a map that was sorted", () => {
+		const theirs = { "./z": "./z.ts", "./a": "./a.ts" };
+		expect(Object.keys(mergeExports(theirs, generated, paths))).toEqual(["./z", "./a", "./button", "./lib/cn"]);
+
+		const sorted = { "./a": "./a.ts", "./z": "./z.ts" };
+		expect(Object.keys(mergeExports(sorted, generated, paths))).toEqual(["./a", "./button", "./lib/cn", "./z"]);
 	});
 });

@@ -450,6 +450,31 @@ file for it. `afterImports` reads the entry statement by statement, because an `
 string or a rule is not one. A block an older CLI appended below a rule or an `@source` is moved on the next
 `init --force`; one that is already valid stays put, so imports of the project's own below it keep their order.
 
+### `init` plans before it writes, and stops at a file that is not its own
+
+The inner `add` ran with `overwrite: true`, so `init` in a package that already had a `theme.css` or a hook
+of the same name replaced it without a word. `add` is now two steps — `planCopy` (fetch, resolve, compare;
+writes nothing) and `applyCopy` — and `init` takes the first against a config it has resolved in memory
+(`resolveProjectConfig`), before the config, Metro or the CSS entry is touched. `settleExistingFiles` then
+reads each differing file off the **lock**:
+
+| On disk | `init` |
+| --- | --- |
+| not in the lock | the project's own: ask at a terminal, else throw `ExistingFilesError` with nothing written |
+| in the lock, hash matches | an older copy: refreshed |
+| in the lock, edited | kept, and listed — `init --force` used to reset an edited `theme.css` |
+
+`--overwrite` replaces all three. It throws rather than returning `null` so a script exits non-zero and an
+MCP reply carries the file names. Do not move a write above `planCopy`: a half-set-up package answers
+the next `init` with "already exists".
+
+### A shared package's `exports` are merged, and only generated entries are removed
+
+`mergeExports` keeps everything the package had — conditions, patterns, `null`s, its own order — and adds the
+generated entries. An entry counts as the CLI's when its key and target are exactly what `buildExportsMap`
+gives for a file in a configured directory; one of those missing from the regenerated map is a deleted
+component and goes. A name both want stays the package's, in `SyncResult.kept` → `AddResult.keptExports`.
+
 ### The root layout is printed, not described
 
 Two of the three follow-ups are edits to one file, so `init` prints that file whole —

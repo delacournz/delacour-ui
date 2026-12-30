@@ -23,7 +23,7 @@ import { readTestSetup } from "../project/test-setup";
 import { type PlannedFile, planFiles, writeFiles } from "../project/write-files";
 import { createRegistryClient } from "../registry/client";
 import { resolveItemGraph } from "../registry/resolve";
-import { type RegistryIndexEntry, type RegistryItem, withTests } from "../registry/schema";
+import { type LoadedItem, type RegistryIndexEntry, type RegistryItem, withTests } from "../registry/schema";
 import { DEFAULT_REGISTRY_REF } from "../registry/source";
 import { createOutput, type Output, style } from "../ui/output";
 import { type Check, testChecks } from "./doctor";
@@ -95,6 +95,8 @@ export type AddResult = {
 	renderTests: RenderTestsOutcome | null;
 	/** Under `--tests`, the `test:ui` scripts added to `package.json` — none when the project already had them. */
 	testScripts: TestScriptsResult | null;
+	/** Exports the shared package already pointed somewhere of its own, so a component's is not under that name. */
+	keptExports: string[];
 };
 
 export async function add(names: string[], options: AddOptions): Promise<AddResult | null> {
@@ -113,9 +115,37 @@ export async function add(names: string[], options: AddOptions): Promise<AddResu
 	}
 
 	const config = await loadConfig(options.cwd);
-	const project = await detectProject(config.app.resolved.root);
 	const tests = await chooseTests(config, options.tests);
 
+	const copy = await planCopy(names, config, tests, options, output);
+	if (copy === null) return null;
+
+	const toWrite = await resolveConflicts(copy.planned, options, output);
+	if (toWrite === null) return null;
+
+	return applyCopy(copy, toWrite, config, tests, options, output);
+}
+
+/** Everything a run would copy, fetched and compared with the disk, with none of it written. */
+export type CopyPlan = {
+	requested: readonly string[];
+	items: LoadedItem[];
+	planned: PlannedFile[];
+};
+
+/**
+ * Resolves the graph and plans every file. `null` when nothing was asked for.
+ *
+ * Its own step so `init` can take it before it writes a config, a Metro wrapper
+ * or anything else, and stop with the project exactly as it was.
+ */
+export async function planCopy(
+	names: string[],
+	config: ResolvedConfig,
+	tests: boolean,
+	options: AddOptions,
+	output: Output
+): Promise<CopyPlan | null> {
 	const client = createRegistryClient({
 		cwd: options.cwd,
 		url: options.registry ?? config.registry.url,
@@ -147,9 +177,19 @@ export async function add(names: string[], options: AddOptions): Promise<AddResu
 		return Promise.all(fetched.map((item) => client.loadItem(scope(item))));
 	});
 
-	const planned = await planFiles(items, config);
-	const toWrite = await resolveConflicts(planned, options, output);
-	if (toWrite === null) return null;
+	return { requested, items, planned: await planFiles(items, config) };
+}
+
+/** Writes `toWrite`, records it, and settles what the components need from everything around them. */
+export async function applyCopy(
+	{ requested, items, planned }: CopyPlan,
+	toWrite: readonly PlannedFile[],
+	config: ResolvedConfig,
+	tests: boolean,
+	options: AddOptions,
+	output: Output
+): Promise<AddResult> {
+	const project = await detectProject(config.app.resolved.root);
 
 	await writeFiles(toWrite);
 	await recordLock(config, planned, toWrite, options.ref || config.registry.ref || DEFAULT_REGISTRY_REF);
@@ -201,10 +241,10 @@ export async function settleDependencies(
 	options: Pick<AddOptions, "cwd" | "install">,
 	output: Output,
 	choose?: ChoosePackages
-): Promise<Pick<AddResult, "dependencies" | "installed">> {
+): Promise<Pick<AddResult, "dependencies" | "installed" | "keptExports">> {
 	// After the write, so the map is derived from what is on disk rather than
 	// from what this run believed it wrote.
-	await syncPackage(config, items, output);
+	const keptExports = await syncPackage(config, items, output);
 
 	// Into the app, never into a shared package: two copies of a native module
 	// register twice and break at runtime.
@@ -222,7 +262,7 @@ export async function settleDependencies(
 	const chosen = await choosePackagesToInstall(plan, items, options, output, choose);
 	if (chosen.size === 0) {
 		printSkippedInstall(plan, relative(options.cwd, appRoot), output);
-		return { dependencies: plan, installed: false };
+		return { dependencies: plan, installed: false, keptExports };
 	}
 
 	const install =
@@ -248,7 +288,7 @@ export async function settleDependencies(
 	}
 
 	warnAboutNativeRebuild(items, project, chosen, output);
-	return { dependencies: plan, installed: true };
+	return { dependencies: plan, installed: true, keptExports };
 }
 
 /** Picks the packages to install from those offered. `null` is a cancel: install nothing. */
@@ -440,16 +480,26 @@ export function describeOutdated(entry: OutdatedPackage): string {
  * as peers here rather than dependencies is the rule that keeps one copy of each
  * native module in the tree.
  */
-async function syncPackage(config: ResolvedConfig, items: readonly RegistryItem[], output: Output): Promise<void> {
+async function syncPackage(config: ResolvedConfig, items: readonly RegistryItem[], output: Output): Promise<string[]> {
 	const peers = [...collect(items, "expoDependencies"), ...collect(items, "dependencies")];
 	const result = await syncSharedPackage(config, peers);
-	if (!result) return;
+	if (!result) return [];
 
 	output.success(`${result.created ? "Wrote" : "Updated"} package.json — ${result.exportCount} exports`);
+	if (result.kept.length > 0) {
+		output.warn(
+			[
+				"The package already exports these names, so they still reach its own files and not the copied ones:",
+				...result.kept.map((name) => `  ${style.code(name)}`),
+			].join("\n")
+		);
+	}
 
 	if (await linkPackageToApp(config)) {
 		output.info(`Added ${style.code(`"${config.package?.name}": "workspace:*"`)} to the app. Re-run your install.`);
 	}
+
+	return result.kept;
 }
 
 /**

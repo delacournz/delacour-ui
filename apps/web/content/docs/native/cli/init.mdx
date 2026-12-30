@@ -24,6 +24,31 @@ On a project that already has a `native-components.json`, `init` says so and doe
 `--force` is how you mean it. Component names given alongside are still added, as a plain `add`:
 a file you have edited is a conflict it asks about, rather than one it replaces.
 
+## In a package that already has files
+
+`init` compares everything it would copy with what is on disk **before it writes anything**. A file
+that is already there, differs, and is not in `native-components.lock.json` was yours first: a theme,
+a hook, a `lib/cn.ts`. At a terminal it lists those and asks, with "no" as the default. Anywhere else
+it names them and stops with a non-zero exit, and the project is exactly as it was:
+
+```txt
+✗ Setting up would replace 2 files this project already has:
+  src/hooks/use-theme-color.ts
+  src/styles/theme.css
+
+It would also write native-components.json and 24 new files, and wire up Metro and the CSS entry. Nothing was written.
+Pass --overwrite to replace them with the registry's copies, or --src <dir> to copy everything into a directory of its own.
+```
+
+To keep both, give the copies a directory of their own:
+
+```bash
+npx delacour@latest init --src src/native
+```
+
+Under `--force`, a copied file you have edited since is kept and listed, `theme.css` included, and one you
+have not is refreshed. `--overwrite` replaces both.
+
 ## What it changes
 
 <Steps>

@@ -1,11 +1,19 @@
 import { describe, expect, test } from "bun:test";
 import { mergePackageJson, sharedTsconfig } from "./package-scaffold";
 
+const PATHS = {
+	ui: "src/components/ui",
+	lib: "src/lib",
+	hooks: "src/hooks",
+	styles: "src/styles",
+	icons: "src/lib/icons",
+};
+
 const EXPORTS = { "./button": "./src/components/ui/button/index.ts" };
 
 describe("mergePackageJson", () => {
 	test("creates a source-only package with no build step", () => {
-		const result = mergePackageJson(null, { name: "@acme/ui", exports: EXPORTS, peers: [] });
+		const result = mergePackageJson(null, { name: "@acme/ui", exports: EXPORTS, paths: PATHS, peers: [] });
 
 		expect(result.name).toBe("@acme/ui");
 		expect(result.type).toBe("module");
@@ -17,7 +25,7 @@ describe("mergePackageJson", () => {
 	});
 
 	test("exports each component, and never a root barrel", () => {
-		const result = mergePackageJson(null, { name: "@acme/ui", exports: EXPORTS, peers: [] });
+		const result = mergePackageJson(null, { name: "@acme/ui", exports: EXPORTS, paths: PATHS, peers: [] });
 
 		expect(result.exports?.["./button"]).toBe("./src/components/ui/button/index.ts");
 		expect(result.exports?.["."]).toBeUndefined();
@@ -27,6 +35,7 @@ describe("mergePackageJson", () => {
 		const result = mergePackageJson(null, {
 			name: "@acme/ui",
 			exports: EXPORTS,
+			paths: PATHS,
 			peers: ["react-native-reanimated", "clsx"],
 		});
 
@@ -37,7 +46,7 @@ describe("mergePackageJson", () => {
 
 	test("keeps a name the user already chose", () => {
 		const existing = { name: "@theirs/design-system", version: "2.1.0", private: true };
-		const result = mergePackageJson(existing, { name: "@acme/ui", exports: EXPORTS, peers: [] });
+		const result = mergePackageJson(existing, { name: "@acme/ui", exports: EXPORTS, paths: PATHS, peers: [] });
 
 		expect(result.name).toBe("@theirs/design-system");
 		expect(result.version).toBe("2.1.0");
@@ -45,23 +54,34 @@ describe("mergePackageJson", () => {
 
 	test("leaves fields it does not own alone", () => {
 		const existing = { name: "@theirs/ui", scripts: { lint: "biome check ." }, sideEffects: false };
-		const result = mergePackageJson(existing, { name: "@acme/ui", exports: EXPORTS, peers: [] });
+		const result = mergePackageJson(existing, { name: "@acme/ui", exports: EXPORTS, paths: PATHS, peers: [] });
 
 		expect(result.scripts).toEqual({ lint: "biome check ." });
 		expect(result.sideEffects).toBe(false);
 	});
 
-	test("replaces the exports map rather than merging it, so a removed component leaves", () => {
-		const existing = { name: "@acme/ui", exports: { "./gone": "./src/gone/index.ts" } };
-		const result = mergePackageJson(existing, { name: "@acme/ui", exports: EXPORTS, peers: [] });
+	test("merges into the exports the package has, so a removed component leaves and theirs stay", () => {
+		const existing = {
+			name: "@acme/ui",
+			exports: { "./gone": "./src/components/ui/gone/index.ts", "./card": "./src/card/index.ts" },
+		};
+		const result = mergePackageJson(existing, { name: "@acme/ui", exports: EXPORTS, paths: PATHS, peers: [] });
 
-		expect(result.exports).toEqual(EXPORTS);
+		expect(result.exports).toEqual({ ...EXPORTS, "./card": "./src/card/index.ts" });
+	});
+
+	test("keeps a package's main reachable once an exports map would hide it", () => {
+		const existing = { name: "@acme/ui", main: "src/index.ts" };
+		const result = mergePackageJson(existing, { name: "@acme/ui", exports: EXPORTS, paths: PATHS, peers: [] });
+
+		expect(result.exports).toEqual({ ".": "./src/index.ts", ...EXPORTS });
 	});
 
 	test("gives a Delacour package a peer range an alpha can satisfy", () => {
 		const result = mergePackageJson(null, {
 			name: "@acme/ui",
 			exports: EXPORTS,
+			paths: PATHS,
 			peers: ["@delacour/react-native-charts", "clsx"],
 		});
 		// `*` admits no prerelease, so bun would look past the installed alpha
@@ -75,6 +95,7 @@ describe("mergePackageJson", () => {
 		const result = mergePackageJson(existing, {
 			name: "@acme/ui",
 			exports: EXPORTS,
+			paths: PATHS,
 			peers: ["@delacour/react-native-charts", "clsx"],
 		});
 		// bun resolves a peer against the registry even when a dependency on the
@@ -90,6 +111,7 @@ describe("mergePackageJson", () => {
 		const result = mergePackageJson(existing, {
 			name: "@acme/ui",
 			exports: EXPORTS,
+			paths: PATHS,
 			peers: ["react-native-reanimated", "clsx"],
 		});
 

@@ -56,6 +56,11 @@ export function stripJsonc(text: string): string {
 	return output;
 }
 
+/** The indent a JSON file already uses, so a patched `package.json` diffs as a few lines. */
+export function indentOf(raw: string): string {
+	return /^([ \t]+)"/m.exec(raw)?.[1] ?? "\t";
+}
+
 /** Index one past the closing quote, honouring backslash escapes. */
 function endOfString(text: string, start: number): number {
 	let index = start + 1;

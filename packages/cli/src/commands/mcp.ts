@@ -219,6 +219,12 @@ export async function mcp(options: McpOptions): Promise<void> {
 					.optional()
 					.describe("Where that package goes, relative to the workspace root. Defaults to `packages/ui`"),
 				force: z.boolean().optional().describe("Rewrite an existing `native-components.json`"),
+				overwrite: z
+					.boolean()
+					.optional()
+					.describe(
+						"Replace files already here with the registry's. Without it, a file the lock does not record — a theme or a hook the project already had — stops the setup before anything is written, and the reply names it. Ask the user before setting this."
+					),
 				install: z
 					.boolean()
 					.optional()
@@ -227,7 +233,7 @@ export async function mcp(options: McpOptions): Promise<void> {
 					),
 			},
 		},
-		async ({ src, packageName, packagePath, force, install }) => {
+		async ({ src, packageName, packagePath, force, overwrite, install }) => {
 			const result = await init([], {
 				cwd: options.cwd,
 				ref: options.ref,
@@ -236,6 +242,7 @@ export async function mcp(options: McpOptions): Promise<void> {
 				packageName,
 				packagePath,
 				force,
+				overwrite,
 				install: install ?? false,
 				yes: true,
 				silent: true,
@@ -394,6 +401,12 @@ function describeAdd(result: AddResult): string[] {
 
 	if (dependencies.groups.some((group) => group.label === "expo install")) {
 		lines.push("A native module changed — rebuild the dev client; a JS reload will not pick it up.");
+	}
+
+	if (result.keptExports.length > 0) {
+		lines.push(
+			`The shared package already exports ${result.keptExports.join(", ")}, so those names still reach its own files, not the copied ones.`
+		);
 	}
 
 	const { renderTests } = result;

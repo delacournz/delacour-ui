@@ -274,6 +274,137 @@ describe("a shared package in a monorepo", () => {
 	});
 });
 
+/**
+ * A package that had a theme, a hook and exports of its own before the CLI ran.
+ *
+ * `init` used to replace the first two without a word and rewrite the third
+ * from what it had copied, so every import the apps made of the package broke.
+ */
+describe("a shared package that already has its own theme, hooks and exports", () => {
+	const THEME = ":root {\n\t--brand: red;\n}\n";
+	const HOOK = "export const useKeyboardStateSync = () => null;\n";
+	const CSS = '@import "tailwindcss";\n@import "uniwind";\n\n.brand {\n\tcolor: red;\n}\n';
+	const EXPORTS = {
+		".": { types: "./src/index.d.ts", default: "./src/index.ts" },
+		"./theme": "./src/styles/theme.css",
+		"./provider": "./src/provider.tsx",
+		"./cards/*": "./src/cards/*.tsx",
+		...Object.fromEntries(Array.from({ length: 40 }, (_, n) => [`./part-${n}`, `./src/parts/part-${n}.tsx`])),
+	};
+	const OPTIONS = { ...SHARED, packageName: "@acme/ui", packagePath: "packages/ui" } as const;
+
+	async function existingPackage(): Promise<{ root: string; ui: string }> {
+		const root = await scaffold("expo-monorepo");
+		const ui = join(root, "packages/ui");
+		await Bun.write(join(ui, "src/styles/theme.css"), THEME);
+		await Bun.write(join(ui, "src/hooks/use-keyboard-state-sync.tsx"), HOOK);
+		await Bun.write(join(root, "apps/mobile/global.css"), CSS);
+		await Bun.write(
+			join(ui, "package.json"),
+			`${JSON.stringify({ name: "@acme/ui", version: "1.2.0", private: true, exports: EXPORTS }, null, 2)}\n`
+		);
+		return { root, ui };
+	}
+
+	/** Every file in the project, so "nothing was written" is asserted on all of it. */
+	async function snapshot(root: string): Promise<Record<string, string>> {
+		const { readdir } = await import("node:fs/promises");
+		const entries = await readdir(root, { recursive: true, withFileTypes: true });
+		const files = entries.filter((entry) => entry.isFile()).map((entry) => join(entry.parentPath, entry.name));
+		return Object.fromEntries(
+			await Promise.all(files.map(async (path) => [path, await readFile(path, "utf-8")] as const))
+		);
+	}
+
+	test("init names the files it would replace, and writes nothing at all", async () => {
+		const { root } = await existingPackage();
+		const before = await snapshot(root);
+
+		const error = await init([], { ...OPTIONS, cwd: root }).then(
+			() => null,
+			(reason: Error) => reason
+		);
+
+		expect(error?.message).toContain("src/styles/theme.css");
+		expect(error?.message).toContain("src/hooks/use-keyboard-state-sync.tsx");
+		expect(error?.message).toContain("--overwrite");
+		expect(await snapshot(root)).toEqual(before);
+	});
+
+	test("add stops the same way when it is the one setting the package up", async () => {
+		const { root, ui } = await existingPackage();
+		const before = await snapshot(root);
+
+		await expect(add(["button"], { ...SHARED, cwd: ui })).rejects.toThrow("src/styles/theme.css");
+		expect(await snapshot(root)).toEqual(before);
+	});
+
+	test("--overwrite takes the registry's copies", async () => {
+		const { root, ui } = await existingPackage();
+		await init([], { ...OPTIONS, cwd: root, overwrite: true });
+
+		expect(await read(ui, "src/styles/theme.css")).toContain("@variant light");
+	});
+
+	test("--src puts the copies beside the package's own files, and touches neither", async () => {
+		const { root, ui } = await existingPackage();
+		await init([], { ...OPTIONS, cwd: root, src: "src/native" });
+
+		expect(await read(ui, "src/styles/theme.css")).toBe(THEME);
+		expect(await read(ui, "src/hooks/use-keyboard-state-sync.tsx")).toBe(HOOK);
+		await expect(exists(ui, "src/native/styles/theme.css")).resolves.toBe(true);
+	});
+
+	test("keeps every export the package had, through init and every add after it", async () => {
+		const { root, ui } = await existingPackage();
+		await init([], { ...OPTIONS, cwd: root, overwrite: true });
+		const result = await add(["badge"], { ...SHARED, cwd: ui });
+
+		const raw = await read(ui, "package.json");
+		const pkg = JSON.parse(raw) as { version: string; exports: Record<string, unknown> };
+		expect(pkg.exports).toMatchObject(EXPORTS);
+		expect(pkg.exports["./badge"]).toBe("./src/components/ui/badge/index.ts");
+		expect(pkg.version).toBe("1.2.0");
+		// The indent it was written with, so the diff is the lines that were added.
+		expect(raw).toContain('\n  "name": "@acme/ui"');
+		// The one name both want stays the package's, and the caller is told.
+		expect(result?.keptExports).toEqual(["./provider"]);
+	});
+
+	test("puts its import above the rules in the app's own entry", async () => {
+		const { root } = await existingPackage();
+		await init([], { ...OPTIONS, cwd: root, overwrite: true });
+
+		const css = await read(root, "apps/mobile/global.css");
+		expect(css.lastIndexOf("@import")).toBeLessThan(css.indexOf(".brand"));
+		expect(css.indexOf('@import "uniwind"')).toBeLessThan(css.indexOf("delacour:start"));
+	});
+});
+
+describe("init --force, in a project already set up", () => {
+	test("keeps a theme edited since it was copied, and refreshes what was not", async () => {
+		const root = await scaffold("expo-app");
+		await init([], { ...SHARED, cwd: root });
+		const tokens = await read(root, "src/styles/tokens.css");
+		await write(root, "src/styles/theme.css", "/* ours */\n");
+
+		await init([], { ...SHARED, cwd: root, force: true });
+
+		expect(await read(root, "src/styles/theme.css")).toBe("/* ours */\n");
+		expect(await read(root, "src/styles/tokens.css")).toBe(tokens);
+	});
+
+	test("replaces an edited one under --overwrite", async () => {
+		const root = await scaffold("expo-app");
+		await init([], { ...SHARED, cwd: root });
+		await write(root, "src/styles/theme.css", "/* ours */\n");
+
+		await init([], { ...SHARED, cwd: root, force: true, overwrite: true });
+
+		expect(await read(root, "src/styles/theme.css")).toContain("@variant light");
+	});
+});
+
 async function patchJson(
 	path: string,
 	change: (json: Record<string, unknown>) => Record<string, unknown>

@@ -1,4 +1,5 @@
-import type { ExportsMap } from "./exports-map";
+import type { ConfigPaths } from "../config/schema";
+import { type ExportsMap, type ExportTarget, mergeExports, type PackageExports } from "./exports-map";
 import { peerRange } from "./package-manager";
 
 /**
@@ -10,8 +11,8 @@ import { peerRange } from "./package-manager";
  * package.
  *
  * Everything here is a **merge**, never a clobber. The package may be one the
- * user already had, and the CLI owns exactly three fields in it: `exports`,
- * `peerDependencies` and — only when creating the file — `name`.
+ * user already had, and the CLI owns the entries it wrote in `exports` and
+ * `peerDependencies`, and — only when creating the file — `name`.
  */
 
 export type PackageJson = {
@@ -21,7 +22,7 @@ export type PackageJson = {
 	type?: string;
 	main?: string;
 	types?: string;
-	exports?: Record<string, string>;
+	exports?: PackageExports;
 	dependencies?: Record<string, string>;
 	peerDependencies?: Record<string, string>;
 	[key: string]: unknown;
@@ -31,11 +32,16 @@ export type ScaffoldInput = {
 	/** The name to use when creating the file. Ignored if one is already set. */
 	name: string;
 	exports: ExportsMap;
+	/** Where the components live, which is how an entry the CLI wrote is told from the package's own. */
+	paths: ConfigPaths;
 	/** Packages the components import, recorded as peers. */
 	peers: readonly string[];
 };
 
-export function mergePackageJson(existing: PackageJson | null, input: ScaffoldInput): PackageJson {
+/** A manifest whose `exports` is a subpath map, whatever form it was in before. */
+export type MergedPackageJson = PackageJson & { exports: Record<string, ExportTarget> };
+
+export function mergePackageJson(existing: PackageJson | null, input: ScaffoldInput): MergedPackageJson {
 	const base: PackageJson = existing ?? {
 		name: input.name,
 		version: "0.0.0",
@@ -48,13 +54,22 @@ export function mergePackageJson(existing: PackageJson | null, input: ScaffoldIn
 
 	return {
 		...base,
-		// Replaced wholesale, not merged: a component the user deleted has to lose
-		// its entry, and the map is derived from the disk every time.
-		exports: input.exports,
+		exports: mergeExports(existingExports(base), input.exports, input.paths),
 		...(input.peers.length > 0
 			? { peerDependencies: mergePeers(base.peerDependencies, input.peers, base.dependencies) }
 			: {}),
 	};
+}
+
+/**
+ * What the package exports today.
+ *
+ * With no `exports` field a package answers to its `main`, and adding the field
+ * takes that away — so `main` becomes the `"."` entry it was standing in for.
+ */
+function existingExports(base: PackageJson): PackageExports | undefined {
+	if (base.exports !== undefined || !base.main) return base.exports;
+	return { ".": base.main.startsWith("./") ? base.main : `./${base.main}` };
 }
 
 /**

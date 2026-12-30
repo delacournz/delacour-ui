@@ -133,6 +133,12 @@ bring a component up to date and keep what you changed, use `update` instead:
 
 <InstallTabs commands={[{ verb: "dlx", packages: ["delacour@latest update button"] }]} />
 
+### `init` says it would replace files this project already has
+
+Files at those paths were there before the CLI was, so it stopped without writing anything. Pass
+`--src <dir>` to give the copies a directory of their own, or `--overwrite` to take the registry's. See
+[In a package that already has files](/docs/native/cli/init#in-a-package-that-already-has-files).
+
 ### `update` left conflict markers in a file
 
 You and the registry changed the same lines, and it will not guess between you. Open the file,

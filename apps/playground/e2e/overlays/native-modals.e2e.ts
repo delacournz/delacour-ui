@@ -205,6 +205,18 @@ for (const { name, hasHost } of PRESENTATIONS) {
 			await pressed(screen, "dialog-sheet");
 		});
 
+		test.skipIf(!IS_ANDROID)("back closes a sheet over a dialog, then the dialog", async ({ device, screen }) => {
+			await open(screen, device, id("open-dialog"), screen.getByTestId(id("dialog-action")));
+			await open(screen, device, id("dialog-sheet"), screen.getByTestId(id("dialog-sheet-action")));
+			await device.back();
+			await expect(screen.getByTestId(id("dialog-sheet-action"))).toBeHidden();
+			await expect(screen.getByTestId(id("dialog-action"))).toBeVisible();
+			await device.settle();
+			await device.back();
+			await expect(screen.getByTestId(id("dialog-action"))).toBeHidden();
+			await expect(screen.getByTestId(id("title"))).toBeVisible();
+		});
+
 		// A `Menu` is a native modal of its own. In the window layer, which a form
 		// sheet with no host falls back to, iOS has nothing to present it from.
 		test.skipIf(!hasHost && !IS_ANDROID)("a menu opened from a dialog", async ({ device, screen }) => {

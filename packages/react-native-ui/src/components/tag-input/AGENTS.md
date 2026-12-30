@@ -96,9 +96,10 @@ list.
 - **The placeholder shows only while there are no tags.** Beside a chip it
   would read as a value.
 - **A tag is one accessibility element with a `remove` action.** The chip is
-  `accessible`, named by its text, and offers `remove` labelled
-  `removeAccessibilityLabel(tag)` — VoiceOver's Actions rotor, TalkBack's
-  actions menu. The visible close glyph still takes a tap. Adds, removals and
+  `accessible`, named by its text, and [`Chip`](../chip/AGENTS.md) then hides its
+  close control and offers `remove`, labelled `removeAccessibilityLabel(tag)` —
+  VoiceOver's Actions rotor, TalkBack's actions menu. The tag adds no action of
+  its own, or the menu would list `remove` twice. The visible close glyph still takes a tap. Adds, removals and
   refusals are announced through `announce`, an injectable seam defaulting to
   `AccessibilityInfo.announceForAccessibility`; `rejectMessages` overrides the
   wording per reason.

@@ -369,6 +369,13 @@ describe("resolveChipCloseExposure", () => {
 	// reachable on its own and needs nothing more.
 	test("a static chip leaves the close control as its own element", () => {
 		expect(resolveChipCloseExposure({ mode: "static", hasClose: true })).toBe("element");
+		expect(resolveChipCloseExposure({ mode: "static", hasClose: true, accessible: false })).toBe("element");
+	});
+
+	// `accessible` merges a static root into one element too, close control included.
+	test("a static chip made accessible offers removal as an accessibility action", () => {
+		expect(resolveChipCloseExposure({ mode: "static", hasClose: true, accessible: true })).toBe("action");
+		expect(resolveChipCloseExposure({ mode: "static", hasClose: false, accessible: true })).toBe("none");
 	});
 
 	// iOS folds every descendant of an accessible view into one element, so a

@@ -42,13 +42,19 @@ optional Cancel action and debounced change reporting, over `Input.Group`. Root 
   `rounded-md` at `sm`, `rounded-lg` above — rather than a restated copy of it.
 - **The debouncer is a pure state machine with its clock injected.** `createDebouncer`
   takes `schedule` and `cancelSchedule`, so every rule — last value once, reset on change,
-  `flush`, `cancel`, synchronous at `0`, `fireNow` — is tested exactly with a fake clock and
+  `flush`, `cancel`, synchronous at `0`, `fireNow`, `sync` — is tested exactly with a fake clock and
   no real timer. The component keeps one per `debounce` value and reads the latest
   `onDebouncedChange` through a ref: it is a dispatcher, not a query, so the stale-function
   hazard React Compiler creates for a memoised query does not apply.
 - **Three paths skip the wait.** The search key flushes whatever is pending; clear and
   Cancel fire `""` at once. A results list that lagged 300 ms behind an emptied field would
   show a query nobody is searching for any more.
+- **A waiting search follows the field.** When a controlled `value` changes to something other
+  than the pending text — a reset, or a caller that rewrites input — `debouncer.sync` replaces
+  the pending search with the new text and restarts the wait, so text no longer on screen is
+  never reported. Replacing rather than cancelling is what lets a caller that upper-cases or
+  trims still get its search. An echo of the typed text does nothing, and neither does an
+  outside change while nothing is waiting.
 - **Clear keeps focus; Cancel ends the search.** Clearing is the start of the next query,
   so focus and the keyboard stay — and the field is refocused explicitly, because a bar in a
   scroll view whose taps dismiss the keyboard would otherwise lose it. Cancel empties the

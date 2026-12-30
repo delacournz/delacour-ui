@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { createRef } from "react";
+import { createRef, type ReactElement, useState } from "react";
 import { LabelsProvider } from "../../hooks/use-labels";
 import { act, fireEvent, renderWithProviders, screen } from "../../test/render";
 import { Field } from "../field";
@@ -22,6 +22,19 @@ async function settleCancel(testID: string): Promise<void> {
 		}
 		node = node.parent;
 	}
+}
+
+/** A parent that upper-cases what is typed before handing it back. */
+function UpperCaseSearch({ onDebouncedChange }: { onDebouncedChange: (value: string) => void }): ReactElement {
+	const [value, setValue] = useState("");
+	return (
+		<SearchBar
+			debounce={300}
+			onDebouncedChange={onDebouncedChange}
+			onValueChange={(next) => setValue(next.toUpperCase())}
+			value={value}
+		/>
+	);
 }
 
 describe("SearchBar", () => {
@@ -204,6 +217,52 @@ describe("SearchBar", () => {
 
 			await jest.advanceTimersByTimeAsync(300);
 			expect(onDebouncedChange).toHaveBeenCalledTimes(1);
+		});
+
+		test("a controlled reset replaces the pending text, which is never reported", async () => {
+			const onDebouncedChange = jest.fn();
+			const view = await renderWithProviders(
+				<SearchBar debounce={300} onDebouncedChange={onDebouncedChange} value="" />
+			);
+			await fireEvent.changeText(screen.getByLabelText("Search"), "dog");
+			await view.rerender(<SearchBar debounce={300} onDebouncedChange={onDebouncedChange} value="dog" />);
+			await jest.advanceTimersByTimeAsync(200);
+			await view.rerender(<SearchBar debounce={300} onDebouncedChange={onDebouncedChange} value="" />);
+
+			await jest.advanceTimersByTimeAsync(299);
+			expect(onDebouncedChange).not.toHaveBeenCalled();
+			await jest.advanceTimersByTimeAsync(1);
+			expect(onDebouncedChange.mock.calls).toEqual([[""]]);
+		});
+
+		test("a parent echoing the typed text does not restart the wait", async () => {
+			const onDebouncedChange = jest.fn();
+			const view = await renderWithProviders(
+				<SearchBar debounce={300} onDebouncedChange={onDebouncedChange} value="" />
+			);
+			await fireEvent.changeText(screen.getByLabelText("Search"), "dog");
+			await jest.advanceTimersByTimeAsync(200);
+			await view.rerender(<SearchBar debounce={300} onDebouncedChange={onDebouncedChange} value="dog" />);
+			await jest.advanceTimersByTimeAsync(100);
+			expect(onDebouncedChange.mock.calls).toEqual([["dog"]]);
+		});
+
+		test("a parent that rewrites the text gets the rewritten text reported", async () => {
+			const onDebouncedChange = jest.fn();
+			await renderWithProviders(<UpperCaseSearch onDebouncedChange={onDebouncedChange} />);
+			await fireEvent.changeText(screen.getByLabelText("Search"), "dog");
+			await jest.advanceTimersByTimeAsync(300);
+			expect(onDebouncedChange.mock.calls).toEqual([["DOG"]]);
+		});
+
+		test("a controlled change while nothing is waiting reports nothing", async () => {
+			const onDebouncedChange = jest.fn();
+			const view = await renderWithProviders(
+				<SearchBar debounce={300} onDebouncedChange={onDebouncedChange} value="" />
+			);
+			await view.rerender(<SearchBar debounce={300} onDebouncedChange={onDebouncedChange} value="dog" />);
+			await jest.advanceTimersByTimeAsync(1000);
+			expect(onDebouncedChange).not.toHaveBeenCalled();
 		});
 	});
 

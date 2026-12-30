@@ -23,6 +23,11 @@ export type Debouncer<T> = {
 	cancel: () => void;
 	/** Drops anything pending and fires `value` now. Clear's and Cancel's path. */
 	fireNow: (value: T) => void;
+	/**
+	 * The value now on screen. A pending value that no longer matches it is
+	 * replaced and the wait restarts; a match, or nothing pending, changes nothing.
+	 */
+	sync: (value: T) => void;
 	isPending: () => boolean;
 };
 
@@ -72,5 +77,9 @@ export function createDebouncer<T, H>({
 		fireNow(pending.value);
 	};
 
-	return { cancel, fireNow, flush, isPending: () => pending.kind === "waiting", push };
+	const sync = (value: T) => {
+		if (pending.kind === "waiting" && !Object.is(pending.value, value)) push(value);
+	};
+
+	return { cancel, fireNow, flush, isPending: () => pending.kind === "waiting", push, sync };
 }

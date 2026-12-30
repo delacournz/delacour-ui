@@ -132,3 +132,34 @@ describe("createDebouncer", () => {
 		expect(debouncer.isPending()).toBe(false);
 	});
 });
+
+describe("createDebouncer sync", () => {
+	test("an echo of the pending value keeps the original wait", () => {
+		const { clock, debouncer, fired } = setup(300);
+		debouncer.push("query");
+		clock.advance(200);
+		debouncer.sync("query");
+		clock.advance(100);
+		expect(fired).toEqual(["query"]);
+	});
+
+	test("a different value replaces the pending one and restarts the wait", () => {
+		const { clock, debouncer, fired } = setup(300);
+		debouncer.push("query");
+		clock.advance(200);
+		debouncer.sync("");
+		clock.advance(299);
+		expect(fired).toEqual([]);
+		clock.advance(1);
+		expect(fired).toEqual([""]);
+		expect(clock.pending).toBe(0);
+	});
+
+	test("does nothing while idle", () => {
+		const { clock, debouncer, fired } = setup(300);
+		debouncer.sync("query");
+		clock.advance(1000);
+		expect(fired).toEqual([]);
+		expect(clock.pending).toBe(0);
+	});
+});

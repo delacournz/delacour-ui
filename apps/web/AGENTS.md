@@ -1095,7 +1095,7 @@ IPv6 fleet names itself. Keep the constant and the rules in step — a range add
 the other.
 
 **A crawler with no name gets a rate limit instead.** `src/lib/preset-rate-limit.ts` charges
-every `/theme?preset=` load against two budgets from `@delacournz/rate-limit` — the monorepo's
+every `/theme?preset=` load against three budgets from `@delacournz/rate-limit` — the monorepo's
 shared limiter package, `packages/rate-limit` in `delacournz/delacour-monorepo` — and refuses with
 an uncacheable `429` + `RateLimit-*` + `Retry-After` from the same middleware, just after the block
 list. Readers never get near it: the builder's links go to a route with no loader, so clicking
@@ -1108,7 +1108,11 @@ PostHog bot rules now filter.
 | Budget | Key | Ceiling | Why |
 | --- | --- | --- | --- |
 | `perAddress` | `preset:<ip>` | 30 in 10 min | far past a reader, far below a crawl |
+| `perAddressBurst` | `preset:<ip>` | 5 in 10 s | one address cannot take the whole of `total` |
 | `total` | `preset:total` | 10 in 10 s | the one a fleet cannot rotate past |
+
+`total` is charged only once an address is inside its own budgets, so a client being refused cannot
+keep spending the window everyone shares.
 
 The per-address count is no defence against a fleet: on 2026-10-25 one rotated 400+ Alibaba Cloud
 addresses, each under thirty loads, rendered `?preset=` pages at ~37 a second, and had the service

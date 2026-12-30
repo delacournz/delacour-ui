@@ -31,6 +31,7 @@ describe("createPresetLimiter", () => {
 			limiterAt(() => t),
 			{
 				perAddress: { max: 3, windowMs: 60_000 },
+				perAddressBurst: { max: 100, windowMs: 10_000 },
 				total: { max: 100, windowMs: 60_000 },
 			}
 		);
@@ -46,6 +47,7 @@ describe("createPresetLimiter", () => {
 			limiterAt(() => 0),
 			{
 				perAddress: { max: 1, windowMs: 60_000 },
+				perAddressBurst: { max: 100, windowMs: 10_000 },
 				total: { max: 100, windowMs: 60_000 },
 			}
 		);
@@ -59,6 +61,7 @@ describe("createPresetLimiter", () => {
 			limiterAt(() => 0),
 			{
 				perAddress: { max: 10, windowMs: 60_000 },
+				perAddressBurst: { max: 100, windowMs: 10_000 },
 				total: { max: 3, windowMs: 60_000 },
 			}
 		);
@@ -76,6 +79,7 @@ describe("createPresetLimiter", () => {
 			limiterAt(() => t),
 			{
 				perAddress: { max: 1, windowMs: 60_000 },
+				perAddressBurst: { max: 100, windowMs: 10_000 },
 				total: { max: 1, windowMs: 60_000 },
 			}
 		);
@@ -90,6 +94,7 @@ describe("createPresetLimiter", () => {
 			limiterAt(() => 0),
 			{
 				perAddress: { max: 1, windowMs: 60_000 },
+				perAddressBurst: { max: 100, windowMs: 10_000 },
 				total: { max: 1, windowMs: 60_000 },
 			}
 		);
@@ -104,6 +109,7 @@ describe("createPresetLimiter", () => {
 	test("trusts Cloudflare's client header only when the hop is a Cloudflare address", async () => {
 		const policies = {
 			perAddress: { max: 1, windowMs: 60_000 },
+			perAddressBurst: { max: 100, windowMs: 10_000 },
 			total: { max: 10, windowMs: 60_000 },
 		};
 
@@ -126,9 +132,10 @@ describe("createPresetLimiter", () => {
 		expect((await direct.check(req("/theme?preset=x", spoofed)))?.key).toBe("test:preset:198.51.100.7:60000");
 	});
 
-	test("never lets a fleet render more than a small burst at once, on a fresh window or after a restart", async () => {
+	test("never lets a fleet render more than a small burst at once, on a fresh window, the next one or after a restart", async () => {
 		let t = 0;
-		const limiter = createPresetLimiter(limiterAt(() => t));
+		const start = () => createPresetLimiter(limiterAt(() => t));
+		let limiter = start();
 		const rendersInOneSecond = async (): Promise<number> => {
 			let rendered = 0;
 			for (let i = 0; i < 100; i++) if ((await limiter.check(fromIp(`203.0.113.${i}`))) === null) rendered += 1;
@@ -138,14 +145,26 @@ describe("createPresetLimiter", () => {
 		expect(await rendersInOneSecond()).toBeLessThanOrEqual(10);
 		t = PRESET_RATE_LIMIT.total.windowMs;
 		expect(await rendersInOneSecond()).toBeLessThanOrEqual(10);
+		// A restarted process counts from nothing until Redis connects.
+		limiter = start();
+		expect(await rendersInOneSecond()).toBeLessThanOrEqual(10);
+	});
+
+	test("one address hammering the page leaves room in the window for another", async () => {
+		const limiter = createPresetLimiter(limiterAt(() => 0));
+		for (let i = 0; i < 100; i++) await limiter.check(fromIp("203.0.113.9"));
+		expect(await limiter.check(fromIp("198.51.100.7"))).toBeNull();
 	});
 
 	test("ships ceilings well above a reader and well below a fleet", () => {
-		const { perAddress, total } = PRESET_RATE_LIMIT;
+		const { perAddress, perAddressBurst, total } = PRESET_RATE_LIMIT;
 		const perSecond = ({ max, windowMs }: { max: number; windowMs: number }): number => max / (windowMs / 1000);
 
 		expect(perSecond(total)).toBeGreaterThan(perSecond(perAddress));
 		expect(perSecond(total)).toBeLessThanOrEqual(1);
 		expect(total.max).toBeGreaterThanOrEqual(5);
+		// One address alone cannot spend the whole site's window.
+		expect(perAddressBurst.windowMs).toBe(total.windowMs);
+		expect(perAddressBurst.max).toBeLessThan(total.max);
 	});
 });

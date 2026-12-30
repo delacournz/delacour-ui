@@ -126,10 +126,26 @@ describe("createPresetLimiter", () => {
 		expect((await direct.check(req("/theme?preset=x", spoofed)))?.key).toBe("test:preset:198.51.100.7:60000");
 	});
 
+	test("never lets a fleet render more than a small burst at once, on a fresh window or after a restart", async () => {
+		let t = 0;
+		const limiter = createPresetLimiter(limiterAt(() => t));
+		const rendersInOneSecond = async (): Promise<number> => {
+			let rendered = 0;
+			for (let i = 0; i < 100; i++) if ((await limiter.check(fromIp(`203.0.113.${i}`))) === null) rendered += 1;
+			return rendered;
+		};
+
+		expect(await rendersInOneSecond()).toBeLessThanOrEqual(10);
+		t = PRESET_RATE_LIMIT.total.windowMs;
+		expect(await rendersInOneSecond()).toBeLessThanOrEqual(10);
+	});
+
 	test("ships ceilings well above a reader and well below a fleet", () => {
-		expect(PRESET_RATE_LIMIT.perAddress.max).toBeLessThan(PRESET_RATE_LIMIT.total.max);
-		expect(PRESET_RATE_LIMIT.total.max).toBeGreaterThanOrEqual(100);
-		expect(PRESET_RATE_LIMIT.total.max).toBeLessThan(1500);
-		expect(PRESET_RATE_LIMIT.total.windowMs).toBe(PRESET_RATE_LIMIT.perAddress.windowMs);
+		const { perAddress, total } = PRESET_RATE_LIMIT;
+		const perSecond = ({ max, windowMs }: { max: number; windowMs: number }): number => max / (windowMs / 1000);
+
+		expect(perSecond(total)).toBeGreaterThan(perSecond(perAddress));
+		expect(perSecond(total)).toBeLessThanOrEqual(1);
+		expect(total.max).toBeGreaterThanOrEqual(5);
 	});
 });

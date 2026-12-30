@@ -23,6 +23,7 @@ import {
 	resolveTabsTriggerHitSlop,
 	resolveTabsTriggerState,
 	resolveVisualIndex,
+	shouldCommitSwipe,
 	shouldEmitTabChange,
 	TABS_DEFAULT_SCROLL_ALIGN,
 	TABS_DEFAULT_SIZE,
@@ -921,6 +922,25 @@ describe("resolveEnabledTabs", () => {
 	test("a bar with every tab disabled keeps a swipe on the selected one", () => {
 		const isEnabled = resolveEnabledTabs(order, order, "a");
 		expect(resolveSettleIndex({ count: 3, isEnabled, position: 0.9, startIndex: 0, velocity: 1 })).toBe(0);
+	});
+});
+
+describe("shouldCommitSwipe", () => {
+	test("commits a release on a tab other than the selected one", () => {
+		expect(shouldCommitSwipe({ nextIndex: 1, selectedIndex: 0, startIndex: 0 })).toBe(true);
+	});
+
+	test("commits a release where the drag began, mid-spring towards another tab", () => {
+		expect(shouldCommitSwipe({ nextIndex: 0, selectedIndex: 1, startIndex: 0 })).toBe(true);
+	});
+
+	test("stays quiet for a release on the selected tab", () => {
+		expect(shouldCommitSwipe({ nextIndex: 1, selectedIndex: 1, startIndex: 0 })).toBe(false);
+	});
+
+	test("with nothing selected, only a drag that moves to another tab selects", () => {
+		expect(shouldCommitSwipe({ nextIndex: 0, selectedIndex: -1, startIndex: 0 })).toBe(false);
+		expect(shouldCommitSwipe({ nextIndex: 1, selectedIndex: -1, startIndex: 0 })).toBe(true);
 	});
 });
 

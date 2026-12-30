@@ -481,6 +481,26 @@ export function resolveEnabledTabs(
 }
 
 /**
+ * Whether the tab a swipe landed on is a new selection.
+ *
+ * Measured against the selection rather than against where the drag began: a pager grabbed mid-spring begins on
+ * a tab that is not the selected one, and releasing it there has to select it. With nothing selected, only a drag
+ * that travels to another tab does.
+ */
+export function shouldCommitSwipe({
+	nextIndex,
+	selectedIndex,
+	startIndex,
+}: {
+	nextIndex: number;
+	selectedIndex: number;
+	startIndex: number;
+}): boolean {
+	if (nextIndex === selectedIndex) return false;
+	return selectedIndex >= 0 || nextIndex !== startIndex;
+}
+
+/**
  * How selected one tab is right now, 0 to 1, from where the pager sits.
  *
  * `1` when the pager is squarely on this tab, `0` once it is a whole tab away,

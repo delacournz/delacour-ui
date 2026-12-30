@@ -8,3 +8,5 @@ Fix the Tabs indicator staying under the first tab, and four other Tabs, Calenda
   position as 0, so `Tabs.List` now measures its triggers against the row. A trigger wrapped in a `View` of its
   own is measured correctly too.
 - A swipe steps over a disabled tab instead of selecting it.
+- A tab change grabbed mid-spring and released on the old tab selects it again. Before, the panel on screen took no
+  touches.

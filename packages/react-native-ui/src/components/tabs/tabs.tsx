@@ -26,6 +26,7 @@ import {
 	resolveTabIndex,
 	resolveTabOrder,
 	resolveVisualIndex,
+	shouldCommitSwipe,
 	shouldEmitTabChange,
 	TABS_DEFAULT_SIZE,
 	TABS_DEFAULT_VARIANT,
@@ -181,9 +182,11 @@ function TabsRoot({
 	const orderRef = useRef(order);
 	orderRef.current = order;
 	const commitFromPan = useCallback(
-		(nextIndex: number) => {
+		(nextIndex: number, startIndex: number) => {
 			const nextValue = orderRef.current[nextIndex];
 			if (nextValue === undefined) return;
+			const selectedIndex = resolveTabIndex(orderRef.current, selectedRef.current);
+			if (!shouldCommitSwipe({ nextIndex, selectedIndex, startIndex })) return;
 			target.current = { index: nextIndex, value: nextValue };
 			setSelected(nextValue);
 			requestReconcile();
@@ -285,7 +288,9 @@ function TabsRoot({
 
 				position.value = withSpring(next, { ...TABS_SETTLE_SPRING, velocity });
 
-				if (next !== startIndex) scheduleOnRN(commitFromPan, next);
+				// Every release is reported, one that ends where it began included: a pager
+				// grabbed mid-spring begins away from the selected tab.
+				scheduleOnRN(commitFromPan, next, startIndex);
 			},
 		}),
 		[commitFromPan, count, enabledTabs, isSwipeable, pageWidth, panStart, position]

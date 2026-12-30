@@ -385,6 +385,40 @@ describe("Tabs", () => {
 			expect(screen.getByRole("tab", { name: "Two" })).toBeSelected();
 		});
 
+		// The settle spring does not advance here, so a drag straight after an activation starts where the old tab
+		// is: the first frame of a grab mid-spring.
+		test("a change grabbed before halfway and released on the old tab selects it again", async () => {
+			const onValueChange = jest.fn();
+			await renderWithProviders(<Bar onValueChange={onValueChange} />);
+			await layoutPager();
+			await activate("Two");
+			expect(onValueChange).toHaveBeenLastCalledWith("two");
+			await drag(0.1);
+			expect(onValueChange).toHaveBeenLastCalledWith("one");
+			expect(screen.getByRole("tab", { name: "One" })).toBeSelected();
+			expect(screen.getByText("Panel one")).toBeOnTheScreen();
+		});
+
+		test("a change grabbed before halfway and carried on to its tab reports nothing more", async () => {
+			const onValueChange = jest.fn();
+			await renderWithProviders(<Bar onValueChange={onValueChange} />);
+			await layoutPager();
+			await activate("Two");
+			await drag(0.7);
+			expect(onValueChange).toHaveBeenCalledTimes(1);
+			expect(screen.getByRole("tab", { name: "Two" })).toBeSelected();
+		});
+
+		test("with nothing selected, only a drag that reaches another tab selects one", async () => {
+			const onValueChange = jest.fn();
+			await renderWithProviders(<Bar onValueChange={onValueChange} value={null} />);
+			await layoutPager();
+			await drag(0.2);
+			expect(onValueChange).not.toHaveBeenCalled();
+			await drag(0.7);
+			expect(onValueChange).toHaveBeenCalledWith("two");
+		});
+
 		test("a tab enabled again can be swiped to", async () => {
 			const onValueChange = jest.fn();
 			const view = await renderWithProviders(<Bar disabledValue="two" onValueChange={onValueChange} />);

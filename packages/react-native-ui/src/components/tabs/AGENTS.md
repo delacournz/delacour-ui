@@ -70,7 +70,7 @@ A row of tabs and the panels they switch between. Compound root plus `Tabs.List`
   `isLazy`, because "lazy" is not one thing: a form wants to stay mounted, a
   video wants to stop, and a report wants never to have been built.
 - **The value flow has exactly three writers and one repair.** The pan's
-  `onUpdate`, the pan's `onFinalize`, and a reconcile effect; a JS-side ref records
+  `onUpdate`, the pan's `onDeactivate`, and a reconcile effect; a JS-side ref records
   where the last of them aimed. `resolveReconcileMode` decides between `none`,
   `spring` and `jump` — and `jump` is the case a float index alone cannot see: a
   tab inserted before the active one moves its index without changing the
@@ -92,12 +92,16 @@ A row of tabs and the panels they switch between. Compound root plus `Tabs.List`
   Before copying a `cancelAnimation` cleanup into a new component, check that
   every path through the effect starts an animation. An in-flight spring on an
   unmounted component is harmless — the shared value goes with it.
+- **Every release is compared with the selection, not with where the drag began**
+  (`shouldCommitSwipe`). A pager grabbed mid-spring begins away from the selected
+  tab, and releasing it there must select it: otherwise the panel on screen is the
+  unselected one, which takes no touches.
 - **A swipe never settles on a disabled tab; it steps over it.** A disabled trigger
   registers its value with the root, which publishes `resolveEnabledTabs` as a
   shared value — not a dependency of the pan, whose identity is published. The
   selected tab always counts as enabled, or a drag released where it began would
   move the selection.
-- **`onValueChange` fires once, from `onFinalize`, before the spring finishes.** The
+- **`onValueChange` fires once, from `onDeactivate`, before the spring finishes.** The
   trigger highlights the moment the finger lifts rather than 300ms later.
   Driving it off `position` crossing a midpoint would fire it several times per
   drag and re-render every panel while the finger was still down.

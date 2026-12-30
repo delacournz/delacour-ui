@@ -40,6 +40,7 @@ export {
 	resolveTabSelectedness,
 	resolveTabsTriggerState,
 	resolveVisualIndex,
+	shouldCommitSwipe,
 	shouldEmitTabChange,
 	TABS_DEFAULT_SCROLL_ALIGN,
 	TABS_DEFAULT_SIZE,

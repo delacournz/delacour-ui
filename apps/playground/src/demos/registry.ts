@@ -597,6 +597,7 @@ import * as demo_rating_read_only from "./rating/read-only";
 import * as demo_rating_sizes from "./rating/sizes";
 import * as demo_screen_a_floating_tab_bar from "./screen/a-floating-tab-bar";
 import * as demo_screen_a_pushed_screen from "./screen/a-pushed-screen";
+import * as demo_screen_floating_bar from "./screen/floating-bar";
 import * as demo_screen_footer_pass_through from "./screen/footer-pass-through";
 import * as demo_screen_inbox from "./screen/inbox";
 import * as demo_screen_loading_and_error from "./screen/loading-and-error";
@@ -1477,6 +1478,7 @@ export const DEMOS = {
 	"rating/sizes": demo_rating_sizes,
 	"screen/a-floating-tab-bar": demo_screen_a_floating_tab_bar,
 	"screen/a-pushed-screen": demo_screen_a_pushed_screen,
+	"screen/floating-bar": demo_screen_floating_bar,
 	"screen/footer-pass-through": demo_screen_footer_pass_through,
 	"screen/inbox": demo_screen_inbox,
 	"screen/loading-and-error": demo_screen_loading_and_error,

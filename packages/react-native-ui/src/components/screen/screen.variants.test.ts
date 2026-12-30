@@ -7,6 +7,7 @@ import {
 	footerOccupancy,
 	resolveBackButtonHitTarget,
 	resolveFooterBorderOpacity,
+	resolveFooterLift,
 	resolveFooterPointerEvents,
 	resolveFooterTouchBand,
 	resolveNavbarBorderOpacity,
@@ -474,7 +475,12 @@ describe("resolveScrollBottomInset", () => {
 	});
 
 	test("fades the safe-area band out as the keyboard covers it", () => {
-		const half = resolveScrollBottomInset({ ...CLOSED, keyboardProgress: 0.5, mode: "keyboard-aware" });
+		const half = resolveScrollBottomInset({
+			...CLOSED,
+			keyboardHeight: -168,
+			keyboardProgress: 0.5,
+			mode: "keyboard-aware",
+		});
 		const shut = resolveScrollBottomInset({ ...CLOSED, mode: "keyboard-aware" });
 		expect(shut - half).toBe(17);
 	});
@@ -550,6 +556,138 @@ describe("resolveScreenViewPadding", () => {
 		expect(resolveScreenViewPadding(BASE).paddingBottom).toBe(
 			resolveScrollBottomInset({ ...CLOSED, mode: "standard" })
 		);
+	});
+});
+
+/** What a floating bar outside the screen occupies, safe area included. */
+const BAR = 96;
+const KEYBOARD = 336;
+
+describe("a bottom inset", () => {
+	const FOOTERS = [
+		{ footerHeight: 0, footerPlacement: "overlay" },
+		{ footerHeight: 58, footerPlacement: "overlay" },
+		{ footerHeight: 58, footerPlacement: "static" },
+	] as const;
+	const PROGRESS = [0, 0.5, 1] as const;
+
+	const reserve = (
+		mode: (typeof SCREEN_SCROLL_INSET_MODES)[number],
+		footer: (typeof FOOTERS)[number],
+		keyboardProgress: number,
+		bottomInset?: number,
+		keyboard = KEYBOARD
+	) =>
+		resolveScrollBottomInset({
+			...CLOSED,
+			...footer,
+			bottomInset,
+			keyboardHeight: -keyboard * keyboardProgress,
+			keyboardProgress,
+			mode,
+		});
+
+	test("changes nothing when it is absent, 0 or within the safe area, in every case", () => {
+		for (const mode of SCREEN_SCROLL_INSET_MODES) {
+			for (const footer of FOOTERS) {
+				for (const progress of PROGRESS) {
+					const without = reserve(mode, footer, progress);
+					for (const inset of [0, 20, 34]) expect(reserve(mode, footer, progress, inset)).toBe(without);
+				}
+			}
+		}
+	});
+
+	/** Every mode × footer × keyboard state, as `[closed, half open, open]`. */
+	const CHROME = 58 + SCREEN_FOOTER_PADDING + SCREEN_FLOATING_BOTTOM_GAP;
+	const MATRIX = [
+		{ mode: "standard", footer: 0, reserves: [BAR, (BAR + KEYBOARD) / 2, KEYBOARD] },
+		{ mode: "standard", footer: 1, reserves: [CHROME + BAR, CHROME + (BAR + KEYBOARD) / 2, CHROME + KEYBOARD] },
+		{ mode: "standard", footer: 2, reserves: [0, KEYBOARD / 2, KEYBOARD] },
+		{ mode: "keyboard-aware", footer: 0, reserves: [BAR, BAR / 2, 0] },
+		{ mode: "keyboard-aware", footer: 1, reserves: [CHROME + BAR, CHROME + BAR / 2, CHROME] },
+		{ mode: "keyboard-aware", footer: 2, reserves: [0, 0, 0] },
+		{ mode: "chat", footer: 0, reserves: [BAR, BAR, BAR].map((height) => height + CHAT_COMPOSER_GAP) },
+		{ mode: "chat", footer: 1, reserves: [BAR, BAR, BAR].map((height) => CHROME + height + CHAT_COMPOSER_GAP) },
+	] as const;
+
+	for (const { footer, mode, reserves } of MATRIX) {
+		const { footerHeight, footerPlacement } = FOOTERS[footer];
+		const name = footerHeight === 0 ? "no" : footerPlacement;
+		test(`${mode} with ${name} footer reserves the bar while closed and never on top of the keyboard`, () => {
+			expect(PROGRESS.map((progress) => reserve(mode, FOOTERS[footer], progress, BAR))).toEqual([...reserves]);
+		});
+	}
+
+	test("keeps content above a bar that a short keyboard does not cover", () => {
+		expect(reserve("standard", FOOTERS[0], 1, BAR, 55)).toBe(BAR);
+		expect(reserve("keyboard-aware", FOOTERS[0], 1, BAR, 55)).toBe(BAR - 55);
+	});
+
+	test("lifts a static body's padding above the bar, and leaves a static footer's alone", () => {
+		const base = { navbarHeight: 0, navbarPlacement: "overlay", safeAreaBottom: 34, safeAreaTop: 0 } as const;
+		const padding = FOOTERS.map(
+			(footer) => resolveScreenViewPadding({ ...base, ...footer, bottomInset: BAR }).paddingBottom
+		);
+		expect(padding).toEqual([BAR, CHROME + BAR, 0]);
+	});
+
+	test("lifts the scroll shadow with the footer", () => {
+		const state = { footerHeight: 58, footerOverlayHeight: 0, safeAreaBottom: 34 } as const;
+		for (const footerPlacement of SCREEN_PLACEMENTS) {
+			expect(resolveScrollShadowBottom({ ...state, bottomInset: BAR, footerPlacement }).anchor).toBe(CHROME + BAR);
+		}
+	});
+
+	test("with no footer, puts the scroll shadow on the bar's top edge and paints solid beneath it", () => {
+		const state = { footerHeight: 0, footerOverlayHeight: 0, footerPlacement: "overlay", safeAreaBottom: 34 } as const;
+		expect(resolveScrollShadowBottom({ ...state, bottomInset: BAR })).toEqual({ anchor: BAR, fill: true });
+		// A bar sliding away takes the fade down to the screen edge with it, where it sits with no bar.
+		expect(resolveScrollShadowBottom({ ...state, bottomInset: 10 })).toEqual({ anchor: 10, fill: true });
+		expect(resolveScrollShadowBottom({ ...state, bottomInset: 0 })).toEqual({ anchor: 0, fill: false });
+	});
+});
+
+describe("resolveFooterLift", () => {
+	const lift = (bottomEdge: number, progress: number, keyboard = KEYBOARD, keyboardOffset = 0) =>
+		resolveFooterLift({
+			bottomEdge,
+			keyboardHeight: -keyboard * progress,
+			keyboardOffset,
+			keyboardProgress: progress,
+		});
+
+	test("does not move a footer while the keyboard is closed", () => {
+		expect(Object.is(lift(34, 0), 0)).toBe(true);
+		expect(Object.is(lift(BAR, 0, KEYBOARD, 44), 0)).toBe(true);
+	});
+
+	test("parks the footer's bottom band behind an open keyboard, whatever fills it", () => {
+		expect(lift(34, 1)).toBe(-(KEYBOARD - 34));
+		expect(lift(BAR, 1)).toBe(-(KEYBOARD - BAR));
+	});
+
+	test("does not move for a keyboard shorter than the bar", () => {
+		expect(Math.abs(lift(BAR, 1, 55))).toBe(0);
+	});
+
+	test("adds the offset of a bar riding the keyboard", () => {
+		expect(lift(34, 1, KEYBOARD, 44)).toBe(-(KEYBOARD - 34 + 44));
+	});
+
+	test("agrees with a scrollable's reserve about where the footer's top edge is", () => {
+		for (const progress of [0, 0.5, 1]) {
+			const top = footerOccupancy(58, BAR) - lift(BAR, progress);
+			expect(top).toBe(
+				resolveScrollBottomInset({
+					...CLOSED,
+					bottomInset: BAR,
+					keyboardHeight: -KEYBOARD * progress,
+					keyboardProgress: progress,
+					mode: "standard",
+				})
+			);
+		}
 	});
 });
 

@@ -347,6 +347,22 @@
 			]
 		},
 		{
+			"name": "bottom-inset",
+			"type": "registry:lib",
+			"title": "bottomInset",
+			"description": "How much of the bottom of the screen the safe area, a floating bar and the keyboard cover.",
+			"registryDependencies": [],
+			"dependencies": [],
+			"expoDependencies": [],
+			"devDependencies": [],
+			"files": [
+				"lib/bottom-inset.ts"
+			],
+			"testDependencies": [
+				"@types/bun"
+			]
+		},
+		{
 			"name": "bottom-sheet",
 			"type": "registry:ui",
 			"title": "Bottom Sheet",
@@ -3897,6 +3913,7 @@
 				"layout"
 			],
 			"registryDependencies": [
+				"bottom-inset",
 				"cn",
 				"color",
 				"compose-refs",
@@ -3911,6 +3928,7 @@
 				"use-keyboard-state-sync",
 				"use-labels",
 				"use-minimum-hit-target",
+				"use-screen-bottom-inset",
 				"use-scroll-source",
 				"use-theme-color"
 			],
@@ -6460,6 +6478,21 @@
 			"devDependencies": [],
 			"files": [
 				"hooks/use-reduce-transparency.ts"
+			]
+		},
+		{
+			"name": "use-screen-bottom-inset",
+			"type": "registry:hook",
+			"title": "useScreenBottomInset",
+			"description": "What a bar drawn outside every screen occupies, for a scrollable that has to clear it.",
+			"registryDependencies": [],
+			"dependencies": [],
+			"expoDependencies": [
+				"react-native-reanimated"
+			],
+			"devDependencies": [],
+			"files": [
+				"hooks/use-screen-bottom-inset.tsx"
 			]
 		},
 		{

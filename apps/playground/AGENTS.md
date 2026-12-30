@@ -288,7 +288,7 @@ house hold up on a whole screen", which no single-component gallery can say.
 
 | Route | What it is |
 | --- | --- |
-| `/shell` | A navbar over a tab's content and a tab bar in a sticky `Screen.Footer` — `Tabs` with no panels, glyph over label |
+| `/shell` | A navbar over a tab's content, and a tab bar the shell draws over the screen and publishes through `Screen.BottomInsetProvider` — `Tabs` with no panels, glyph over label |
 | `/settings` | Kicker over tray groups: a profile row, switch `Item`s, navigation `ListGroup.Item`s, an etched sign-out |
 | `/sign-in` | Etched fields in an etched `Card`, validation from `blocks/sign-in.ts`, the primary etched button in the footer |
 | `/otp` | Six etched `Input`s behaving as one field; the rules are `blocks/otp.ts` |

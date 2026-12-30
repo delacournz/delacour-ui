@@ -106,6 +106,49 @@ An `overlay` footer takes touches only where its children are, so a row showing 
 <Screen.Footer contentClassName="w-full max-w-lg self-center">…</Screen.Footer>
 ```
 
+## A bar outside the screen
+
+A floating tab bar drawn by a navigator's layout sits over every `Screen` and inside none. Wrap the screens in `Screen.BottomInsetProvider` and pass what the bar occupies, measured from the bottom of the screen with the safe area included. Every scrollable, footer and fade beneath it clears the bar.
+
+<Preview id="screen/floating-bar" />
+
+```tsx
+const [barHeight, setBarHeight] = useState(0);
+
+<Screen.BottomInsetProvider height={barHeight}>
+  <Slot />
+</Screen.BottomInsetProvider>
+<TabBar onLayout={(event) => setBarHeight(event.nativeEvent.layout.height)} />
+```
+
+For a bar that hides, pass a shared or derived value and move it with the bar. Screens follow on the UI thread.
+
+```tsx
+const height = useDerivedValue(() => BAR_HEIGHT * (1 - hidden.value));
+```
+
+An open keyboard covers the bar, so the two are never added together. The nearest provider wins, and `height={0}` opts a screen out.
+
+<Callout type="warn" title="Hiding the bar on scroll">
+Hiding the bar shortens the list, and at the very end that moves the scroll offset back. Ignore the
+last bar's height of the list, or the bar reads it as a scroll up and returns.
+</Callout>
+
+A scrollable of your own reads the same value.
+
+```tsx
+import { resolveBottomObstruction, resolveBottomEdge, useScreenBottomInset } from "@delacour/react-native-ui/screen";
+
+const bottomInset = useScreenBottomInset();
+const spacer = useAnimatedStyle(() => ({
+  height: resolveBottomObstruction({
+    bottomEdge: resolveBottomEdge({ bottomInset: bottomInset.value, safeAreaBottom }),
+    keyboardHeight: keyboard.height.value,
+    keyboardProgress: keyboard.progress.value,
+  }),
+}));
+```
+
 ## Keyboard toolbars
 
 Pass how far a keyboard toolbar's top edge stands above the keyboard as `keyboardOffset` and a sticky footer sits on top of the bar, with a `keyboardAware` scroll area clearing both.
@@ -179,6 +222,7 @@ that is not there.
 | `Screen.FlatList` / `.SectionList` / `.LegendList` | Virtualised lists, same reserves |
 | `Screen.ChatList` | An inverted or oldest-first chat list |
 | `Screen.ScrollShadow` | A fade at each end of the body, placed against the navbar and footer |
+| `Screen.BottomInsetProvider` | Around the screens, not inside one: tells them a bar floats over their bottom edge |
 | `Screen.Loading` / `Screen.Error` | Whole-screen states |
 
 ### Screen
@@ -248,6 +292,17 @@ Pinned chrome at the bottom, and the part that rides the keyboard.
     touchBandHeight: { type: "number", default: "0", description: "Overlay only. Height of a full-width strip that takes touches instead of letting them through, measured up from the bottom edge of the footer's content. Everything under the content is part of it." },
     contentClassName: { type: "string", description: "The box around the children, inside the gutter. Its height is measured, so give it padding rather than a vertical margin." },
     className: { type: "string" },
+    children: { type: "ReactNode" },
+  }}
+/>
+
+### `Screen.BottomInsetProvider`
+
+`useScreenBottomInset()` returns the nearest one's height as a read-only shared value, or 0 with none.
+
+<TypeTable
+  type={{
+    height: { type: "number | SharedValue<number> | DerivedValue<number>", required: true, description: "What the bar occupies, measured up from the bottom of the screen: the bar, the gap it floats at and the safe area beneath it. 0 opts the subtree out of an outer provider." },
     children: { type: "ReactNode" },
   }}
 />

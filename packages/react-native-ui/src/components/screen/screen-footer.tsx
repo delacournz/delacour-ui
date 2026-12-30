@@ -1,13 +1,16 @@
 import { type ReactElement, useCallback, useEffect, useRef, useState } from "react";
 import { type LayoutChangeEvent, View } from "react-native";
-import { KeyboardStickyView, useKeyboardState } from "react-native-keyboard-controller";
+import { useKeyboardState, useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useKeyboardAnimationGuard } from "../../hooks/use-keyboard-state-sync";
+import { useScreenBottomInset } from "../../hooks/use-screen-bottom-inset";
+import { resolveBottomEdge } from "../../lib/bottom-inset";
 import { useScreenDebug, useScreenPart } from "./screen.context";
 import type { ScreenPlacementProps } from "./screen.types";
 import {
+	resolveFooterLift,
 	resolveFooterPointerEvents,
-	resolveFooterTouchBand,
 	SCREEN_FLOATING_BOTTOM_GAP,
 	SCREEN_FOOTER_PADDING,
 	screenVariants,
@@ -86,8 +89,8 @@ export type ScreenFooterProps = ScreenPlacementProps & {
 /**
  * A pinned region at the bottom of a screen, optionally riding the keyboard.
  *
- * Measures its CONTENT height — excluding its own padding and the safe-area
- * band — into the screen context, so a scrollable can reserve exactly what the
+ * Measures its CONTENT height — excluding its own padding and the band under
+ * it — into the screen context, so a scrollable can reserve exactly what the
  * footer covers. `footerOccupancy` in `screen.variants` adds the rest back; the
  * two must agree, which is why the padding is applied from the same constants
  * rather than as a class.
@@ -99,7 +102,7 @@ export type ScreenFooterProps = ScreenPlacementProps & {
  *
  * Four nested boxes, each with one job:
  * 1. the positioned outer view, which the caller's `className` reaches;
- * 2. `KeyboardStickyView`, which translates and carries the footer's padding;
+ * 2. the sticky view, which rides the keyboard and carries the footer's padding;
  * 3. the backing and its top hairline, filling the sticky view behind the rest;
  * 4. the measured content box, whose height reaches the screen context.
  *
@@ -112,9 +115,11 @@ export type ScreenFooterProps = ScreenPlacementProps & {
  * is `box-none`, so a row showing beside a narrow footer can be tapped or
  * dragged from. `touchBandHeight` keeps a strip that takes them.
  *
- * The sticky view sits *inside* the positioned view rather than being it, so
- * this file needs no `withUniwind` wrapper — it takes a `style` and never a
- * `className`. See AGENTS.md rule 6.
+ * It sits above a bar floating over the screen (`useScreenBottomInset`), and
+ * follows it on the UI thread: the bar takes the place of the safe-area band
+ * under the content. The sticky view is this file's own rather than
+ * `KeyboardStickyView` for that reason — its `offset` is a plain number, and
+ * following a hiding bar through it would be a re-render per frame.
  *
  * @example
  * <Screen.Footer>
@@ -148,10 +153,11 @@ export function ScreenFooter({
 	const { footer } = useScreenPart("Screen.Footer");
 	const slots = screenVariants({ placement });
 	const { bottom } = useSafeAreaInsets();
+	const bottomInset = useScreenBottomInset();
+	const keyboard = useReanimatedKeyboardAnimation();
 	const keyboardState = useKeyboardState();
 	const debug = useScreenDebug();
 	const pointerEvents = resolveFooterPointerEvents(placement);
-	const touchBand = resolveFooterTouchBand({ height: touchBandHeight, placement, safeAreaBottom: bottom });
 	// The shared keyboard values are a global with no per-screen reset, so a
 	// footer can mount into a state left "open" by a keyboard that vanished
 	// without a `keyboardWillHide` — and then float a keyboard-height off the
@@ -170,6 +176,29 @@ export function ScreenFooter({
 	// A screen navigated away from while its keyboard is still up has to keep
 	// reacting, or its footer snaps down behind the outgoing transition.
 	const isEnabled = sticky && hasMeasured && (isFocused || keyboardState.isVisible);
+
+	// Shift by the bottom edge rather than animating the padding away: the band
+	// under the content is meaningless once the keyboard covers it, and animating
+	// padding leaves a visible gap between the two mid-transition.
+	const stickyStyle = useAnimatedStyle(() => {
+		if (!isEnabled) return { transform: [{ translateY: 0 }] };
+		return {
+			transform: [
+				{
+					translateY: resolveFooterLift({
+						bottomEdge: resolveBottomEdge({ bottomInset: bottomInset.value, safeAreaBottom: bottom }),
+						keyboardHeight: keyboard.height.value,
+						keyboardOffset,
+						keyboardProgress: keyboard.progress.value,
+					}),
+				},
+			],
+		};
+	});
+
+	const bottomEdgeStyle = useAnimatedStyle(() => ({
+		paddingBottom: resolveBottomEdge({ bottomInset: bottomInset.value, safeAreaBottom: bottom }),
+	}));
 
 	const handleContentLayout = useCallback(
 		(event: LayoutChangeEvent) => {
@@ -215,24 +244,19 @@ export function ScreenFooter({
 			testID={testID}
 			{...props}
 		>
-			<KeyboardStickyView
-				enabled={isEnabled}
+			<Animated.View
 				pointerEvents={pointerEvents}
-				// Shift by the inset rather than animating the padding away: the
-				// footer's safe-area band is meaningless once the keyboard covers it,
-				// and animating padding leaves a visible gap between the two
-				// mid-transition. `keyboardOffset` lifts it further, onto a bar that
-				// rides the keyboard.
-				offset={{ closed: 0, opened: bottom - keyboardOffset }}
-				style={{ paddingBottom: SCREEN_FLOATING_BOTTOM_GAP, paddingTop: SCREEN_FOOTER_PADDING }}
+				style={[{ paddingBottom: SCREEN_FLOATING_BOTTOM_GAP, paddingTop: SCREEN_FOOTER_PADDING }, stickyStyle]}
+				testID={testID ? `${testID}-sticky` : undefined}
 			>
 				<ScreenFooterBackground fadeOnScroll={fadeBorderOnScroll} placement={placement} />
-				{touchBand > 0 ? (
-					<ScreenFooterTouchBand height={touchBand} testID={testID ? `${testID}-touch-band` : undefined} />
+				{placement === "overlay" && touchBandHeight > 0 ? (
+					<ScreenFooterTouchBand height={touchBandHeight} testID={testID ? `${testID}-touch-band` : undefined} />
 				) : null}
-				<View
+				<Animated.View
 					pointerEvents={pointerEvents}
-					style={[{ paddingBottom: bottom }, debug ? { backgroundColor: SCREEN_DEBUG_COLORS.footerSafeArea } : null]}
+					style={[bottomEdgeStyle, debug ? { backgroundColor: SCREEN_DEBUG_COLORS.footerSafeArea } : null]}
+					testID={testID ? `${testID}-bottom-edge` : undefined}
 				>
 					<View
 						className={slots.footerContent({ className: contentClassName })}
@@ -242,8 +266,8 @@ export function ScreenFooter({
 					>
 						{children}
 					</View>
-				</View>
-			</KeyboardStickyView>
+				</Animated.View>
+			</Animated.View>
 		</View>
 	);
 }

@@ -16,7 +16,6 @@ import {
 import { FlatList, type FlatListProps, type ScrollViewProps, View } from "react-native";
 import { KeyboardChatScrollView, type KeyboardChatScrollViewProps } from "react-native-keyboard-controller";
 import Animated, { type SharedValue } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { withUniwind } from "uniwind";
 import { cn } from "../../lib/cn";
 import { composeRefs } from "../../lib/compose-refs";
@@ -24,12 +23,7 @@ import { useScreenDebug } from "./screen.context";
 import type { ScreenScrollableProps } from "./screen.types";
 import { SCREEN_DEBUG_COLORS } from "./screen-debug";
 import { resolveListComponent } from "./screen-list-component";
-import {
-	type ChatComposerSpacer,
-	useChatComposerBaseSpacerHeight,
-	useChatComposerGrowthPadding,
-	useScreenScrollInsets,
-} from "./use-screen-scroll-insets";
+import { useChatComposerGrowthPadding, useChatComposerSpacer, useScreenScrollInsets } from "./use-screen-scroll-insets";
 
 // `Animated.createAnimatedComponent` erases the generic parameters; the recast
 // puts them back.
@@ -79,7 +73,7 @@ type ChatKeyboardProps = {
 	 * Distance from the bottom of the screen to the list. The keyboard pushes
 	 * content by `keyboardHeight - offset` rather than the full height, so this
 	 * is what stops the lift overshooting past a footer. Defaults to the
-	 * safe-area inset.
+	 * safe-area inset, or to a bar floating over the screen when that is taller.
 	 */
 	offset?: number;
 	keyboardLiftBehavior?: KeyboardChatScrollViewProps["keyboardLiftBehavior"];
@@ -195,23 +189,24 @@ ScreenChatList.displayName = "DelacourUI.Screen.ChatList";
  * An inverted list renders its header and footer contents bottom-to-top, so the
  * order flips to keep `occupancy` the band adjacent to the composer.
  */
-function useComposerSpacerNode(spacer: ChatComposerSpacer, isInverted: boolean, debug: boolean): ReactNode {
+function useComposerSpacerNode(
+	{ occupancyStyle, spacer }: ReturnType<typeof useChatComposerSpacer>,
+	isInverted: boolean,
+	debug: boolean
+): ReactNode {
 	return useMemo(() => {
 		const bands = [
 			<View
 				key="gap"
 				style={[{ height: spacer.gap }, debug ? { backgroundColor: SCREEN_DEBUG_COLORS.listComposerGap } : null]}
 			/>,
-			<View
+			<Animated.View
 				key="occupancy"
-				style={[
-					{ height: spacer.occupancy },
-					debug ? { backgroundColor: SCREEN_DEBUG_COLORS.listComposerSpacer } : null,
-				]}
+				style={[occupancyStyle, debug ? { backgroundColor: SCREEN_DEBUG_COLORS.listComposerSpacer } : null]}
 			/>,
 		];
 		return <>{isInverted ? bands.reverse() : bands}</>;
-	}, [spacer.gap, spacer.occupancy, isInverted, debug]);
+	}, [spacer.gap, occupancyStyle, isInverted, debug]);
 }
 
 /** The flat variant's own type, restated so `<ItemT>` survives `forwardRef`. */
@@ -241,19 +236,18 @@ const ScreenChatListFlat = forwardRef(function ScreenChatListFlatRender<ItemT>(
 	ref: ForwardedRef<FlatList<ItemT>>
 ): ReactElement {
 	const { scrollHandler, insetTopAnimatedStyle } = useScreenScrollInsets("chat", undefined, { isActive });
-	const composerSpacer = useChatComposerBaseSpacerHeight(composerBaseHeight);
+	const composer = useChatComposerSpacer(composerBaseHeight);
 	const composerGrowthPadding = useChatComposerGrowthPadding();
-	const { bottom } = useSafeAreaInsets();
 	const debug = useScreenDebug();
 
 	const isInverted = Boolean(inverted);
-	// The occupancy maths assumes the lift is short by exactly the safe-area
-	// band: `KeyboardChatScrollView` scrolls by `keyboardHeight - offset`, and
+	// The occupancy maths assumes the lift is short by exactly the band under
+	// the footer (the safe area, or a bar floating over the screen): `KeyboardChatScrollView` scrolls by `keyboardHeight - offset`, and
 	// that band is the one the sticky footer parks behind the keyboard. Lifting
 	// by the full height instead leaves the newest message an inset too high.
-	const offset = offsetProp ?? bottom;
+	const offset = offsetProp ?? composer.offset;
 	const extraContentPadding = extraContentPaddingProp ?? composerGrowthPadding;
-	const composerSpacerNode = useComposerSpacerNode(composerSpacer, isInverted, debug);
+	const composerSpacerNode = useComposerSpacerNode(composer, isInverted, debug);
 	const topSpacerDebugStyle = debug ? { backgroundColor: SCREEN_DEBUG_COLORS.listTopSpacer } : null;
 
 	const renderScrollComponent = useCallback(
@@ -381,15 +375,14 @@ const ScreenChatListLegend = forwardRef(function ScreenChatListLegendRender<Item
 	ref: ForwardedRef<LegendListRef>
 ): ReactElement {
 	const { insetTopAnimatedStyle, scrollHandler } = useScreenScrollInsets("chat", undefined, { isActive });
-	const composerSpacer = useChatComposerBaseSpacerHeight(composerBaseHeight);
+	const composer = useChatComposerSpacer(composerBaseHeight);
 	const composerGrowthPadding = useChatComposerGrowthPadding();
-	const { bottom } = useSafeAreaInsets();
 	const debug = useScreenDebug();
 
 	// Same reasoning as the flat variant: the lift is deliberately short by the
-	// safe-area band the sticky footer hides behind the keyboard.
-	const keyboardOffset = offsetProp ?? bottom;
-	const composerSpacerNode = useComposerSpacerNode(composerSpacer, false, debug);
+	// band the sticky footer hides behind the keyboard.
+	const keyboardOffset = offsetProp ?? composer.offset;
+	const composerSpacerNode = useComposerSpacerNode(composer, false, debug);
 	const contentInsetEndAdjustment = contentInsetEndAdjustmentProp ?? composerGrowthPadding;
 
 	const ListHeaderComponent = useMemo<ReactElement>(
@@ -421,12 +414,12 @@ const ScreenChatListLegend = forwardRef(function ScreenChatListLegendRender<Item
 	// a reader scrolled up into history is never yanked back down. With a correct
 	// `composerBaseHeight` this never fires; if it does, the seed is stale.
 	const innerRef = useRef<LegendListRef | null>(null);
-	const previousSpacerRef = useRef(composerSpacer.total);
+	const previousSpacerRef = useRef(composer.spacer.total);
 
 	useEffect(() => {
 		const previous = previousSpacerRef.current;
-		previousSpacerRef.current = composerSpacer.total;
-		if (composerSpacer.total <= previous) return;
+		previousSpacerRef.current = composer.spacer.total;
+		if (composer.spacer.total <= previous) return;
 
 		const state = innerRef.current?.getState();
 		if (!state?.isAtEnd && !state?.isWithinMaintainScrollAtEndThreshold) return;
@@ -438,7 +431,7 @@ const ScreenChatListLegend = forwardRef(function ScreenChatListLegendRender<Item
 			void innerRef.current?.scrollToEnd({ animated: false });
 		});
 		return () => cancelAnimationFrame(frame);
-	}, [composerSpacer.total]);
+	}, [composer.spacer.total]);
 
 	// Memoised, not called inline: `composeRefs` mints a new callback per call,
 	// and React detaches and reattaches a ref whose identity changed. On a chat

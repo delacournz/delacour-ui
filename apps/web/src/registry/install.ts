@@ -12667,7 +12667,7 @@ export const install = {
 		expo: ["@legendapp/list", "expo-linear-gradient", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 84,
+		fileCount: 86,
 		groups: [
 			{
 				name: "scroll-text",
@@ -12777,6 +12777,14 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/lib/color.ts", target: "src/lib/color.ts" },
+				],
+			},
+			{
+				name: "bottom-inset",
+				title: "bottomInset",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/bottom-inset.ts", target: "src/lib/bottom-inset.ts" },
 				],
 			},
 			{
@@ -12894,6 +12902,14 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-minimum-hit-target.tsx", target: "src/hooks/use-minimum-hit-target.tsx" },
+				],
+			},
+			{
+				name: "use-screen-bottom-inset",
+				title: "useScreenBottomInset",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-screen-bottom-inset.tsx", target: "src/hooks/use-screen-bottom-inset.tsx" },
 				],
 			},
 			{
@@ -19027,7 +19043,7 @@ export const install = {
 		expo: ["@legendapp/list", "expo-linear-gradient", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 75,
+		fileCount: 77,
 		groups: [
 			{
 				name: "screen",
@@ -19115,6 +19131,14 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/text/text.context.tsx", target: "src/components/ui/text/text.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/text/text.tsx", target: "src/components/ui/text/text.tsx" },
 					{ source: "packages/react-native-ui/src/components/text/text.variants.ts", target: "src/components/ui/text/text.variants.ts" },
+				],
+			},
+			{
+				name: "bottom-inset",
+				title: "bottomInset",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/bottom-inset.ts", target: "src/lib/bottom-inset.ts" },
 				],
 			},
 			{
@@ -19240,6 +19264,14 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-minimum-hit-target.tsx", target: "src/hooks/use-minimum-hit-target.tsx" },
+				],
+			},
+			{
+				name: "use-screen-bottom-inset",
+				title: "useScreenBottomInset",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-screen-bottom-inset.tsx", target: "src/hooks/use-screen-bottom-inset.tsx" },
 				],
 			},
 			{
@@ -20404,7 +20436,7 @@ export const install = {
 		expo: ["@legendapp/list", "expo-linear-gradient", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 104,
+		fileCount: 106,
 		groups: [
 			{
 				name: "page-header",
@@ -20638,6 +20670,14 @@ export const install = {
 				],
 			},
 			{
+				name: "bottom-inset",
+				title: "bottomInset",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/bottom-inset.ts", target: "src/lib/bottom-inset.ts" },
+				],
+			},
+			{
 				name: "announce",
 				title: "announce",
 				kind: "shared",
@@ -20667,6 +20707,14 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-keyboard-state-sync.tsx", target: "src/hooks/use-keyboard-state-sync.tsx" },
+				],
+			},
+			{
+				name: "use-screen-bottom-inset",
+				title: "useScreenBottomInset",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-screen-bottom-inset.tsx", target: "src/hooks/use-screen-bottom-inset.tsx" },
 				],
 			},
 			{

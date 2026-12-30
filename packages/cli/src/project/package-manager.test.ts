@@ -169,6 +169,25 @@ describe("planDependencies", () => {
 	});
 });
 
+describe("every package the registry can ask for", () => {
+	const names = Object.keys(PACKAGE_INSTALL);
+	const routed = (kind: string) => names.filter((name) => PACKAGE_INSTALL[name] === kind);
+	const request = {
+		expoDependencies: routed("expo"),
+		dependencies: routed("npm"),
+		devDependencies: routed("dev"),
+	};
+	const wanted = Object.values(request).flat();
+
+	test.each(["bun", "npm", "pnpm", "yarn"] as const)("is in a command when it is missing, on %s", (packageManager) => {
+		const plan = planDependencies({ ...request, packageManager }, {});
+
+		expect(wanted).toContain("@legendapp/list");
+		expect(plan.missing).toEqual([...new Set(wanted)].sort());
+		expect(plan.groups.flatMap((group) => group.packages).sort()).toEqual(plan.missing);
+	});
+});
+
 describe("planDependencies, against a workspace catalog", () => {
 	const request = {
 		packageManager: "bun",

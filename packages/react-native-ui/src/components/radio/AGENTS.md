@@ -44,7 +44,9 @@ sit in `radio.variants.ts` beside the pure resolver that reads them. See
   `<Radio value="pro">Pro</Radio>`.
 - **A radio works with or without a group.** Inside a `Radio.Group` its `value`
   identifies it and the group owns the selection, the size and the variant.
-  Outside one it is driven by its own `isSelected` and `onSelected`.
+  Outside one it is driven by its own `isSelected` and `onSelected`, and there is
+  no `defaultSelected`: a radio never deselects itself, so a lone one that kept
+  its own state could be turned on and never off. `Radio.Group` has one.
 - **`onSelected` is only ever called with `true`.** A radio does not deselect
   itself, which is [Switch](../switch/AGENTS.md) and
   [Checkbox](../checkbox/AGENTS.md) semantics rather than radio ones. The

@@ -75,11 +75,6 @@ describe("Radio", () => {
 			expect(screen.getByRole("radio")).toBeChecked();
 		});
 
-		test("defaultSelected is ignored: the radio follows isSelected only", async () => {
-			await renderWithProviders(<Radio defaultSelected>Express</Radio>);
-			expect(screen.getByRole("radio")).not.toBeChecked();
-		});
-
 		test("an activation calls onSelected(true) and waits for the prop", async () => {
 			const onSelected = jest.fn();
 			const view = await renderWithProviders(

@@ -72,7 +72,9 @@ consumer, so each lives beside the component it types. See
 - **`ToggleButton.Label` is a `Button.Label` with a part check.** The colour is
   already right — the toggle hands its button the variant for the state it is
   in — so the part adds nothing but an error that names the toggle when it is
-  rendered outside one.
+  rendered outside one, and a static `isButtonLabel`. A button showing only its
+  spinner reads its spoken name off its label's text and knows its own label
+  part, not this one; without the mark a loading toggle was announced with no name.
 
 ## ToggleButton.Group
 

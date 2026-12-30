@@ -119,6 +119,16 @@ describe("ToggleButton standalone", () => {
 		expect(onSelected).not.toHaveBeenCalled();
 	});
 
+	test("a spinner in place of a ToggleButton.Label keeps its text as the name", async () => {
+		await renderWithProviders(
+			<ToggleButton isLoading spinnerPlacement="only">
+				<ToggleButton.Label>Follow</ToggleButton.Label>
+			</ToggleButton>
+		);
+		expect(screen.getByRole("togglebutton", { name: "Follow" })).toBeBusy();
+		expect(screen.queryByText("Follow")).not.toBeOnTheScreen();
+	});
+
 	test("a render-function child receives the state and follows it", async () => {
 		await renderWithProviders(
 			<ToggleButton>

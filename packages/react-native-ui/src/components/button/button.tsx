@@ -189,11 +189,22 @@ function isIcon(child: ReactNode): boolean {
 }
 
 /**
+ * Whether a component is a `Button.Label`, or a part that draws one and says so
+ * with a static `isButtonLabel`, as `ToggleButton.Label` does.
+ *
+ * A mark on the part rather than a list here: the part imports the button, so
+ * the button naming the part back would close a cycle.
+ */
+function isLabelPart(type: unknown): boolean {
+	return type === ButtonLabel || (typeof type === "function" && "isButtonLabel" in type && type.isButtonLabel === true);
+}
+
+/**
  * The button's own text, for use as an accessibility label.
  *
  * `spinnerPlacement="only"` takes the label out of the tree, so the name a
  * screen reader was reading has to be carried onto the root instead. Reaches
- * one level into a `Button.Label`; anything more deeply nested needs an
+ * one level into a `Button.Label`, or a part marked as one; anything more deeply nested needs an
  * explicit `accessibilityLabel`.
  */
 function textOf(children: ReactNode): string | undefined {
@@ -204,7 +215,7 @@ function textOf(children: ReactNode): string | undefined {
 			parts.push(String(child));
 			continue;
 		}
-		if (!isValidElement(child) || child.type !== ButtonLabel) continue;
+		if (!isValidElement(child) || !isLabelPart(child.type)) continue;
 		const nested = (child.props as { children?: ReactNode }).children;
 		if (typeof nested === "string" || typeof nested === "number") parts.push(String(nested));
 	}

@@ -89,7 +89,9 @@ The reference implementation for the patterns in the package
   `spinnerPlacement`: `start` (default), `end`, or `only` — which drops the
   children and centres the spinner in the footprint the button already has,
   carrying the label onto `accessibilityLabel` so a screen reader still has a
-  name to read. `only` never changes the footprint — a square is a `size`, and
+  name to read. The text comes from a `Button.Label`, or from another component's
+  part that draws one and carries a static `isButtonLabel`, as `ToggleButton.Label`
+  does; a new part that wraps `Button.Label` needs the same mark. `only` never changes the footprint — a square is a `size`, and
   loading cannot reach one; use `size="icon-md"` when a square is what you want.
 - **Loading is not disabled.** `isLoading` blocks the press and announces the
   button as *busy*, but keeps full contrast: the spinner already says the press

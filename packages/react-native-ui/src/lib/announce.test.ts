@@ -226,6 +226,20 @@ describe("createAnnouncer", () => {
 		expect(spoken.map((s) => s.message)).toEqual(["a"]);
 	});
 
+	test("cancel by an owner leaves a message another owner queued", () => {
+		const { announcer, spoken, advance } = harness();
+		announcer.announce({ key: "k", message: "a", owner: "one" });
+		announcer.announce({ key: "k", message: "b", owner: "two" });
+		announcer.cancel("k", "one");
+		advance(500);
+		expect(spoken.map((s) => s.message)).toEqual(["a", "b"]);
+
+		announcer.announce({ key: "k", message: "c", owner: "one" });
+		announcer.cancel("k", "one");
+		advance(1000);
+		expect(spoken.map((s) => s.message)).toEqual(["a", "b"]);
+	});
+
 	test("reset forgets every window and pending message", () => {
 		const { announcer, spoken, timers } = harness();
 		announcer.announce({ key: "k", message: "a" });

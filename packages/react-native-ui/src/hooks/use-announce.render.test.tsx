@@ -115,6 +115,21 @@ describe("useAnnouncement with a message still waiting for its window", () => {
 		expect(spoken()).toEqual(["Saving"]);
 	});
 
+	test.each([
+		["cleared", <Probe key="first" keyName="shared" message={null} onMount />],
+		["disabled", <Probe enabled={false} key="first" keyName="shared" message="Saving" onMount />],
+		["unmounted", null],
+	])("a sibling on a shared key that is %s leaves another's message queued", async (_name, silenced) => {
+		const first = <Probe key="first" keyName="shared" message="Saving" onMount />;
+		const second = <Probe key="second" keyName="shared" message="Uploaded" onMount />;
+		const view = await renderWithProviders(<View>{[first]}</View>);
+		await view.rerender(<View>{[first, second]}</View>);
+		expect(spoken()).toEqual(["Saving"]);
+		await view.rerender(<View>{[silenced, second]}</View>);
+		await passWindow();
+		expect(spoken()).toEqual(["Saving", "Uploaded"]);
+	});
+
 	test("a silent sibling mounting and unmounting on a shared key leaves it queued", async () => {
 		const speaker = (message: string) => <Probe key="speaker" keyName="shared" message={message} onMount />;
 		const silent = <Probe key="silent" keyName="shared" message={null} />;

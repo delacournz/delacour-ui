@@ -99,16 +99,16 @@ export function useAnnouncement(
 		if (next === previous.current) return;
 		previous.current = next;
 		if (route.kind !== "announcement" || next === null) return;
-		announcer.announce({ message: next, key: announceKey, politeness, interval });
+		announcer.announce({ message: next, key: announceKey, politeness, interval, owner: id });
 	}, [message]);
 
-	// A cleanup, so it runs when this instance stops speaking and never when it mounts silent: a
-	// shared key may hold a message another component queued.
+	// A cleanup, so it runs when this instance stops speaking and never when it mounts silent. It
+	// names its owner because a shared key may hold a message another component queued.
 	const isSilent = isAnnouncementSilent(message, enabled);
 	useEffect(() => {
 		if (isSilent) return;
-		return () => announcer.cancel(announceKey);
-	}, [announceKey, isSilent]);
+		return () => announcer.cancel(announceKey, id);
+	}, [announceKey, id, isSilent]);
 
 	return { accessibilityLiveRegion: resolveLiveRegion(route) };
 }

@@ -88,6 +88,8 @@ export type AnnounceRequest = {
 	politeness?: AnnouncePoliteness;
 	/** Overrides the announcer's window for this key, in milliseconds. */
 	interval?: number;
+	/** Who queued it, so one owner's `cancel` spares a message another queued under the same key. */
+	owner?: string;
 };
 
 /** What became of a request: spoken now, held for the end of the window, or dropped. */
@@ -104,13 +106,13 @@ export type AnnouncerDriver<Handle> = {
 
 export type Announcer = {
 	announce: (request: AnnounceRequest) => AnnounceOutcome;
-	/** Drops a key's pending message, if any. */
-	cancel: (key: string) => void;
+	/** Drops a key's pending message, if any — with an `owner`, only one that owner queued. */
+	cancel: (key: string, owner?: string) => void;
 	/** Forgets every window and pending message. */
 	reset: () => void;
 };
 
-type Pending = { message: string; politeness: AnnouncePoliteness };
+type Pending = { message: string; owner: string | undefined; politeness: AnnouncePoliteness };
 
 type Slot<Handle> = {
 	at: number;
@@ -152,7 +154,7 @@ export function createAnnouncer<Handle>(driver: AnnouncerDriver<Handle>): Announ
 	};
 
 	return {
-		announce({ message, key, politeness = "polite", interval = fallbackInterval }) {
+		announce({ message, key, politeness = "polite", interval = fallbackInterval, owner }) {
 			const text = message.trim();
 			if (text === "") return "dropped";
 			const id = key ?? text;
@@ -173,13 +175,14 @@ export function createAnnouncer<Handle>(driver: AnnouncerDriver<Handle>): Announ
 				slot.pending = null;
 				return "dropped";
 			}
-			slot.pending = { message: text, politeness };
+			slot.pending = { message: text, owner, politeness };
 			if (slot.timer === null) slot.timer = driver.schedule(() => flush(id), slot.at + interval - now);
 			return "deferred";
 		},
-		cancel(key) {
+		cancel(key, owner) {
 			const slot = slots.get(key);
 			if (!slot) return;
+			if (owner !== undefined && slot.pending?.owner !== owner) return;
 			clearTimer(slot);
 			slot.pending = null;
 		},

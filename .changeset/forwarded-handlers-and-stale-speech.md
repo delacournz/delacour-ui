@@ -11,4 +11,4 @@ Fix a dropped layout handler, an unreachable remove control, a leaked callback r
 - A callback ref on a component that composes refs is called with `null` on unmount even when another ref on the same
   view returns a cleanup function.
 - `useAnnouncement` drops a message still waiting to be spoken when the message is cleared or `enabled` turns false,
-  and a silent component no longer cancels a message another one queued under the same `key`.
+  and no longer cancels a message another component queued under the same `key`.

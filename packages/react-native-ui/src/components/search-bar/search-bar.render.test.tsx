@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { createRef, type ReactElement, useState } from "react";
+import { Keyboard } from "react-native";
 import { LabelsProvider } from "../../hooks/use-labels";
 import { act, fireEvent, renderWithProviders, screen } from "../../test/render";
 import { Field } from "../field";
@@ -361,6 +362,41 @@ describe("SearchBar", () => {
 			expect(onCancel).toHaveBeenCalledTimes(1);
 			expect(onValueChange).not.toHaveBeenCalled();
 		});
+
+		test.each([
+			["readOnly", { readOnly: true }],
+			["editable={false}", { editable: false }],
+		] as const)(
+			"%s: pressing it keeps the text and the waiting search, and still dismisses",
+			async (_, readOnlyProps) => {
+				jest.useFakeTimers();
+				const dismiss = jest.spyOn(Keyboard, "dismiss");
+				try {
+					const onCancel = jest.fn();
+					const onDebouncedChange = jest.fn();
+					const onValueChange = jest.fn();
+					const bar = { debounce: 300, onCancel, onDebouncedChange, onValueChange, testID: "bar" };
+					const view = await renderWithProviders(<SearchBar cancel="always" {...bar} />);
+					await settleCancel("bar-cancel");
+					await fireEvent.changeText(screen.getByLabelText("Search"), "dog");
+					await view.rerender(<SearchBar cancel="always" {...bar} {...readOnlyProps} />);
+					onValueChange.mockClear();
+
+					await fireEvent(screen.getByRole("button", { name: "Cancel" }), "accessibilityTap");
+					expect(screen.getByLabelText("Search")).toHaveDisplayValue("dog");
+					expect(onValueChange).not.toHaveBeenCalled();
+					expect(onDebouncedChange).not.toHaveBeenCalled();
+					expect(dismiss).toHaveBeenCalledTimes(1);
+					expect(onCancel).toHaveBeenCalledTimes(1);
+
+					await jest.advanceTimersByTimeAsync(300);
+					expect(onDebouncedChange.mock.calls).toEqual([["dog"]]);
+				} finally {
+					dismiss.mockRestore();
+					jest.useRealTimers();
+				}
+			}
+		);
 
 		test("cancelLabel renames it", async () => {
 			await renderWithProviders(<SearchBar cancel="always" cancelLabel="Close" testID="bar" />);

@@ -80,7 +80,7 @@ export type SearchBarProps = Omit<
 	onSubmit?: (value: string) => void;
 	/** The clear button was pressed. Focus and the keyboard stay. */
 	onClear?: () => void;
-	/** Cancel was pressed. The text is emptied and the keyboard dismissed. */
+	/** Cancel was pressed. The text is emptied, unless read-only, and the keyboard dismissed. */
 	onCancel?: () => void;
 	/** The field gained or lost focus — swap a screen's content for results here. */
 	onFocusChange?: (isFocused: boolean) => void;
@@ -227,18 +227,21 @@ function SearchBarRoot({
 	}, [debouncer, onClear, setValue]);
 
 	// Cancel ends the search: the text goes, the keyboard goes. An empty field
-	// has nothing to report, so only a pending debounce is dropped.
+	// has nothing to report, so only a pending debounce is dropped. A read-only
+	// field keeps its text, and so its pending search.
 	const cancel = useCallback(() => {
-		if (value.length > 0) {
-			setValue("");
-			debouncer.fireNow("");
-		} else {
-			debouncer.cancel();
+		if (!isReadOnly) {
+			if (value.length > 0) {
+				setValue("");
+				debouncer.fireNow("");
+			} else {
+				debouncer.cancel();
+			}
 		}
 		fieldRef.current?.blur();
 		Keyboard.dismiss();
 		onCancel?.();
-	}, [debouncer, onCancel, setValue, value]);
+	}, [debouncer, isReadOnly, onCancel, setValue, value]);
 
 	useImperativeHandle(
 		ref,
@@ -398,7 +401,7 @@ function SearchBarRoot({
  *
  * - **Clear** keeps focus and the keyboard, and reports `""` at once.
  * - **Cancel** — shown on focus by default — empties the text, blurs the
- *   field and dismisses the keyboard.
+ *   field and dismisses the keyboard. Read-only text is kept.
  * - **`debounce`** delays `onDebouncedChange` until typing pauses; the search
  *   key flushes it, and clear and Cancel report at once.
  * - **`isLoading`** swaps the clear button for a spinner.

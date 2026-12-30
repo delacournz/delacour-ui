@@ -59,7 +59,10 @@ optional Cancel action and debounced change reporting, over `Input.Group`. Root 
   so focus and the keyboard stay — and the field is refocused explicitly, because a bar in a
   scroll view whose taps dismiss the keyboard would otherwise lose it. Cancel empties the
   text, blurs the field and calls `Keyboard.dismiss()`; an already-empty field only drops a
-  pending debounce, since it has nothing to report.
+  pending debounce, since it has nothing to report. A read-only field (`readOnly` or
+  `editable={false}`) keeps its text and its pending debounce, as it shows no clear button either;
+  Cancel then only blurs, dismisses the keyboard and calls `onCancel`. The handle's `clear()` still
+  empties it, because that is the caller's explicit request.
 - **The trailing slot holds one thing, and `resolveSearchBarSuffix` decides which.** A
   spinner outranks clear while `isLoading` — a second control beside an unanswered query is
   a second thing to tap. Clear needs text and an editable field. Focus is not consulted: a

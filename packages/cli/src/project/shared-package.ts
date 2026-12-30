@@ -5,7 +5,7 @@ import type { ResolvedConfig } from "../config/resolve";
 import { NAMESPACES } from "../registry/namespaces";
 import { buildExportsMap, type WrittenFiles } from "./exports-map";
 import { indentOf } from "./jsonc";
-import { mergePackageJson, type PackageJson, sharedTsconfig } from "./package-scaffold";
+import { type EntryField, mergePackageJson, type PackageJson, sharedTsconfig } from "./package-scaffold";
 
 /**
  * Keeps a shared components package consumable by the apps around it.
@@ -43,7 +43,7 @@ export async function syncSharedPackage(config: ResolvedConfig, peers: readonly 
 		exports: generated,
 		paths: config.paths,
 		peers,
-		resolveEntry: (entry) => resolveEntry(config.root, entry),
+		resolveEntry: (entry, field) => resolveEntry(config.root, entry, field),
 	});
 
 	await mkdir(config.root, { recursive: true });
@@ -63,23 +63,20 @@ export async function syncSharedPackage(config: ResolvedConfig, peers: readonly 
 	};
 }
 
-const ENTRY_SUFFIXES = [
-	"",
-	".ts",
-	".tsx",
-	".d.ts",
-	".js",
-	".jsx",
-	"/index.ts",
-	"/index.tsx",
-	"/index.d.ts",
-	"/index.js",
-];
+const ENTRY_EXTENSIONS = {
+	main: [".ts", ".tsx", ".js", ".jsx"],
+	types: [".ts", ".tsx", ".d.ts"],
+} as const;
 
-/** The file `entry` means under the lookup a `main` gets, or `null` when there is none. */
-function resolveEntry(root: string, entry: string): string | null {
+/**
+ * The file `entry` means under the lookup a `main` gets, or `null` when there is none.
+ *
+ * Only `types` may land on a declaration file: as the `main` it would hand the app a module with no code.
+ */
+function resolveEntry(root: string, entry: string, field: EntryField): string | null {
 	const base = entry.replace(/\/$/, "");
-	const suffix = ENTRY_SUFFIXES.find((candidate) =>
+	const extensions = ENTRY_EXTENSIONS[field];
+	const suffix = ["", ...extensions, ...extensions.map((extension) => `/index${extension}`)].find((candidate) =>
 		statSync(join(root, `${base}${candidate}`), { throwIfNoEntry: false })?.isFile()
 	);
 	return suffix === undefined ? null : `${base}${suffix}`;

@@ -456,6 +456,21 @@ describe("a shared package that already has its own theme, hooks and exports", (
 		expect(second?.closedPackage).toBe(false);
 	});
 
+	test("a built package's main is its code, never the declaration file beside it", async () => {
+		const { root, ui } = await existingPackage();
+		await Bun.write(join(ui, "lib/index.js"), "export {};\n");
+		await Bun.write(join(ui, "lib/index.d.ts"), "export {};\n");
+		const entries = { main: "lib/index", types: "lib/index" };
+		await patchJson(join(ui, "package.json"), ({ exports: _, ...pkg }) => ({ ...pkg, ...entries }));
+
+		await init(["button"], { ...OPTIONS, cwd: root, src: "src/native" });
+
+		expect(JSON.parse(await read(ui, "package.json")).exports["."]).toEqual({
+			types: "./lib/index.d.ts",
+			default: "./lib/index.js",
+		});
+	});
+
 	test("keeps every export the package had, through init and every add after it", async () => {
 		const { root, ui } = await existingPackage();
 		await init([], { ...OPTIONS, cwd: root, overwrite: true });

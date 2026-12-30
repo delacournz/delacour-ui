@@ -25,6 +25,10 @@ inside it and are re-supplied there**:
 React context does cross — the Modal is still in the React tree — so
 `useImageViewer()`, the theme and `useCalmMotion()` all work inside it.
 
+The Modal's content is wrapped in `NativeModalHost`, so a dialog or sheet opened from
+the viewer draws over it, and so does a toast on Android. It comes from `hooks/use-native-modal.tsx`,
+not `overlay/`, and does nothing without an `OverlayProvider`.
+
 Why a Modal and not teleport or Overlays' `Dialog`: `DelacourProvider` offers no
 portal host, and teleport would add `react-native-teleport` plus a provider the
 app must mount, for a feature that needs none of its stacking. Overlays' layer

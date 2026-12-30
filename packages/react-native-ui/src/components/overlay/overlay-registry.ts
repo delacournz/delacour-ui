@@ -1,3 +1,5 @@
+import { ROOT_OVERLAY_HOST } from "./overlay-host";
+
 /** The band of the z-order an overlay draws in. */
 export type OverlayLayer = "modal" | "anchored" | "toast";
 
@@ -38,6 +40,8 @@ export type OverlayRegistryEntry = {
 	 * takes the screen reader's containment from the modal under it.
 	 */
 	isPassive: boolean;
+	/** The teleport host it draws in. */
+	hostName: string;
 };
 
 export type OverlayRegistryState = {
@@ -48,7 +52,7 @@ export type OverlayRegistryState = {
 export const INITIAL_OVERLAY_REGISTRY: OverlayRegistryState = { nextSeq: 1, open: [] };
 
 export type OverlayRegistryAction =
-	| { type: "open"; id: string; layer: OverlayLayer; isInApp?: boolean; isPassive?: boolean }
+	| { type: "open"; id: string; layer: OverlayLayer; isInApp?: boolean; isPassive?: boolean; hostName?: string }
 	| { type: "exiting"; id: string; isExiting: boolean }
 	| { type: "close"; id: string };
 
@@ -57,7 +61,7 @@ export type OverlayRegistryAction =
  *
  * An `open` stamps the next sequence number; an overlay already open is
  * re-stamped rather than duplicated, which brings it forward and keeps its
- * `isExiting`. `isInApp` defaults to false. An `exiting` marks an overlay that is animating closed, and
+ * `isExiting`. `isInApp` defaults to false and `hostName` to the root host. An `exiting` marks an overlay that is animating closed, and
  * keeps its place in the z-order. A `close` of an overlay that is not open, or an `exiting` that
  * changes nothing, returns the same state object, so an unmount racing an exit
  * causes no render.
@@ -96,6 +100,7 @@ export function reduceOverlayRegistry(
 						isExiting,
 						isInApp: action.isInApp ?? false,
 						isPassive: action.isPassive ?? false,
+						hostName: action.hostName ?? ROOT_OVERLAY_HOST,
 					},
 				],
 			};
@@ -226,4 +231,29 @@ export function isModalOnTop(state: OverlayRegistryState | null, id: string | un
 		open: state.open.filter((candidate) => !candidate.isExiting && !candidate.isPassive),
 	};
 	return topOverlay(live) === id;
+}
+
+/**
+ * The layer of the overlay on top that is neither leaving nor read past, or
+ * `null` when the app or a sheet is what the user is looking at.
+ *
+ * A bottom sheet's own band is under every overlay's, so one opened while a
+ * dialog is up would draw behind it. It asks this as it opens and joins that
+ * layer, where the later open is on top.
+ */
+export function liveTopLayer(state: OverlayRegistryState): OverlayLayer | null {
+	const open = state.open.filter((entry) => !entry.isExiting && !entry.isPassive);
+	const top = topOverlay({ ...state, open });
+	return open.find((entry) => entry.id === top)?.layer ?? null;
+}
+
+/**
+ * The hosts holding a modal overlay that is not animating closed.
+ *
+ * Hiding the app's content covers the root host. A host inside a native modal is
+ * drawn over that modal's own screen, so it has to hold the screen reader
+ * itself; `Overlay.Host` and the window layer read this to know when.
+ */
+export function modalHostNames(state: OverlayRegistryState): readonly string[] {
+	return state.open.filter((entry) => entry.layer === "modal" && !entry.isExiting).map((entry) => entry.hostName);
 }

@@ -6,6 +6,8 @@ import {
 	isBelowTopModal,
 	isModalOnTop,
 	isTopOverlay,
+	liveTopLayer,
+	modalHostNames,
 	OVERLAY_LAYER_BASE,
 	type OverlayRegistryState,
 	reduceOverlayRegistry,
@@ -305,5 +307,52 @@ describe("isModalOnTop", () => {
 		const state = apply({ type: "open", id: "dialog", layer: "modal" }, { type: "open", id: "toast", layer: "toast" });
 		expect(isModalOnTop(state, "dialog")).toBe(true);
 		expect(isModalOnTop(state, "toast")).toBe(false);
+	});
+});
+
+describe("liveTopLayer", () => {
+	test("is null with nothing open, so a sheet keeps its own band", () => {
+		expect(liveTopLayer(INITIAL_OVERLAY_REGISTRY)).toBeNull();
+		expect(liveTopLayer(apply({ type: "open", id: "toast", layer: "toast" }))).toBeNull();
+	});
+
+	test("is the layer of the overlay on top, so a sheet opened from it draws over it", () => {
+		const dialog = apply({ type: "open", id: "dialog", layer: "modal" });
+		expect(liveTopLayer(dialog)).toBe("modal");
+		expect(liveTopLayer(reduceOverlayRegistry(dialog, { type: "open", id: "menu", layer: "anchored" }))).toBe(
+			"anchored"
+		);
+	});
+
+	test("ignores an overlay that is leaving and one that is read past", () => {
+		const dialog = apply({ type: "open", id: "dialog", layer: "modal" });
+		expect(liveTopLayer(reduceOverlayRegistry(dialog, { type: "exiting", id: "dialog", isExiting: true }))).toBeNull();
+		expect(liveTopLayer(apply({ type: "open", id: "tip", layer: "anchored", isPassive: true }))).toBeNull();
+	});
+
+	test("a sheet opened over a dialog draws above it, below a later dialog, and takes the back button", () => {
+		const both = apply({ type: "open", id: "dialog", layer: "modal" }, { type: "open", id: "sheet", layer: "modal" });
+		expect(zIndexOfOverlay(both, "sheet")).toBeGreaterThan(zIndexOfOverlay(both, "dialog"));
+		expect(topOverlay(both)).toBe("sheet");
+		const later = reduceOverlayRegistry(both, { type: "open", id: "confirm", layer: "modal" });
+		expect(zIndexOfOverlay(later, "confirm")).toBeGreaterThan(zIndexOfOverlay(later, "sheet"));
+	});
+});
+
+describe("modalHostNames", () => {
+	test("names the host each open modal draws in", () => {
+		const state = apply(
+			{ type: "open", id: "dialog", layer: "modal", hostName: "screen" },
+			{ type: "open", id: "toast", layer: "toast", hostName: "window" }
+		);
+		expect(modalHostNames(state)).toEqual(["screen"]);
+	});
+
+	test("lets go once the modal starts to exit", () => {
+		const state = apply(
+			{ type: "open", id: "dialog", layer: "modal", hostName: "screen" },
+			{ type: "exiting", id: "dialog", isExiting: true }
+		);
+		expect(modalHostNames(state)).toEqual([]);
 	});
 });

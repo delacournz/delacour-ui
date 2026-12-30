@@ -31,6 +31,7 @@ import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area
 import { scheduleOnRN } from "react-native-worklets";
 import { useCalmMotion } from "../../hooks/use-calm-motion";
 import { useModalAccessibility } from "../../hooks/use-modal-accessibility";
+import { NativeModalHost } from "../../hooks/use-native-modal";
 import type { ImageViewerLabels } from "../../lib/labels";
 import { resolvePanOrigin, resolvePanPosition, resolveSettleTarget, resolveVisibleRange } from "../../lib/paging";
 import type { ImageViewerOrigin } from "./image-viewer.context";
@@ -101,6 +102,8 @@ const ABSOLUTE_FILL = { bottom: 0, left: 0, position: "absolute", right: 0, top:
  * it.** Gesture Handler does not cross that boundary on Android, so a
  * `GestureHandlerRootView` is rendered inside; and the safe-area insets are read
  * out here, before the Modal, and handed back in through `SafeAreaInsetsContext`.
+ * A `NativeModalHost` inside it is where a toast draws on Android, which has no
+ * layer above another window.
  *
  * **One `GestureDetector`, one set of zoom values.** Only the active page can be
  * zoomed — paging requires scale 1 — so the zoom lives here, not per page, and
@@ -560,60 +563,62 @@ export function ImageViewerLayer({
 		>
 			<GestureHandlerRootView style={{ flex: 1 }}>
 				<SafeAreaInsetsContext.Provider value={insets}>
-					<StatusBar animated barStyle="light-content" />
-					<Animated.View className={slots.backdrop()} style={backdropStyle} />
-					<GestureDetector gesture={gesture}>
-						<Animated.View {...modal.containerProps} style={[ABSOLUTE_FILL, stageStyle]}>
-							<View
-								accessibilityActions={zoomActions}
-								accessibilityLabel={label}
-								accessibilityRole="adjustable"
-								accessibilityValue={{ text: resolveViewerA11yValue(index, count, labels) }}
-								accessible
-								onAccessibilityAction={handleAccessibilityAction}
-								ref={pagerRef}
-								style={ABSOLUTE_FILL}
-							>
-								{visible.map((pageIndex) => {
-									const image = images[pageIndex];
-									if (!image) return null;
-									return (
-										<ImageViewerPage
-											failedText={labels.loadFailed}
-											fitted={fittedFor(image, pageIndex)}
-											image={image}
-											isActive={pageIndex === index}
-											isCalm={isCalm}
-											key={image.id}
-											motion={motion}
-											onAspect={handleAspect}
-											onBaseLoad={handleBaseLoad}
-											pageIndex={pageIndex}
-											pitch={pitch}
-											renderImage={renderImage}
-											windowHeight={windowHeight}
-										/>
-									);
-								})}
-							</View>
-							{showsChrome ? (
-								<ImageViewerChrome
-									caption={activeImage?.caption}
-									chrome={chrome}
-									count={count}
-									dismissY={dismissY}
-									fade={fade}
-									index={index}
-									insets={insets}
-									counter={labels.counter}
-									isVisible={isChromeVisible}
-									progress={progress}
-									scale={scale}
-									windowHeight={windowHeight}
-								/>
-							) : null}
-						</Animated.View>
-					</GestureDetector>
+					<NativeModalHost isEnabled>
+						<StatusBar animated barStyle="light-content" />
+						<Animated.View className={slots.backdrop()} style={backdropStyle} />
+						<GestureDetector gesture={gesture}>
+							<Animated.View {...modal.containerProps} style={[ABSOLUTE_FILL, stageStyle]}>
+								<View
+									accessibilityActions={zoomActions}
+									accessibilityLabel={label}
+									accessibilityRole="adjustable"
+									accessibilityValue={{ text: resolveViewerA11yValue(index, count, labels) }}
+									accessible
+									onAccessibilityAction={handleAccessibilityAction}
+									ref={pagerRef}
+									style={ABSOLUTE_FILL}
+								>
+									{visible.map((pageIndex) => {
+										const image = images[pageIndex];
+										if (!image) return null;
+										return (
+											<ImageViewerPage
+												failedText={labels.loadFailed}
+												fitted={fittedFor(image, pageIndex)}
+												image={image}
+												isActive={pageIndex === index}
+												isCalm={isCalm}
+												key={image.id}
+												motion={motion}
+												onAspect={handleAspect}
+												onBaseLoad={handleBaseLoad}
+												pageIndex={pageIndex}
+												pitch={pitch}
+												renderImage={renderImage}
+												windowHeight={windowHeight}
+											/>
+										);
+									})}
+								</View>
+								{showsChrome ? (
+									<ImageViewerChrome
+										caption={activeImage?.caption}
+										chrome={chrome}
+										count={count}
+										dismissY={dismissY}
+										fade={fade}
+										index={index}
+										insets={insets}
+										counter={labels.counter}
+										isVisible={isChromeVisible}
+										progress={progress}
+										scale={scale}
+										windowHeight={windowHeight}
+									/>
+								) : null}
+							</Animated.View>
+						</GestureDetector>
+					</NativeModalHost>
 				</SafeAreaInsetsContext.Provider>
 			</GestureHandlerRootView>
 		</Modal>

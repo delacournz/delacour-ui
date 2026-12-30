@@ -1,15 +1,28 @@
 import { createContext, useContext } from "react";
 import type { OverlayLayer, OverlayRegistryState } from "./overlay-registry";
 
+/** What a portal says about its overlay when it presents it. */
+export type OverlayPresentation = {
+	layer: OverlayLayer;
+	/** Draws inside the app content rather than beside it. */
+	isInApp: boolean;
+	/** Read past, not held: a tooltip. */
+	isPassive: boolean;
+	/** The teleport host it draws in. */
+	hostName: string;
+};
+
 /** What `OverlayProvider` shares with every overlay beneath it. */
 export type OverlayContextValue = {
 	/** The open set and its z-order. A change re-renders every presented portal. */
 	state: OverlayRegistryState;
+	/** A portal reports that its overlay is presented, in which layer and host. */
+	present: (id: string, presentation: OverlayPresentation) => void;
 	/**
-	 * A portal reports that its overlay is presented, in which layer, and
-	 * whether it draws inside the app content rather than in the `"root"` host.
+	 * Presents something that is not an overlay — a bottom sheet — over the
+	 * overlay on top, in that overlay's layer. Does nothing when no overlay is up.
 	 */
-	present: (id: string, layer: OverlayLayer, isInApp: boolean, isPassive: boolean) => void;
+	presentAbove: (id: string, presentation: Omit<OverlayPresentation, "layer">) => void;
 	/** A portal reports that its overlay started, or stopped, animating closed. */
 	exiting: (id: string, isExiting: boolean) => void;
 	/** The overlay's portal unmounted. */
@@ -21,6 +34,16 @@ export type OverlayContextValue = {
 	 * Returns the unsubscribe.
 	 */
 	subscribeTouchStart: (listener: () => void) => () => void;
+	/** The hosts mounted inside a native modal, in mount order; the last is the topmost modal's. */
+	hosts: readonly string[];
+	/** An `Overlay.Host` inside a native modal mounted. Returns its removal. */
+	registerHost: (name: string) => () => void;
+	/** Whether the window layer is mounted: iOS, with `react-native-screens` installed. */
+	hasWindow: boolean;
+	/** The hosts a bottom sheet holds the screen reader in. An overlay's come from `state`. */
+	heldHosts: readonly string[];
+	/** A modal bottom sheet opened in `hostName`. Returns the release. */
+	holdHost: (hostName: string) => () => void;
 };
 
 export const OverlayContext = createContext<OverlayContextValue | null>(null);
@@ -29,6 +52,27 @@ OverlayContext.displayName = "DelacourUI.Overlay.Context";
 /** The overlay registry, or `null` outside an `OverlayProvider`. */
 export function useOptionalOverlay(): OverlayContextValue | null {
 	return useContext(OverlayContext);
+}
+
+/** A host's frame, in the coordinates `measureInWindow` answers in. */
+export type OverlayHostFrame = { x: number; y: number; width: number; height: number };
+
+export type OverlayHostContextValue = {
+	name: string;
+	/** Reports the host's frame. Absent on a host that is not measured, which counts as filling the window. */
+	measure?: (callback: (frame: OverlayHostFrame) => void) => void;
+};
+
+/**
+ * The nearest `Overlay.Host` above a portal, or `null`. An overlay with no
+ * `hostName` draws there, and so does this library's `BottomSheet`.
+ */
+export const OverlayHostContext = createContext<OverlayHostContextValue | null>(null);
+OverlayHostContext.displayName = "DelacourUI.Overlay.HostContext";
+
+/** The nearest `Overlay.Host`, or `null` with none above. */
+export function useNearestOverlayHost(): OverlayHostContextValue | null {
+	return useContext(OverlayHostContext);
 }
 
 /**

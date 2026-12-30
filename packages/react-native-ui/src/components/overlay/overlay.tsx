@@ -1,37 +1,62 @@
 import { type ReactElement, type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { PortalProvider } from "react-native-teleport";
+import { NativeModalHostContext } from "../../hooks/use-native-modal";
 import {
 	OverlayContext,
 	type OverlayContextValue,
+	type OverlayPresentation,
 	TeleportProvidedContext,
 	useIsTeleportProvided,
 } from "./overlay.context";
+import { WINDOW_OVERLAY_HOST } from "./overlay-host";
+import { OverlayHost, OverlayNativeModalHost } from "./overlay-host-view";
 import { OverlayPortal } from "./overlay-portal";
 import {
 	hidesAppContent,
 	INITIAL_OVERLAY_REGISTRY,
-	type OverlayLayer,
+	liveTopLayer,
+	modalHostNames,
 	type OverlayRegistryAction,
 	type OverlayRegistryState,
 	reduceOverlayRegistry,
 } from "./overlay-registry";
 import { OverlayScrim } from "./overlay-scrim";
 import { isTeleportInline } from "./overlay-teleport";
+import { HAS_OVERLAY_WINDOW, OverlayWindow } from "./overlay-window";
 
 export type OverlayProviderProps = {
 	children?: ReactNode;
 };
+
+/** A list of names, each held until its release runs. The same name may be held twice. */
+function useNameList(): [readonly string[], (name: string) => () => void] {
+	const [entries, setEntries] = useState<readonly { name: string }[]>([]);
+	const hold = useCallback((name: string) => {
+		const entry = { name };
+		setEntries((held) => [...held, entry]);
+		return () => setEntries((held) => held.filter((candidate) => candidate !== entry));
+	}, []);
+	const names = useMemo(() => entries.map((entry) => entry.name), [entries]);
+	return [names, hold];
+}
 
 function OverlayRoot({ children }: OverlayProviderProps): ReactElement {
 	const isTeleportProvided = useIsTeleportProvided();
 	const current = useRef<OverlayRegistryState>(INITIAL_OVERLAY_REGISTRY);
 	const [state, setState] = useState<OverlayRegistryState>(INITIAL_OVERLAY_REGISTRY);
 
-	const present = useCallback((id: string, layer: OverlayLayer, isInApp: boolean, isPassive: boolean) => {
-		current.current = reduceOverlayRegistry(current.current, { type: "open", id, layer, isInApp, isPassive });
+	const present = useCallback((id: string, presentation: OverlayPresentation) => {
+		current.current = reduceOverlayRegistry(current.current, { type: "open", id, ...presentation });
 		setState(current.current);
 	}, []);
+	const presentAbove = useCallback(
+		(id: string, presentation: Omit<OverlayPresentation, "layer">) => {
+			const layer = liveTopLayer(current.current);
+			if (layer !== null) present(id, { ...presentation, layer });
+		},
+		[present]
+	);
 
 	const apply = useCallback((action: OverlayRegistryAction) => {
 		const next = reduceOverlayRegistry(current.current, action);
@@ -53,10 +78,41 @@ function OverlayRoot({ children }: OverlayProviderProps): ReactElement {
 		for (const listener of [...touchListeners.current]) listener();
 	}, []);
 
+	const [hosts, registerHost] = useNameList();
+	const [heldHosts, holdHost] = useNameList();
+	// Where teleport draws in place — the Jest mock — there is no window layer to
+	// move anything to, and an overlay has to stay where it is written.
+	const hasWindow = HAS_OVERLAY_WINDOW && !isTeleportInline();
+
 	const value = useMemo<OverlayContextValue>(
-		() => ({ state, present, exiting, dismissed, subscribeTouchStart }),
-		[state, present, exiting, dismissed, subscribeTouchStart]
+		() => ({
+			dismissed,
+			exiting,
+			hasWindow,
+			heldHosts,
+			holdHost,
+			hosts,
+			present,
+			presentAbove,
+			registerHost,
+			state,
+			subscribeTouchStart,
+		}),
+		[
+			dismissed,
+			exiting,
+			hasWindow,
+			heldHosts,
+			holdHost,
+			hosts,
+			present,
+			presentAbove,
+			registerHost,
+			state,
+			subscribeTouchStart,
+		]
 	);
+	const isWindowModal = heldHosts.includes(WINDOW_OVERLAY_HOST) || modalHostNames(state).includes(WINDOW_OVERLAY_HOST);
 
 	// `onTouchStart` is a bubbling touch event, not a responder claim: it fires
 	// for a touch on any descendant in the React tree — teleported overlays
@@ -67,21 +123,24 @@ function OverlayRoot({ children }: OverlayProviderProps): ReactElement {
 	// and TalkBack. The overlays draw in teleport's host, outside this view in
 	// the native tree, so they stay reachable. An exiting modal no longer hides
 	// it, so focus can return to the trigger in `onExited`. A modal drawn
-	// inside this view — `isInline`, or a host other than `"root"` — does not
-	// hide it, since that would hide the modal too. Where teleport draws inline
+	// inside this view — `isInline`, or a host other than the root and the window
+	// layer — does not hide it, since that would hide the modal too. Where teleport draws inline
 	// — the Jest mock does — every overlay is inside this view, so it stays
 	// visible.
 	const isAppHidden = hidesAppContent(state) && !isTeleportInline();
 	const registry = (
 		<OverlayContext.Provider value={value}>
-			<View
-				accessibilityElementsHidden={isAppHidden}
-				importantForAccessibility={isAppHidden ? "no-hide-descendants" : "auto"}
-				onTouchStart={onTouchStart}
-				style={styles.fill}
-			>
-				{children}
-			</View>
+			<NativeModalHostContext.Provider value={OverlayNativeModalHost}>
+				<View
+					accessibilityElementsHidden={isAppHidden}
+					importantForAccessibility={isAppHidden ? "no-hide-descendants" : "auto"}
+					onTouchStart={onTouchStart}
+					style={styles.fill}
+				>
+					{children}
+				</View>
+				{hasWindow ? <OverlayWindow isModal={isWindowModal} /> : null}
+			</NativeModalHostContext.Provider>
 		</OverlayContext.Provider>
 	);
 	if (isTeleportProvided) return registry;
@@ -111,13 +170,20 @@ const styles = StyleSheet.create({ fill: { flex: 1 } });
  * that starts beneath it, without claiming one, so a tooltip can close on an
  * outside tap that still lands where it was aimed.
  *
+ * **An overlay draws above a native modal with nothing to wire.** On iOS a
+ * screen presented as `modal`, `fullScreenModal` or `formSheet` is a view
+ * controller over the whole app, the `"root"` host included. `Screen` mounts an
+ * `Overlay.Host` when its route is one, and every overlay in it draws there. For
+ * what no host serves, and for every toast, this mounts a window layer above all
+ * view controllers — through `react-native-screens`, when the app has it.
+ *
  * `DelacourProvider` cannot mount this, for the reason it cannot mount
  * `BottomSheetProvider`: `react-native-teleport` is an optional peer, and an
  * import there would make every app resolve it.
  *
  * `OverlayProvider` is the same component under the name a root layout reads
  * best with; `Overlay.Portal` and `Overlay.Scrim` are the parts every overlay
- * is drawn with.
+ * is drawn with, and `Overlay.Host` is where one draws inside a native modal.
  *
  * @example
  * <DelacourProvider>
@@ -129,6 +195,8 @@ const styles = StyleSheet.create({ fill: { flex: 1 } });
  * </DelacourProvider>
  */
 export const Overlay = Object.assign(OverlayRoot, {
+	/** A place inside a native modal for overlays to draw. `Screen` mounts its own. */
+	Host: OverlayHost,
 	/** Teleports its children over the app, in a layer of the z-order. */
 	Portal: OverlayPortal,
 	/** The dim layer under a modal overlay, faded by presence. */

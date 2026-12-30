@@ -206,6 +206,10 @@
 				{
 					"from": "../overlay",
 					"to": "@registry/ui/overlay"
+				},
+				{
+					"from": "../overlay/overlay.context",
+					"to": "@registry/ui/overlay/overlay.context"
 				}
 			]
 		}

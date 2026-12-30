@@ -1,4 +1,6 @@
 import { createContext, useContext, useEffect, useId } from "react";
+import { useOptionalOverlay } from "../overlay/overlay.context";
+import { isBesideApp } from "../overlay/overlay-host";
 
 /**
  * What `BottomSheetProvider` shares so a sheet can hide the app behind it.
@@ -14,31 +16,37 @@ export const BottomSheetModalContext = createContext<BottomSheetModalContextValu
 BottomSheetModalContext.displayName = "DelacourUI.BottomSheet.ModalContext";
 
 /**
- * Whether the nearest `BottomSheet.Portal` teleports to the `"root"` host.
+ * The host the nearest `BottomSheet.Portal` teleports to, or `null` when it
+ * draws where it is written.
  *
- * Only that host draws outside the provider's children. An inline sheet, or
- * one in a `BottomSheet.Host` inside the app (a native modal screen), draws
- * inside them, so hiding the app would hide the sheet too.
+ * Only the root host and the window layer are outside the provider's children.
+ * An inline sheet, or one in a host inside the app (a native modal screen),
+ * draws inside them, so hiding the app would hide the sheet too.
  */
-export const BottomSheetRootHostContext = createContext(false);
-BottomSheetRootHostContext.displayName = "DelacourUI.BottomSheet.RootHostContext";
-
-/** True inside a `BottomSheet.Portal` that teleports to `"root"`. */
-export function useIsInRootHost(): boolean {
-	return useContext(BottomSheetRootHostContext);
-}
+export const BottomSheetHostContext = createContext<string | null>(null);
+BottomSheetHostContext.displayName = "DelacourUI.BottomSheet.HostContext";
 
 /**
- * Hides the app from screen readers while `isModal` is true.
+ * Keeps screen readers in the sheet while `isModal` is true: hides the app when
+ * the sheet draws beside it, and tells the sheet's host that it is held.
  *
- * A no-op without a `BottomSheetProvider` above.
+ * The first is a no-op without a `BottomSheetProvider` above, the second
+ * without an `OverlayProvider`.
  */
-export function useHideAppWhileModal(isModal: boolean): void {
+export function useHoldScreenReader(isHolding: boolean): void {
 	const id = useId();
+	const hostName = useContext(BottomSheetHostContext);
+	const isModal = isHolding && hostName !== null && isBesideApp(hostName);
 	const register = useContext(BottomSheetModalContext)?.register;
 
 	useEffect(() => {
 		if (!isModal || register === undefined) return;
 		return register(id);
 	}, [isModal, register, id]);
+
+	const holdHost = useOptionalOverlay()?.holdHost;
+	useEffect(() => {
+		if (!isHolding || hostName === null || holdHost === undefined) return;
+		return holdHost(hostName);
+	}, [isHolding, hostName, holdHost]);
 }

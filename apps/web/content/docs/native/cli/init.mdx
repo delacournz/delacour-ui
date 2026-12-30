@@ -71,8 +71,6 @@ block:
 @import "tailwindcss";
 @import "uniwind";
 
-@source "../**/*.{ts,tsx}";
-
 /* delacour:start — managed by `delacour init`, edit outside this block */
 @import "./index.css";
 
@@ -80,10 +78,13 @@ block:
 @source "../hooks";
 @source "../lib";
 /* delacour:end */
+
+@source "../**/*.{ts,tsx}";
 ```
 
-Anything you write outside the markers is left alone, and re-running `init` replaces the block
-rather than appending a second one.
+In an entry you already have, the block goes straight after your last `@import`, since CSS takes no
+import below a rule. Anything you write outside the markers is left alone, and re-running `init`
+replaces the block rather than adding a second one.
 </Step>
 
 <Step>

@@ -443,6 +443,12 @@ file holding the `@source` globs, the app imports the one without them, every co
 unstyled, and `doctor` reports that nothing imports the entry it was told about. Both fixture apps
 under `test/fixtures/` cover a branch of it.
 
+The managed block opens with an `@import`, so `patchGlobalCss` puts it after the entry's last import
+above the first rule, never at the end of the file: CSS allows no import below a rule, and Biome fails the
+file for it. `afterImports` reads the entry statement by statement, because an `@import` in a comment, a
+string or a rule is not one. A block an older CLI appended below a rule or an `@source` is moved on the next
+`init --force`; one that is already valid stays put, so imports of the project's own below it keep their order.
+
 ### The root layout is printed, not described
 
 Two of the three follow-ups are edits to one file, so `init` prints that file whole —

@@ -6,6 +6,7 @@ import {
 	isSameTracks,
 	isTriggerOrderConsistent,
 	resolveContentAccessibility,
+	resolveEnabledTabs,
 	resolveInitialValue,
 	resolveMeasurementTracks,
 	resolvePagerTranslate,
@@ -903,6 +904,23 @@ describe("resolveSettleIndex", () => {
 
 	test("settles on 0 with no tabs at all", () => {
 		expect(resolveSettleIndex({ ...base, count: 0, position: 0 })).toBe(0);
+	});
+});
+
+describe("resolveEnabledTabs", () => {
+	const order = ["a", "b", "c"];
+
+	test("marks a disabled tab, in the panels' order", () => {
+		expect(resolveEnabledTabs(order, ["b"], "a")).toEqual([true, false, true]);
+	});
+
+	test("the selected tab stays a resting place even when disabled", () => {
+		expect(resolveEnabledTabs(order, ["a", "b"], "a")).toEqual([true, false, true]);
+	});
+
+	test("a bar with every tab disabled keeps a swipe on the selected one", () => {
+		const isEnabled = resolveEnabledTabs(order, order, "a");
+		expect(resolveSettleIndex({ count: 3, isEnabled, position: 0.9, startIndex: 0, velocity: 1 })).toBe(0);
 	});
 });
 

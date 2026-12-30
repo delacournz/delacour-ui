@@ -17,6 +17,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { useControllableState } from "../../hooks/use-controllable-state";
 import { type TabsContextValue, TabsMotionProvider, type TabsMotionValue, TabsProvider } from "./tabs.context";
 import {
+	resolveEnabledTabs,
 	resolveInitialValue,
 	resolvePanOrigin,
 	resolvePanPosition,
@@ -105,6 +106,17 @@ function TabsRoot({
 		[hasPanels]
 	);
 
+	// One entry per disabled trigger, so a bar with none never sets it and never re-renders for it.
+	const [disabledValues, setDisabledValues] = useState<readonly string[]>([]);
+	const registerDisabled = useCallback((value: string) => {
+		setDisabledValues((current) => [...current, value]);
+		return () =>
+			setDisabledValues((current) => {
+				const at = current.indexOf(value);
+				return current.filter((_, index) => index !== at);
+			});
+	}, []);
+
 	const order = useMemo(() => resolveTabOrder(values, registered), [values, registered]);
 	const count = order.length;
 
@@ -130,6 +142,13 @@ function TabsRoot({
 	const position = useSharedValue(selectedIndex < 0 ? 0 : selectedIndex);
 	const pageWidth = useSharedValue(0);
 	const panStart = useSharedValue(0);
+
+	// A shared value rather than a dependency of the pan: the gesture is published, and a new config on every
+	// selection would re-render every consumer of it.
+	const enabledTabs = useSharedValue<boolean[]>([]);
+	useEffect(() => {
+		enabledTabs.value = resolveEnabledTabs(order, disabledValues, selected);
+	}, [disabledValues, enabledTabs, order, selected]);
 
 	// Where `position` is settled or heading. A plain ref rather than a shared
 	// value: only the JS thread ever asks, and a `.value` read from an effect
@@ -209,6 +228,8 @@ function TabsRoot({
 	// context value on every render of the root.
 	const panConfig = useMemo(
 		(): PanGestureConfig => ({
+			// Lets a render test drive the pan. Gesture Handler drops it in production.
+			testID: "tabs-pan",
 			// One option is the whole of `isSwipeable`. Nothing else in the component
 			// branches on it.
 			enabled: isSwipeable && count > 1,
@@ -254,14 +275,20 @@ function TabsRoot({
 				// phone as on a tablet. A cancelled drag settles by position alone.
 				const velocity = !event.canceled && width > 0 ? -event.velocityX / width : 0;
 				const startIndex = Math.round(panStart.value);
-				const next = resolveSettleIndex({ count, position: position.value, startIndex, velocity });
+				const next = resolveSettleIndex({
+					count,
+					isEnabled: enabledTabs.value,
+					position: position.value,
+					startIndex,
+					velocity,
+				});
 
 				position.value = withSpring(next, { ...TABS_SETTLE_SPRING, velocity });
 
 				if (next !== startIndex) scheduleOnRN(commitFromPan, next);
 			},
 		}),
-		[commitFromPan, count, isSwipeable, pageWidth, panStart, position]
+		[commitFromPan, count, enabledTabs, isSwipeable, pageWidth, panStart, position]
 	);
 	const panGesture = usePanGesture(panConfig);
 
@@ -283,8 +310,19 @@ function TabsRoot({
 	);
 
 	const context = useMemo<TabsContextValue>(
-		() => ({ isDisabled, isSwipeable, order, registerValue, select, size, value: selected, variant, visualIndex }),
-		[isDisabled, isSwipeable, order, registerValue, select, size, selected, variant, visualIndex]
+		() => ({
+			isDisabled,
+			isSwipeable,
+			order,
+			registerDisabled,
+			registerValue,
+			select,
+			size,
+			value: selected,
+			variant,
+			visualIndex,
+		}),
+		[isDisabled, isSwipeable, order, registerDisabled, registerValue, select, size, selected, variant, visualIndex]
 	);
 
 	const motion = useMemo<TabsMotionValue>(

@@ -7,3 +7,4 @@ Fix the Tabs indicator staying under the first tab, and four other Tabs, Calenda
 - The indicator slides to the selected tab again. Gesture Handler 3 reports every `Pressable`'s `onLayout`
   position as 0, so `Tabs.List` now measures its triggers against the row. A trigger wrapped in a `View` of its
   own is measured correctly too.
+- A swipe steps over a disabled tab instead of selecting it.

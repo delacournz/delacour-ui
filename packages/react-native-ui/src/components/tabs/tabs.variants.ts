@@ -467,6 +467,20 @@ export function resolveSettleIndex(state: {
 }
 
 /**
+ * Which tabs a swipe may settle on, in the panels' order.
+ *
+ * The selected tab is always one, disabled or not: the pager already rests there, and stepping off it would let
+ * a drag released where it began change the selection.
+ */
+export function resolveEnabledTabs(
+	order: readonly string[],
+	disabled: readonly string[],
+	selected: string | null
+): boolean[] {
+	return order.map((value) => value === selected || !disabled.includes(value));
+}
+
+/**
  * How selected one tab is right now, 0 to 1, from where the pager sits.
  *
  * `1` when the pager is squarely on this tab, `0` once it is a whole tab away,

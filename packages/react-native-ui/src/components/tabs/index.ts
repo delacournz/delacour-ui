@@ -24,6 +24,7 @@ export {
 	isSameTracks,
 	isTriggerOrderConsistent,
 	resolveContentAccessibility,
+	resolveEnabledTabs,
 	resolveInitialValue,
 	resolveMeasurementTracks,
 	resolvePagerTranslate,

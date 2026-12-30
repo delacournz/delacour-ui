@@ -92,6 +92,11 @@ A row of tabs and the panels they switch between. Compound root plus `Tabs.List`
   Before copying a `cancelAnimation` cleanup into a new component, check that
   every path through the effect starts an animation. An in-flight spring on an
   unmounted component is harmless — the shared value goes with it.
+- **A swipe never settles on a disabled tab; it steps over it.** A disabled trigger
+  registers its value with the root, which publishes `resolveEnabledTabs` as a
+  shared value — not a dependency of the pan, whose identity is published. The
+  selected tab always counts as enabled, or a drag released where it began would
+  move the selection.
 - **`onValueChange` fires once, from `onFinalize`, before the spring finishes.** The
   trigger highlights the moment the finger lifts rather than 300ms later.
   Driving it off `position` crossing a midpoint would fire it several times per

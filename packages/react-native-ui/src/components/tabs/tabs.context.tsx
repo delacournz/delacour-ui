@@ -35,6 +35,8 @@ export type TabsContextValue = {
 	isDisabled?: boolean;
 	/** Records a trigger's value, for a bar with no panels to take its order from. */
 	registerValue: (value: string) => () => void;
+	/** Records a disabled trigger's value, so a swipe never settles on its panel. */
+	registerDisabled: (value: string) => () => void;
 };
 
 export type TabsMotionValue = {

@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import type { ComponentProps, ReactElement } from "react";
 import { Text, View, type ViewInstance } from "react-native";
-import { fireEvent, renderWithProviders, screen } from "../../test/render";
+import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
+import { act, fireEvent, renderWithProviders, screen } from "../../test/render";
 import { Tabs } from "./tabs";
 import { type TabsListValue, useTabsList } from "./tabs.context";
 
@@ -50,9 +51,9 @@ async function expectThrows(ui: ReactElement, message: string): Promise<void> {
 }
 
 // The tablist is a non-accessible container (making it accessible would swallow its tabs into one
-// element), so role queries cannot reach it and its role is asserted by prop. The sideways pan that swipes between panels is a worklet-driven Gesture Handler pan writing a
-// Reanimated shared value on the UI thread; Jest has neither, so swiping, the indicator's frame and
-// the label crossfade are verified in the playground's swipe demos instead.
+// element), so role queries cannot reach it and its role is asserted by prop. Jest has no layout and no
+// touch system, so a swipe is driven through Gesture Handler's test utilities with a page width sent by
+// hand, and where the indicator is drawn is checked on a device instead.
 describe("Tabs", () => {
 	test("is a tablist of tabs with accessible names", async () => {
 		await renderWithProviders(<Bar />);
@@ -322,6 +323,76 @@ describe("Tabs", () => {
 			</Tabs>,
 			"Tabs.Trigger must be rendered inside a <Tabs.List>."
 		);
+	});
+
+	describe("swiping the panels", () => {
+		const PAGE_WIDTH = 300;
+
+		/** The pager reads its width from a layout event, which Jest never sends. */
+		async function layoutPager(): Promise<void> {
+			let node = screen.getByText("Panel one", { includeHiddenElements: true }).parent;
+			while (node && typeof node.props.onLayout !== "function") node = node.parent;
+			if (!node) throw new Error("the pager was not found");
+			await fireEvent(node, "layout", { nativeEvent: { layout: { height: 100, width: PAGE_WIDTH, x: 0, y: 0 } } });
+		}
+
+		/** Drags the panels by a fraction of a page and lets go without a flick. */
+		async function drag(pages: number): Promise<void> {
+			const translationX = -pages * PAGE_WIDTH;
+			await act(async () => {
+				fireGestureHandler(getByGestureTestId("tabs-pan"), [
+					{ translationX: 0, velocityX: 0 },
+					{ translationX: translationX / 2, velocityX: 0 },
+					{ translationX, velocityX: 0 },
+					{ translationX, velocityX: 0 },
+				]);
+			});
+		}
+
+		test("a drag past halfway selects the next tab and reports it once", async () => {
+			const onValueChange = jest.fn();
+			await renderWithProviders(<Bar onValueChange={onValueChange} />);
+			await layoutPager();
+			await drag(0.7);
+			expect(onValueChange).toHaveBeenCalledTimes(1);
+			expect(onValueChange).toHaveBeenCalledWith("two");
+		});
+
+		test("a drag released short of halfway reports nothing", async () => {
+			const onValueChange = jest.fn();
+			await renderWithProviders(<Bar onValueChange={onValueChange} />);
+			await layoutPager();
+			await drag(0.3);
+			expect(onValueChange).not.toHaveBeenCalled();
+			expect(screen.getByRole("tab", { name: "One" })).toBeSelected();
+		});
+
+		test("a swipe steps over a disabled tab", async () => {
+			const onValueChange = jest.fn();
+			await renderWithProviders(<Bar disabledValue="two" onValueChange={onValueChange} />);
+			await layoutPager();
+			await drag(0.7);
+			expect(onValueChange).toHaveBeenCalledTimes(1);
+			expect(onValueChange).toHaveBeenCalledWith("three");
+		});
+
+		test("a swipe towards a disabled last tab returns to the selected one", async () => {
+			const onValueChange = jest.fn();
+			await renderWithProviders(<Bar defaultValue="two" disabledValue="three" onValueChange={onValueChange} />);
+			await layoutPager();
+			await drag(0.7);
+			expect(onValueChange).not.toHaveBeenCalled();
+			expect(screen.getByRole("tab", { name: "Two" })).toBeSelected();
+		});
+
+		test("a tab enabled again can be swiped to", async () => {
+			const onValueChange = jest.fn();
+			const view = await renderWithProviders(<Bar disabledValue="two" onValueChange={onValueChange} />);
+			await view.rerender(<Bar onValueChange={onValueChange} />);
+			await layoutPager();
+			await drag(0.7);
+			expect(onValueChange).toHaveBeenCalledWith("two");
+		});
 	});
 
 	/**

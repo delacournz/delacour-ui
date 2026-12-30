@@ -112,6 +112,12 @@ export function TabsTrigger({
 	const { registerValue } = bar;
 	useEffect(() => registerValue(value), [registerValue, value]);
 
+	const { registerDisabled } = bar;
+	useEffect(
+		() => (settledIsDisabled ? registerDisabled(value) : undefined),
+		[registerDisabled, settledIsDisabled, value]
+	);
+
 	const view = useRef<ViewInstance>(null);
 	const composedRef = useMemo(() => composeRefs<ViewInstance>(ref, view), [ref]);
 	useLayoutEffect(() => registerTrigger(value, view), [registerTrigger, value]);

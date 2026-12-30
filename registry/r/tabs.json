@@ -9,6 +9,7 @@
 	],
 	"registryDependencies": [
 		"cn",
+		"compose-refs",
 		"icon",
 		"pressable",
 		"separator",
@@ -109,6 +110,10 @@
 				{
 					"from": "../../hooks/use-minimum-hit-target",
 					"to": "@registry/hooks/use-minimum-hit-target"
+				},
+				{
+					"from": "../../lib/compose-refs",
+					"to": "@registry/lib/compose-refs"
 				},
 				{
 					"from": "../icon",

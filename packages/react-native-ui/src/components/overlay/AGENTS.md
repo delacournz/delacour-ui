@@ -170,6 +170,10 @@ that applies:
 - **`Screen` and `ImageViewer` get the host by context** (`hooks/use-native-modal.tsx`), because an
   import of this folder would make every `Screen` install teleport. A `Screen` inside a host adds none;
   the viewer `startsModal`, so it adds one over whatever host is above it.
+- **A sheet opened over an overlay is in this registry.** It joins the top overlay's band through
+  `presentAbove`, under an id `BottomSheetRoot` makes, so the root can tell its own entry from one over
+  it and keep Android back while it is on top. A modal opened after a sheet that is over a popover joins
+  the popover band too (`band`), or it would draw behind the sheet it came from.
 - **An open overlay keeps its host.** One written outside every modal takes the topmost host when it
   opens, and moves only if that host unmounts. A modal presented over an open dialog covers it.
 - **The window layer is mounted for as long as the provider is.** Mounting it posts a layout-changed

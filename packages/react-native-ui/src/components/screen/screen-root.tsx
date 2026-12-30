@@ -62,7 +62,7 @@ export function ScreenRoot({
 		<ScreenProvider debug={debug} labels={labels} parentContext={parentContext}>
 			<ScreenScrollSourceBridge>
 				<View className={screenVariants().root({ className })} {...props} ref={rootRef}>
-					<NativeModalHost isEnabled={isInNativeModal && parentContext === null}>{children}</NativeModalHost>
+					<NativeModalHost isEnabled={isInNativeModal}>{children}</NativeModalHost>
 				</View>
 			</ScreenScrollSourceBridge>
 		</ScreenProvider>

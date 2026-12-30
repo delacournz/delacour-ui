@@ -27,6 +27,15 @@ export const BottomSheetHostContext = createContext<string | null>(null);
 BottomSheetHostContext.displayName = "DelacourUI.BottomSheet.HostContext";
 
 /**
+ * The id a sheet has in the overlay registry while it is over an overlay.
+ *
+ * The root makes it, since it has to tell its own entry from one drawn over it,
+ * and it renders above the engine's context, which has the engine's own id.
+ */
+export const BottomSheetOverlayIdContext = createContext<string | null>(null);
+BottomSheetOverlayIdContext.displayName = "DelacourUI.BottomSheet.OverlayIdContext";
+
+/**
  * Keeps screen readers in the sheet while `isModal` is true: hides the app when
  * the sheet draws beside it, and tells the sheet's host that it is held.
  *

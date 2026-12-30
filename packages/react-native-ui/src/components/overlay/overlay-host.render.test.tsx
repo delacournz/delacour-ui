@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
 import type { ReactElement, ReactNode } from "react";
-import { Text, View } from "react-native";
+import { BackHandler, Modal, Text, View } from "react-native";
 import { NativeModalHost } from "../../hooks/use-native-modal";
 import * as nativeModal from "../../lib/native-modal";
-import { renderWithProviders, screen } from "../../test/render";
+import { act, renderWithProviders, screen } from "../../test/render";
 import { BottomSheet, BottomSheetProvider } from "../bottom-sheet";
+import { Dialog } from "../dialog";
 import { ImageViewer } from "../image-viewer";
 import { Screen } from "../screen";
 import { Overlay, OverlayProvider } from "./overlay";
@@ -253,6 +254,25 @@ describe("Screen in a native modal", () => {
 		expect(hostOf("sheet")).toBe(mountedHosts()[0]);
 	});
 
+	test("mounts one in a Modal written inside a pushed screen", async () => {
+		function App({ isModalOpen }: { isModalOpen: boolean }): ReactElement {
+			return (
+				<Screen>
+					<Modal visible={isModalOpen}>
+						<Screen>
+							<Panel name="dialog" />
+						</Screen>
+					</Modal>
+				</Screen>
+			);
+		}
+		const view = await renderWithProviders(<App isModalOpen={false} />, { wrapper: Providers });
+		inNativeModal.mockImplementation(() => true);
+		await view.rerender(<App isModalOpen />);
+		expect(mountedHosts()).toHaveLength(1);
+		expect(hostOf("dialog")).toBe(mountedHosts()[0]);
+	});
+
 	test("mounts none when pushed", async () => {
 		await renderWithProviders(
 			<Screen>
@@ -364,6 +384,62 @@ describe("a sheet and an overlay", () => {
 		const view = await renderWithProviders(<App isDialogOpen={false} />, { wrapper: Providers });
 		await view.rerender(<App isDialogOpen />);
 		expect(zIndexOf("dialog")).toBeGreaterThan(zIndexOf("sheet"));
+	});
+
+	test("a dialog opened from a sheet over a popover draws over them", async () => {
+		function App({ step }: { step: number }): ReactElement {
+			return (
+				<>
+					<Panel layer="anchored" name="popover" />
+					{step > 0 ? <Sheet name="sheet" /> : null}
+					{step > 1 ? <Panel name="dialog" /> : null}
+					{step > 2 ? <Panel layer="anchored" name="menu" /> : null}
+				</>
+			);
+		}
+		const view = await renderWithProviders(<App step={0} />, { wrapper: Providers });
+		for (const step of [1, 2, 3]) await view.rerender(<App step={step} />);
+		expect(zIndexOf("sheet")).toBeGreaterThan(zIndexOf("popover"));
+		expect(zIndexOf("dialog")).toBeGreaterThan(zIndexOf("sheet"));
+		expect(zIndexOf("menu")).toBeGreaterThan(zIndexOf("dialog"));
+	});
+
+	test("Android back closes a sheet over a dialog first, then the dialog", async () => {
+		const live: Parameters<typeof BackHandler.addEventListener>[1][] = [];
+		const spy = jest.spyOn(BackHandler, "addEventListener").mockImplementation((_event, handler) => {
+			live.push(handler);
+			return { remove: () => void live.splice(live.indexOf(handler), 1) };
+		});
+		const onSheet = jest.fn();
+		const onDialog = jest.fn();
+		function App({ isSheetOpen }: { isSheetOpen: boolean }): ReactElement {
+			return (
+				<>
+					<Dialog isOpen onOpenChange={onDialog}>
+						<Dialog.Content>
+							<Dialog.Title>Dialog</Dialog.Title>
+						</Dialog.Content>
+					</Dialog>
+					<BottomSheet isOpen={isSheetOpen} onOpenChange={onSheet}>
+						<BottomSheet.Portal>
+							<BottomSheet.Container>
+								<BottomSheet.Content>
+									<Text>sheet</Text>
+								</BottomSheet.Content>
+							</BottomSheet.Container>
+						</BottomSheet.Portal>
+					</BottomSheet>
+				</>
+			);
+		}
+		const view = await renderWithProviders(<App isSheetOpen={false} />, { wrapper: Providers });
+		await view.rerender(<App isSheetOpen />);
+		expect(live).toHaveLength(1);
+		await act(async () => void live.at(-1)?.({ timeStamp: 0, type: "hardwareBackPress" }));
+		expect(onSheet).toHaveBeenCalledWith(false);
+		expect(onDialog).not.toHaveBeenCalled();
+		await view.unmount();
+		spy.mockRestore();
 	});
 
 	test("a toast stays over both", async () => {

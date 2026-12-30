@@ -202,6 +202,10 @@
 					"to": "@registry/ui/bottom-sheet"
 				},
 				{
+					"from": "../dialog",
+					"to": "@registry/ui/dialog"
+				},
+				{
 					"from": "../image-viewer",
 					"to": "@registry/ui/image-viewer"
 				},
@@ -225,6 +229,7 @@
 	],
 	"renderTestRegistryDependencies": [
 		"bottom-sheet",
+		"dialog",
 		"image-viewer",
 		"native-modal",
 		"screen",

@@ -64,7 +64,9 @@ app, and so is React Native's `Modal`. Overlays pick a place to draw that is abo
 | Beside the navigator, with a native modal up | Over the topmost modal with a `Screen` or a host in it |
 | A toast, from anywhere, on iOS | Over every native modal, one opened later included |
 
-There is nothing to write for any of these. On Android a modal route is part of your app's own
+There is nothing to write for any of these. The one exception is a React Native `Modal` inside a screen
+that is itself in a native modal: a `Screen` there keeps the outer one's host, so write
+[`Overlay.Host`](#a-native-modal-with-no-screen) in the `Modal`. On Android a modal route is part of your app's own
 window, so overlays already draw above it.
 
 ### A native modal with no Screen

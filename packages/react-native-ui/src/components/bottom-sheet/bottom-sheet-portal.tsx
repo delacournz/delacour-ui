@@ -11,7 +11,7 @@ import { OverlayHostContext, type OverlayHostContextValue, useOptionalOverlay } 
 import { isBesideApp, ROOT_OVERLAY_HOST } from "../overlay/overlay-host";
 import { zIndexOfOverlay } from "../overlay/overlay-registry";
 import { useOverlayHost } from "../overlay/use-overlay-host";
-import { BottomSheetHostContext } from "./bottom-sheet-modal.context";
+import { BottomSheetHostContext, BottomSheetOverlayIdContext } from "./bottom-sheet-modal.context";
 
 export type SheetHostQuery = {
 	hostName: string | undefined;
@@ -56,7 +56,7 @@ export function BottomSheetPortal({
 	const target = useOverlayHost({ hostName: explicit, isPresented: presented });
 	const destination = isTeleported ? target.hostName : null;
 
-	const overlayId = `sheet:${sheetId}`;
+	const overlayId = useContext(BottomSheetOverlayIdContext) ?? sheetId;
 	const presentAbove = overlay?.presentAbove;
 	const dismissed = overlay?.dismissed;
 	useLayoutEffect(() => {

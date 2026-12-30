@@ -56,20 +56,19 @@ function OverlayRoot({ children }: OverlayProviderProps): ReactElement {
 		});
 		setState(current.current);
 	}, []);
-	const presentAbove = useCallback<OverlayContextValue["presentAbove"]>(
-		(id, isInApp, hostName) => {
-			const layer = liveTopLayer(current.current);
-			if (layer !== null) present(id, layer, isInApp, false, hostName);
-		},
-		[present]
-	);
-
 	const apply = useCallback((action: OverlayRegistryAction) => {
 		const next = reduceOverlayRegistry(current.current, action);
 		if (next === current.current) return;
 		current.current = next;
 		setState(next);
 	}, []);
+	const presentAbove = useCallback<OverlayContextValue["presentAbove"]>(
+		(id, isInApp, hostName) => {
+			const layer = liveTopLayer(current.current);
+			if (layer !== null) apply({ type: "open", id, layer, isInApp, hostName, isSheet: true });
+		},
+		[apply]
+	);
 	const exiting = useCallback((id: string, isExiting: boolean) => apply({ type: "exiting", id, isExiting }), [apply]);
 	const dismissed = useCallback((id: string) => apply({ type: "close", id }), [apply]);
 

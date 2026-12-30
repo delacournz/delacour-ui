@@ -3187,6 +3187,7 @@
 			],
 			"renderTestRegistryDependencies": [
 				"bottom-sheet",
+				"dialog",
 				"image-viewer",
 				"native-modal",
 				"screen",

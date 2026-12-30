@@ -42,6 +42,10 @@ export type OverlayRegistryEntry = {
 	isPassive: boolean;
 	/** The teleport host it draws in. Absent, the root. */
 	hostName?: string;
+	/** The band it draws in, when that is higher than its own layer's. */
+	band?: OverlayLayer;
+	/** A sheet that joined the overlays by opening over one. A modal opened after it draws over it. */
+	isSheet?: boolean;
 };
 
 export type OverlayRegistryState = {
@@ -52,7 +56,15 @@ export type OverlayRegistryState = {
 export const INITIAL_OVERLAY_REGISTRY: OverlayRegistryState = { nextSeq: 1, open: [] };
 
 export type OverlayRegistryAction =
-	| { type: "open"; id: string; layer: OverlayLayer; isInApp?: boolean; isPassive?: boolean; hostName?: string }
+	| {
+			type: "open";
+			id: string;
+			layer: OverlayLayer;
+			isInApp?: boolean;
+			isPassive?: boolean;
+			hostName?: string;
+			isSheet?: boolean;
+	  }
 	| { type: "exiting"; id: string; isExiting: boolean }
 	| { type: "close"; id: string };
 
@@ -61,7 +73,8 @@ export type OverlayRegistryAction =
  *
  * An `open` stamps the next sequence number; an overlay already open is
  * re-stamped rather than duplicated, which brings it forward and keeps its
- * `isExiting`. `isInApp` defaults to false and `hostName` to the root host. An `exiting` marks an overlay that is animating closed, and
+ * `isExiting`. A modal opened while a sheet is over a popover joins that sheet's
+ * band, or it would draw behind the sheet it was opened from. `isInApp` defaults to false and `hostName` to the root host. An `exiting` marks an overlay that is animating closed, and
  * keeps its place in the z-order. A `close` of an overlay that is not open, or an `exiting` that
  * changes nothing, returns the same state object, so an unmount racing an exit
  * causes no render.
@@ -89,6 +102,9 @@ export function reduceOverlayRegistry(
 			const previous = state.open.find((entry) => entry.id === action.id);
 			const others = state.open.filter((entry) => entry !== previous);
 			const isExiting = previous?.isExiting ?? false;
+			const isOverSheet =
+				action.layer === "modal" &&
+				others.some((entry) => entry.isSheet && !entry.isExiting && bandOf(entry) === "anchored");
 			return {
 				nextSeq: state.nextSeq + 1,
 				open: [
@@ -101,6 +117,8 @@ export function reduceOverlayRegistry(
 						isInApp: action.isInApp ?? false,
 						isPassive: action.isPassive ?? false,
 						hostName: action.hostName ?? ROOT_OVERLAY_HOST,
+						...(isOverSheet && { band: "anchored" as const }),
+						...(action.isSheet && { isSheet: true }),
 					},
 				],
 			};
@@ -108,10 +126,12 @@ export function reduceOverlayRegistry(
 	}
 }
 
+const bandOf = (entry: OverlayRegistryEntry): OverlayLayer => entry.band ?? entry.layer;
+
 /**
  * The overlay's `zIndex` while presented, `0` otherwise.
  *
- * Its layer's base plus its rank among the open overlays of that layer — a rank,
+ * Its band's base plus its rank among the open overlays of that band — a rank,
  * not the raw sequence number, so a long session's thousandth dialog still sits
  * below the first popover.
  */
@@ -120,9 +140,9 @@ export function zIndexOfOverlay(state: OverlayRegistryState, id: string): number
 	if (entry === undefined) return 0;
 	let rank = 1;
 	for (const other of state.open) {
-		if (other.layer === entry.layer && other.seq < entry.seq) rank++;
+		if (bandOf(other) === bandOf(entry) && other.seq < entry.seq) rank++;
 	}
-	return OVERLAY_LAYER_BASE[entry.layer] + rank;
+	return OVERLAY_LAYER_BASE[bandOf(entry)] + rank;
 }
 
 /** The back-capturing overlay drawn on top, or `null` when none is presented. */

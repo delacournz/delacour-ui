@@ -51,10 +51,11 @@ optional Cancel action and debounced change reporting, over `Input.Group`. Root 
   show a query nobody is searching for any more.
 - **A waiting search follows the field.** When a controlled `value` changes to something other
   than the pending text — a reset, or a caller that rewrites input — `debouncer.sync` replaces
-  the pending search with the new text and restarts the wait, so text no longer on screen is
-  never reported. Replacing rather than cancelling is what lets a caller that upper-cases or
-  trims still get its search. An echo of the typed text does nothing, and neither does an
-  outside change while nothing is waiting.
+  the pending search with the new text and restarts the wait. Replacing rather than cancelling is
+  what lets a caller that upper-cases still get its search. An echo of the typed text does
+  nothing, and neither does an outside change while nothing is waiting. The rule follows
+  *changes*: a caller that refuses a keystroke, or rewrites it back to the `value` it already
+  holds (trimming a trailing space), changes nothing, so the typed text is still reported.
 - **Clear keeps focus; Cancel ends the search.** Clearing is the start of the next query,
   so focus and the keyboard stay — and the field is refocused explicitly, because a bar in a
   scroll view whose taps dismiss the keyboard would otherwise lose it. Cancel empties the

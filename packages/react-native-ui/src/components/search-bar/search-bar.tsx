@@ -206,6 +206,7 @@ function SearchBarRoot({
 	useEffect(() => () => debouncer.cancel(), [debouncer]);
 	// A controlled `value` can change from outside while a search is waiting.
 	// The echo of what was just typed matches the pending text and is ignored.
+	// A keystroke the parent refuses leaves `value` as it was, so the typed text stands.
 	useEffect(() => debouncer.sync(value), [debouncer, value]);
 
 	const handleChangeText = useCallback(

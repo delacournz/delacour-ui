@@ -30,7 +30,7 @@ export default function Example() {
 
 ## Debounce and submit
 
-`onDebouncedChange` fires `debounce` ms after the last keystroke, at once on the search key, and with `""` at once on clear or Cancel. Change `value` yourself while a search is waiting, and the new text replaces the waiting one and the wait restarts.
+`onDebouncedChange` fires `debounce` ms after the last keystroke, at once on the search key, and with `""` at once on clear or Cancel. Change `value` yourself while a search is waiting, and the new text replaces the waiting one and the wait restarts. If your handler leaves `value` unchanged — it trims a trailing space, say — the typed text is still reported.
 
 <Preview id="search-bar/debounced-filter-list" />
 

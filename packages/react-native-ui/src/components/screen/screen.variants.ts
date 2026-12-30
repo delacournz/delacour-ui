@@ -296,8 +296,8 @@ export function resolveScreenEdgePadding(
  *
  * - CLOSED: the footer's top edge sits `c + m + b` above the screen bottom, and
  *   the list's content bottom IS the screen bottom. Reserve = `c + m + b`.
- * - OPEN: `KeyboardStickyView` translates by `-(K - b)` (its `offset.opened` is
- *   the inset), so the footer's `b` band ends up BEHIND the keyboard and its top
+ * - OPEN: the footer's sticky view translates by `-(K - b)` (`resolveFooterLift`),
+ *   so the footer's `b` band ends up BEHIND the keyboard and its top
  *   edge is `keyboardTop - (c + m)`. A footer given a `keyboardOffset` `o` — a
  *   bar riding the keyboard under it — translates by `-(K - b + o)` instead, and
  *   its top edge is `keyboardTop - (c + m + o)`. The list lifts by `(K - b)`, because

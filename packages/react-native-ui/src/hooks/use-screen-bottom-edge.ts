@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import { type DerivedValue, useAnimatedReaction, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { scheduleOnRN } from "react-native-worklets";
+import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { resolveBottomEdge } from "../lib/bottom-inset";
 import { useScreenBottomInset } from "./use-screen-bottom-inset";
 
@@ -29,6 +29,9 @@ export type ScreenBottomEdge = {
  * the bar's height changes nothing on screen, and the edge catches up once the
  * keyboard has closed.
  *
+ * A keyboard that opens while the bar is still moving puts `edge` back to
+ * `offset`, the number the list was lifted by, for the same reason.
+ *
  * Hiding the bar costs one re-render through `offset` rather than one per frame.
  * Needs no `Screen` above it.
  */
@@ -40,11 +43,21 @@ export function useScreenBottomEdge(): ScreenBottomEdge {
 		resolveBottomEdge({ bottomInset: bottomInset.value, safeAreaBottom: bottom })
 	);
 	const edge = useSharedValue(offset);
+	const settled = useSharedValue(offset);
 	const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-	const settle = (next: number) => {
+	// On the UI thread, where the keyboard's state is current: a timer that ends after the keyboard
+	// started to open must not move the offset the list is being lifted by.
+	const commit = () => {
+		"worklet";
+		if (keyboard.progress.value !== 0) return;
+		settled.value = edge.value;
+		scheduleOnRN(setOffset, edge.value);
+	};
+
+	const settle = () => {
 		if (timer.current) clearTimeout(timer.current);
-		timer.current = setTimeout(() => setOffset(next), BOTTOM_EDGE_SETTLE_MS);
+		timer.current = setTimeout(() => scheduleOnUI(commit), BOTTOM_EDGE_SETTLE_MS);
 	};
 
 	useEffect(() => {
@@ -59,9 +72,13 @@ export function useScreenBottomEdge(): ScreenBottomEdge {
 			next: resolveBottomEdge({ bottomInset: bottomInset.value, safeAreaBottom: bottom }),
 		}),
 		({ isClosed, next }) => {
-			if (!isClosed || next === edge.value) return;
+			if (!isClosed) {
+				if (edge.value !== settled.value) edge.value = settled.value;
+				return;
+			}
+			if (next === edge.value && next === settled.value) return;
 			edge.value = next;
-			scheduleOnRN(settle, next);
+			scheduleOnRN(settle);
 		}
 	);
 

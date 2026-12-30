@@ -1058,4 +1058,52 @@ describe("a bottom inset", () => {
 		expect(captured.chat?.edge.value).toBe(SAFE);
 		expect(captured.chat?.offset).toBe(SAFE);
 	});
+
+	test("a chat keeps its spacer and lift equal when the keyboard opens while the bar is still moving", async () => {
+		// The lift reads `offset`, which waits for the bar to stop. A spacer frozen part-way through the
+		// slide would leave the newest message behind the composer by the difference.
+		const captured: {
+			height: SharedValue<number> | null;
+			progress: SharedValue<number> | null;
+			chat: ReturnType<typeof useScreenBottomEdge> | null;
+		} = { chat: null, height: null, progress: null };
+		function Chat(): null {
+			captured.chat = useScreenBottomEdge();
+			return null;
+		}
+		function Harness(): ReactElement {
+			const height = useSharedValue(BAR);
+			const progress = useSharedValue(0);
+			captured.height = height;
+			captured.progress = progress;
+			keyboardHook.mockReturnValue({ height: { value: 0 }, progress });
+			return (
+				<Screen.BottomInsetProvider height={height}>
+					<Chat />
+				</Screen.BottomInsetProvider>
+			);
+		}
+		const write = (target: SharedValue<number> | null, value: number) =>
+			act(async () => {
+				if (target) target.value = value;
+				await new Promise((resolve) => setTimeout(resolve, 200));
+			});
+
+		await renderWithProviders(withInsets(<Harness />));
+		expect(captured.chat?.offset).toBe(BAR);
+
+		await act(async () => {
+			if (captured.height) captured.height.value = 60;
+			await new Promise((resolve) => setTimeout(resolve, 40));
+			if (captured.progress) captured.progress.value = 0.1;
+			await new Promise((resolve) => setTimeout(resolve, 200));
+		});
+		expect(captured.chat?.offset).toBe(BAR);
+		expect(captured.chat?.edge.value).toBe(BAR);
+
+		await write(captured.height, 0);
+		await write(captured.progress, 0);
+		expect(captured.chat?.edge.value).toBe(SAFE);
+		expect(captured.chat?.offset).toBe(SAFE);
+	});
 });

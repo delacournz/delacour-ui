@@ -295,6 +295,18 @@ describe("Slider", () => {
 			expect(onChangeEnd.mock.calls).toEqual([[[20, 71]]]);
 		});
 
+		test("a value passed in as the finger lands waits for the drag to end", async () => {
+			const view = await renderWithProviders(<Single value={30} />);
+			await settle();
+			// Grabbed on the UI thread, before the root has heard of it on the JS thread.
+			slider.activeIndex.value = 0;
+			await view.rerender(<Single value={60} />);
+			await settle();
+			expect(slider.positions.value).toEqual([30]);
+			await touch(State.END, State.ACTIVE, 30);
+			expect(slider.positions.value).toEqual([60]);
+		});
+
 		test("a controlled slider that keeps its value takes the thumb back after a drag", async () => {
 			const onChange = jest.fn();
 			await renderWithProviders(<Single onChange={onChange} step={10} value={30} />);

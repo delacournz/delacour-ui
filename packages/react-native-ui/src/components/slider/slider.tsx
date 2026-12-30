@@ -1,6 +1,7 @@
 import { type ReactElement, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View, type ViewProps } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
+import { scheduleOnUI } from "react-native-worklets";
 import { useControllableState } from "../../hooks/use-controllable-state";
 import { useLabels } from "../../hooks/use-labels";
 import type { SliderLabels } from "../../lib/labels";
@@ -126,11 +127,20 @@ function SliderRoot({
 	// `current` is unchanged when the parent rejects a value, so only a token that
 	// moves on every settle re-runs this and puts the thumb back on the value the
 	// parent actually holds.
+	//
+	// The write asks the UI thread about the grab as well. `isDragging` hears of it
+	// a hop late, and a value passed in during that hop would be drawn under the
+	// finger until it next moved.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the extra dependency is the re-run trigger, see above
 	useEffect(() => {
 		if (isDragging.current) return;
-		positions.value = toValueArray(current);
-	}, [current, positions, settles]);
+		const next = toValueArray(current);
+		scheduleOnUI(() => {
+			"worklet";
+			if (activeIndex.value >= 0) return;
+			positions.value = next;
+		});
+	}, [activeIndex, current, positions, settles]);
 
 	const setDragging = useCallback((dragging: boolean) => {
 		isDragging.current = dragging;

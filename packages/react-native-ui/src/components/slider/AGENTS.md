@@ -211,7 +211,11 @@ package's first drag-driven control, and its first pan gesture.
 - **A drag stops the root syncing the shared value from React state.** The hop
   back would otherwise round-trip through a render and land on the thumb a
   frame late, dragging it backwards on every commit — a jitter only a fast drag
-  reveals. The guard is a ref, because nothing renders differently for it. Its
+  reveals. The guard is a ref, because nothing renders differently for it, and
+  the write checks `activeIndex` on the UI thread too: the ref hears of a grab a
+  hop late, and a value passed in during that hop would be drawn under the
+  finger. The ref still has to be there for the other end of the drag, where
+  its last values are in flight to React after `activeIndex` has cleared. Its
   counterpart is `settles`, a counter bumped on release and on every assistive
   step, whose only job is to give the sync effect something to re-run on: a
   **controlled parent that rejects a value** leaves `current` unchanged, and

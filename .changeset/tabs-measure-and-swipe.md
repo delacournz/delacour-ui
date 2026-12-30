@@ -10,3 +10,4 @@ Fix the Tabs indicator staying under the first tab, and four other Tabs, Calenda
 - A swipe steps over a disabled tab instead of selecting it.
 - A tab change grabbed mid-spring and released on the old tab selects it again. Before, the panel on screen took no
   touches.
+- `Tabs.ScrollView` opens scrolled to a selected tab that is not the first.

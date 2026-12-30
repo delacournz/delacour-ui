@@ -195,6 +195,12 @@ A row of tabs and the panels they switch between. Compound root plus `Tabs.List`
   a tug-of-war the user feels as the bar snapping backwards mid-flick.
   `resolveScrollOffset` clamps at both ends, and `none` returns the current
   offset rather than 0 — "leave the bar alone", not "send it home".
+- **The auto-scroll follows the measurements as well as the position.** A tab
+  selected from the first render never moves the position, and its place is known
+  only a layout later, so watching the position alone left it offscreen. The row
+  republishes only when a frame really changed and `onScroll` writes the two
+  widths only when they differ, so a hand-scroll is left where the hand put it
+  until a tab changes or the row's layout does.
 
 ## Separators
 

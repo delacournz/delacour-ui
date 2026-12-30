@@ -2,9 +2,17 @@ import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globa
 import type { ComponentProps, ReactElement } from "react";
 import { Text, View, type ViewInstance } from "react-native";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
+import { scrollTo as animatedScrollTo } from "react-native-reanimated";
 import { act, fireEvent, renderWithProviders, screen } from "../../test/render";
 import { Tabs } from "./tabs";
 import { type TabsListValue, useTabsList } from "./tabs.context";
+
+// Jest has no native scroll view for an animated ref to resolve to, so the call itself is what is checked.
+jest.mock("react-native-reanimated", () => ({
+	...jest.requireActual<Record<string, unknown>>("react-native-reanimated"),
+	__esModule: true,
+	scrollTo: jest.fn(),
+}));
 
 type BarProps = Omit<ComponentProps<typeof Tabs>, "children"> & { disabledValue?: string };
 
@@ -459,7 +467,19 @@ describe("Tabs", () => {
 			return null;
 		}
 
-		function MeasuredBar({ isScrollable = false }: { isScrollable?: boolean }): ReactElement {
+		type MeasuredBarProps = {
+			defaultValue?: string;
+			isScrollable?: boolean;
+		};
+
+		/** Lets Reanimated's mappers run, which is when an animated reaction fires. */
+		async function settleFrames(): Promise<void> {
+			await act(async () => {
+				await new Promise((resolve) => setTimeout(resolve, 50));
+			});
+		}
+
+		function MeasuredBar({ defaultValue, isScrollable = false }: MeasuredBarProps): ReactElement {
 			const row = (
 				<>
 					<Probe />
@@ -471,7 +491,7 @@ describe("Tabs", () => {
 				</>
 			);
 			return (
-				<Tabs>
+				<Tabs defaultValue={defaultValue}>
 					<Tabs.List>{isScrollable ? <Tabs.ScrollView testID="scroller">{row}</Tabs.ScrollView> : row}</Tabs.List>
 				</Tabs>
 			);
@@ -505,6 +525,35 @@ describe("Tabs", () => {
 			frames = { a: { width: 100, x: 0 }, b: { width: 80, x: 124 }, c: { width: 60, x: 228 } };
 			await fireEvent(screen.getByTestId("scroller"), "contentSizeChange", 288, 44);
 			expect(list?.tracks.value?.x).toEqual([0, 124, 228]);
+		});
+
+		describe("scrolling to the selected tab", () => {
+			const scrollTo = jest.mocked(animatedScrollTo);
+
+			/** Mounts a scrolling bar on tab `c`, whose row is wider than the scroller, and measures it. */
+			async function mountScrolledBar(): Promise<void> {
+				scrollTo.mockClear();
+				await renderWithProviders(<MeasuredBar defaultValue="c" isScrollable />);
+				if (list) list.scrollRow.current = screen.getByTestId("a") as unknown as ViewInstance;
+				const scroller = screen.getByTestId("scroller");
+				await fireEvent(scroller, "layout", { nativeEvent: { layout: { height: 44, width: 120, x: 0, y: 0 } } });
+				await fireEvent(scroller, "contentSizeChange", 248, 44);
+				for (const value of ["a", "b", "c"]) await layoutTrigger(value);
+				await settleFrames();
+			}
+
+			test("an initial tab that is not the first is scrolled to once it is measured", async () => {
+				await mountScrolledBar();
+				expect(scrollTo).toHaveBeenLastCalledWith(expect.anything(), 128, 0, false);
+			});
+
+			test("a layout that moved nothing does not scroll again", async () => {
+				await mountScrolledBar();
+				scrollTo.mockClear();
+				await layoutTrigger("b");
+				await settleFrames();
+				expect(scrollTo).not.toHaveBeenCalled();
+			});
 		});
 
 		test("a layout that moved nothing leaves the published tracks alone", async () => {

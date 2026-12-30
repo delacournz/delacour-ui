@@ -88,8 +88,11 @@ export function TabsScrollView({
 	const scrollHandler = useAnimatedScrollHandler({
 		onScroll: (event) => {
 			scrollX.value = event.contentOffset.x;
-			viewportWidth.value = event.layoutMeasurement.width;
-			contentWidth.value = event.contentSize.width;
+			// Written only on a change: the reaction below reads both, and a scroll that
+			// re-ran it would pull the row out from under the finger's own offset.
+			const { width } = event.layoutMeasurement;
+			if (viewportWidth.value !== width) viewportWidth.value = width;
+			if (contentWidth.value !== event.contentSize.width) contentWidth.value = event.contentSize.width;
 		},
 		onBeginDrag: () => {
 			isBarDragging.value = true;
@@ -124,20 +127,26 @@ export function TabsScrollView({
 		[contentWidth, onContentSizeChange, remeasure]
 	);
 
+	// The measurements are watched beside the position: a tab selected from the first
+	// render never moves `position`, and its place is only known a layout later.
 	useAnimatedReaction(
-		() => position.value,
-		(current) => {
+		() => ({
+			content: contentWidth.value,
+			current: position.value,
+			measured: tracks.value,
+			viewport: viewportWidth.value,
+		}),
+		({ content, current, measured, viewport }) => {
 			if (scrollAlign === "none" || isBarDragging.value) return;
-			const measured = tracks.value;
 			if (!measured) return;
 
 			scrollTo(
 				scrollRef,
 				resolveScrollOffset({
 					align: scrollAlign,
-					contentWidth: contentWidth.value,
+					contentWidth: content,
 					currentOffset: scrollX.value,
-					viewportWidth: viewportWidth.value,
+					viewportWidth: viewport,
 					width: interpolate(current, measured.index, measured.width, Extrapolation.CLAMP),
 					x: interpolate(current, measured.index, measured.x, Extrapolation.CLAMP),
 				}),

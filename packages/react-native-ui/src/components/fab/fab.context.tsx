@@ -49,8 +49,8 @@ export type FabGroupContextValue = {
 	/** The dial's one spring, 0 closed → 1 open. It overshoots; readers clamp. */
 	progress: SharedValue<number>;
 	/**
-	 * The trigger's vertical centre in the dial's own coordinates, from its
-	 * layout. Each action collapses onto it. 0 until measured.
+	 * The trigger's vertical centre in the dial's own coordinates, from the
+	 * layout of the view around it. Each action collapses onto it. 0 until measured.
 	 */
 	triggerCenterY: SharedValue<number>;
 	isOpen: boolean;

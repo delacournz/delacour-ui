@@ -13,3 +13,4 @@ Fix the Tabs indicator staying under the first tab, and four other Tabs, Calenda
 - `Tabs.ScrollView` opens scrolled to a selected tab that is not the first.
 - Text returned by a function child of `Tabs.Trigger` is wrapped in a `Tabs.Label` instead of crashing.
 - `Calendar` opens its year list scrolled to the visible year again.
+- `Fab.Group` actions grow out of the trigger again instead of dropping from the top of the dial.

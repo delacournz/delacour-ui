@@ -3,8 +3,10 @@ import { declaredTokens } from "../../styles/theme-tokens.test";
 import { ICON_SIZE_TOKENS } from "../../styles/tokens";
 import { TEXT_SIZES } from "../text/text.variants";
 import {
+	isSameTracks,
 	isTriggerOrderConsistent,
 	resolveContentAccessibility,
+	resolveEnabledTabs,
 	resolveInitialValue,
 	resolveMeasurementTracks,
 	resolvePagerTranslate,
@@ -21,6 +23,7 @@ import {
 	resolveTabsTriggerHitSlop,
 	resolveTabsTriggerState,
 	resolveVisualIndex,
+	shouldCommitSwipe,
 	shouldEmitTabChange,
 	TABS_DEFAULT_SCROLL_ALIGN,
 	TABS_DEFAULT_SIZE,
@@ -816,6 +819,26 @@ describe("resolvePanPosition", () => {
 	});
 });
 
+describe("isSameTracks", () => {
+	const tracks = { index: [0, 1], width: [10, 20], x: [0, 10] };
+
+	test("equal numbers in new arrays are the same tracks", () => {
+		expect(isSameTracks(tracks, { index: [0, 1], width: [10, 20], x: [0, 10] })).toBe(true);
+	});
+
+	test("a moved tab, a resized one and a missing one each differ", () => {
+		expect(isSameTracks(tracks, { ...tracks, x: [0, 12] })).toBe(false);
+		expect(isSameTracks(tracks, { ...tracks, width: [10, 22] })).toBe(false);
+		expect(isSameTracks(tracks, { index: [0], width: [10], x: [0] })).toBe(false);
+	});
+
+	test("unmeasured is the same as unmeasured only", () => {
+		expect(isSameTracks(null, null)).toBe(true);
+		expect(isSameTracks(null, tracks)).toBe(false);
+		expect(isSameTracks(tracks, null)).toBe(false);
+	});
+});
+
 describe("resolveSettleIndex", () => {
 	const base = { count: 4, startIndex: 1, velocity: 0 };
 
@@ -851,6 +874,13 @@ describe("resolveSettleIndex", () => {
 		expect(resolveSettleIndex({ ...base, isEnabled: [true, true, false, true], position: 1.8, startIndex: 1 })).toBe(3);
 	});
 
+	test("passes a run of disabled tabs before turning back", () => {
+		const isEnabled = [true, false, false, true];
+		expect(resolveSettleIndex({ ...base, isEnabled, position: 0.7, startIndex: 0 })).toBe(3);
+		expect(resolveSettleIndex({ ...base, isEnabled, position: 2.3, startIndex: 3 })).toBe(0);
+		expect(resolveSettleIndex({ ...base, isEnabled, position: 0.1, startIndex: 0, velocity: 50 })).toBe(3);
+	});
+
 	test("turns back when the direction of travel runs out of enabled tabs", () => {
 		expect(resolveSettleIndex({ ...base, isEnabled: [true, true, false, false], position: 2.2, startIndex: 1 })).toBe(
 			1
@@ -882,6 +912,42 @@ describe("resolveSettleIndex", () => {
 
 	test("settles on 0 with no tabs at all", () => {
 		expect(resolveSettleIndex({ ...base, count: 0, position: 0 })).toBe(0);
+	});
+});
+
+describe("resolveEnabledTabs", () => {
+	const order = ["a", "b", "c"];
+
+	test("marks a disabled tab, in the panels' order", () => {
+		expect(resolveEnabledTabs(order, ["b"], "a")).toEqual([true, false, true]);
+	});
+
+	test("the selected tab stays a resting place even when disabled", () => {
+		expect(resolveEnabledTabs(order, ["a", "b"], "a")).toEqual([true, false, true]);
+	});
+
+	test("a bar with every tab disabled keeps a swipe on the selected one", () => {
+		const isEnabled = resolveEnabledTabs(order, order, "a");
+		expect(resolveSettleIndex({ count: 3, isEnabled, position: 0.9, startIndex: 0, velocity: 1 })).toBe(0);
+	});
+});
+
+describe("shouldCommitSwipe", () => {
+	test("commits a release on a tab other than the selected one", () => {
+		expect(shouldCommitSwipe({ nextIndex: 1, selectedIndex: 0, startIndex: 0 })).toBe(true);
+	});
+
+	test("commits a release where the drag began, mid-spring towards another tab", () => {
+		expect(shouldCommitSwipe({ nextIndex: 0, selectedIndex: 1, startIndex: 0 })).toBe(true);
+	});
+
+	test("stays quiet for a release on the selected tab", () => {
+		expect(shouldCommitSwipe({ nextIndex: 1, selectedIndex: 1, startIndex: 0 })).toBe(false);
+	});
+
+	test("with nothing selected, only a drag that moves to another tab selects", () => {
+		expect(shouldCommitSwipe({ nextIndex: 0, selectedIndex: -1, startIndex: 0 })).toBe(false);
+		expect(shouldCommitSwipe({ nextIndex: 1, selectedIndex: -1, startIndex: 0 })).toBe(true);
 	});
 });
 

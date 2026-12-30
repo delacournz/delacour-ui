@@ -1,4 +1,5 @@
-import { createContext, type ReactElement, type ReactNode, use } from "react";
+import { createContext, type ReactElement, type ReactNode, type RefObject, use } from "react";
+import type { ViewInstance } from "react-native";
 import type { PanGesture } from "react-native-gesture-handler";
 import type { SharedValue } from "react-native-reanimated";
 import type { TabMeasurement, TabsSize, TabsVariant, TabTracks } from "./tabs.variants";
@@ -34,6 +35,8 @@ export type TabsContextValue = {
 	isDisabled?: boolean;
 	/** Records a trigger's value, for a bar with no panels to take its order from. */
 	registerValue: (value: string) => () => void;
+	/** Records a disabled trigger's value, so a swipe never settles on its panel. */
+	registerDisabled: (value: string) => () => void;
 };
 
 export type TabsMotionValue = {
@@ -70,9 +73,21 @@ export type TabsListValue = {
 	 * chances for the UI thread to read a half-updated set.
 	 */
 	tracks: SharedValue<TabTracks | null>;
-	/** A trigger reports its frame here on layout. Stable for the bar's lifetime. */
+	/**
+	 * Hands the list a trigger's view to measure against the row, and returns what withdraws it. Stable for the
+	 * bar's lifetime.
+	 */
+	registerTrigger: (value: string, view: RefObject<ViewInstance | null>) => () => void;
+	/** Measures every registered trigger again. Stable for the bar's lifetime. */
+	remeasure: () => void;
+	/** The scrolling row's own view, when a `Tabs.ScrollView` draws the row. */
+	scrollRow: RefObject<ViewInstance | null>;
+	/**
+	 * Reports a frame directly, in the row's own space, for a custom control that is no `Tabs.Trigger`. Stable
+	 * for the bar's lifetime.
+	 */
 	measure: (value: string, measurement: TabMeasurement) => void;
-	/** A trigger withdraws its frame here on unmount. Stable for the bar's lifetime. */
+	/** Withdraws a frame reported through `measure`. Stable for the bar's lifetime. */
 	unmeasure: (value: string) => void;
 	/** The bar's own scroll offset, and the two widths `resolveScrollOffset` needs. */
 	scrollX: SharedValue<number>;

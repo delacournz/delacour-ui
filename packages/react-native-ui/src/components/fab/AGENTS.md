@@ -64,7 +64,8 @@ Compound root plus `Fab.Label`, `Fab.Group` and `Fab.Action`.
   stagger too wide for the count degrades to a step, never a NaN.
 - **Each action grows out of the trigger and collapses back into it.**
   `resolveActionMotion` takes the measured distance from the action button's
-  centre down to the trigger's (`triggerCenterY` from the trigger's layout, the
+  centre down to the trigger's (`triggerCenterY` from the layout of the plain
+  `View` around the trigger, because a `Pressable`'s own always says `y: 0`; the
   row's `y` and the anchor's centre from theirs) and moves the row along it
   with `translateY` only, while the button alone scales from
   `FAB_ACTION_START_SCALE` about its own centre. Scaling the whole row used to

@@ -17,6 +17,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { useControllableState } from "../../hooks/use-controllable-state";
 import { type TabsContextValue, TabsMotionProvider, type TabsMotionValue, TabsProvider } from "./tabs.context";
 import {
+	resolveEnabledTabs,
 	resolveInitialValue,
 	resolvePanOrigin,
 	resolvePanPosition,
@@ -25,6 +26,7 @@ import {
 	resolveTabIndex,
 	resolveTabOrder,
 	resolveVisualIndex,
+	shouldCommitSwipe,
 	shouldEmitTabChange,
 	TABS_DEFAULT_SIZE,
 	TABS_DEFAULT_VARIANT,
@@ -105,6 +107,17 @@ function TabsRoot({
 		[hasPanels]
 	);
 
+	// One entry per disabled trigger, so a bar with none never sets it and never re-renders for it.
+	const [disabledValues, setDisabledValues] = useState<readonly string[]>([]);
+	const registerDisabled = useCallback((value: string) => {
+		setDisabledValues((current) => [...current, value]);
+		return () =>
+			setDisabledValues((current) => {
+				const at = current.indexOf(value);
+				return current.filter((_, index) => index !== at);
+			});
+	}, []);
+
 	const order = useMemo(() => resolveTabOrder(values, registered), [values, registered]);
 	const count = order.length;
 
@@ -130,6 +143,13 @@ function TabsRoot({
 	const position = useSharedValue(selectedIndex < 0 ? 0 : selectedIndex);
 	const pageWidth = useSharedValue(0);
 	const panStart = useSharedValue(0);
+
+	// A shared value rather than a dependency of the pan: the gesture is published, and a new config on every
+	// selection would re-render every reader of it.
+	const enabledTabs = useSharedValue<boolean[]>([]);
+	useEffect(() => {
+		enabledTabs.value = resolveEnabledTabs(order, disabledValues, selected);
+	}, [disabledValues, enabledTabs, order, selected]);
 
 	// Where `position` is settled or heading. A plain ref rather than a shared
 	// value: only the JS thread ever asks, and a `.value` read from an effect
@@ -162,9 +182,11 @@ function TabsRoot({
 	const orderRef = useRef(order);
 	orderRef.current = order;
 	const commitFromPan = useCallback(
-		(nextIndex: number) => {
+		(nextIndex: number, startIndex: number) => {
 			const nextValue = orderRef.current[nextIndex];
 			if (nextValue === undefined) return;
+			const selectedIndex = resolveTabIndex(orderRef.current, selectedRef.current);
+			if (!shouldCommitSwipe({ nextIndex, selectedIndex, startIndex })) return;
 			target.current = { index: nextIndex, value: nextValue };
 			setSelected(nextValue);
 			requestReconcile();
@@ -209,6 +231,8 @@ function TabsRoot({
 	// context value on every render of the root.
 	const panConfig = useMemo(
 		(): PanGestureConfig => ({
+			// Lets a render test drive the pan. Gesture Handler drops it in production.
+			testID: "tabs-pan",
 			// One option is the whole of `isSwipeable`. Nothing else in the component
 			// branches on it.
 			enabled: isSwipeable && count > 1,
@@ -254,14 +278,22 @@ function TabsRoot({
 				// phone as on a tablet. A cancelled drag settles by position alone.
 				const velocity = !event.canceled && width > 0 ? -event.velocityX / width : 0;
 				const startIndex = Math.round(panStart.value);
-				const next = resolveSettleIndex({ count, position: position.value, startIndex, velocity });
+				const next = resolveSettleIndex({
+					count,
+					isEnabled: enabledTabs.value,
+					position: position.value,
+					startIndex,
+					velocity,
+				});
 
 				position.value = withSpring(next, { ...TABS_SETTLE_SPRING, velocity });
 
-				if (next !== startIndex) scheduleOnRN(commitFromPan, next);
+				// Every release is reported, one that ends where it began included: a pager
+				// grabbed mid-spring begins away from the selected tab.
+				scheduleOnRN(commitFromPan, next, startIndex);
 			},
 		}),
-		[commitFromPan, count, isSwipeable, pageWidth, panStart, position]
+		[commitFromPan, count, enabledTabs, isSwipeable, pageWidth, panStart, position]
 	);
 	const panGesture = usePanGesture(panConfig);
 
@@ -283,8 +315,19 @@ function TabsRoot({
 	);
 
 	const context = useMemo<TabsContextValue>(
-		() => ({ isDisabled, isSwipeable, order, registerValue, select, size, value: selected, variant, visualIndex }),
-		[isDisabled, isSwipeable, order, registerValue, select, size, selected, variant, visualIndex]
+		() => ({
+			isDisabled,
+			isSwipeable,
+			order,
+			registerDisabled,
+			registerValue,
+			select,
+			size,
+			value: selected,
+			variant,
+			visualIndex,
+		}),
+		[isDisabled, isSwipeable, order, registerDisabled, registerValue, select, size, selected, variant, visualIndex]
 	);
 
 	const motion = useMemo<TabsMotionValue>(
@@ -421,7 +464,7 @@ function withPager(children: ReactNode): { content: ReactNode; values: string[] 
  * </Tabs>
  */
 export const Tabs = Object.assign(TabsRoot, {
-	/** The bar: the track, and the frame every trigger measures itself into. */
+	/** The bar: the track, and the frame every trigger is measured against. */
 	List: TabsList,
 	/** A horizontal scroller for a bar with more tabs than room. */
 	ScrollView: TabsScrollView,

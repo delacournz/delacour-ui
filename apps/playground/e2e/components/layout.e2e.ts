@@ -71,11 +71,16 @@ describe("Tabs.ScrollView", () => {
 		await expectIndicatorOver(screen, LAYOUT_INITIAL_SECTION);
 	});
 
-	test("the indicator follows a tab that moved without changing size", async ({ app, screen }) => {
+	test("the bar and the indicator follow a tab that moved without changing size", async ({ app, device, screen }) => {
 		await openCase(app, "tabs-scroll", screen.getByTestId(ids.widen));
-		await expect(screen.getByTestId(ids.tab(LAYOUT_INITIAL_SECTION))).toBeVisible();
+		const tab = screen.getByTestId(ids.tab(LAYOUT_INITIAL_SECTION));
+		await expect(tab).toBeVisible();
+		const before = await tab.boundingBox();
 		await screen.getByTestId(ids.widen).tap();
+		await device.settle();
 		await expectIndicatorOver(screen, LAYOUT_INITIAL_SECTION);
+		const after = await tab.boundingBox();
+		expect(Math.abs(after.x - before.x)).toBeLessThanOrEqual(SLACK);
 	});
 
 	test("a hand scroll is left where the hand put it", async ({ app, device, screen }) => {

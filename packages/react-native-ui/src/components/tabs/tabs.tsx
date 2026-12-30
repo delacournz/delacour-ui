@@ -464,7 +464,7 @@ function withPager(children: ReactNode): { content: ReactNode; values: string[] 
  * </Tabs>
  */
 export const Tabs = Object.assign(TabsRoot, {
-	/** The bar: the track, and the frame every trigger measures itself into. */
+	/** The bar: the track, and the frame every trigger is measured against. */
 	List: TabsList,
 	/** A horizontal scroller for a bar with more tabs than room. */
 	ScrollView: TabsScrollView,

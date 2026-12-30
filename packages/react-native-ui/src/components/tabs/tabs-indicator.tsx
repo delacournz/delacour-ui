@@ -30,7 +30,7 @@ export type TabsIndicatorProps = Omit<ViewProps, "children"> & {
  * Write it out as the first child of the row it belongs to — inside
  * `Tabs.ScrollView` when there is one, inside `Tabs.List` when there is not. It is
  * absolutely positioned in that row's own space, which is exactly the space every
- * `Tabs.Trigger` measures itself into, so the two need no arithmetic between them.
+ * `Tabs.Trigger` is measured in, so the two need no arithmetic between them.
  *
  * **It animates `width` alongside `translateX`, deliberately rather than
  * `scaleX`.** A scale is cheaper — a pure transform, no layout pass — and it is

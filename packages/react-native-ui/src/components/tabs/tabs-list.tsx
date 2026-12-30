@@ -29,7 +29,7 @@ export type TabsListProps = ViewProps & {
 };
 
 /**
- * The bar itself: the track, and the frame every trigger measures itself into.
+ * The bar itself: the track, and the frame every trigger is measured against.
  *
  * It owns the measurement registry, which is why `Tabs.Indicator` and
  * `Tabs.Trigger` throw by name outside one — an indicator with nothing to measure

@@ -7,6 +7,7 @@ import Animated, {
 	useAnimatedReaction,
 	useAnimatedRef,
 	useAnimatedScrollHandler,
+	useSharedValue,
 } from "react-native-reanimated";
 import { TabsScrollableProvider, useTabsListPart, useTabsMotionPart, useTabsPart } from "./tabs.context";
 import { resolveScrollOffset, TABS_DEFAULT_SCROLL_ALIGN, type TabsScrollAlign, tabsVariants } from "./tabs.variants";
@@ -26,6 +27,9 @@ export type TabsScrollViewProps = Omit<ScrollViewProps, "children" | "horizontal
 	children?: ReactNode;
 	ref?: Ref<ComponentRef<typeof Animated.ScrollView>>;
 };
+
+/** How long a scroll the platform has not acted on is sent again: half a second at 60 frames a second. */
+const SCROLL_RETRY_FRAMES = 30;
 
 /**
  * The horizontal scroller a bar with more tabs than room puts its row in.
@@ -85,6 +89,9 @@ export function TabsScrollView({
 		};
 	}, [ref, scrollRef]);
 
+	/** The offset last asked for, or null once a hand has taken the bar. */
+	const requested = useSharedValue<number | null>(null);
+
 	const scrollHandler = useAnimatedScrollHandler({
 		onScroll: (event) => {
 			scrollX.value = event.contentOffset.x;
@@ -96,6 +103,7 @@ export function TabsScrollView({
 		},
 		onBeginDrag: () => {
 			isBarDragging.value = true;
+			requested.value = null;
 		},
 		onEndDrag: (event) => {
 			// Only when the finger left nothing behind it. Anything else is handed to
@@ -140,21 +148,32 @@ export function TabsScrollView({
 			if (scrollAlign === "none" || isBarDragging.value) return;
 			if (!measured) return;
 
-			scrollTo(
-				scrollRef,
-				resolveScrollOffset({
-					align: scrollAlign,
-					contentWidth: content,
-					currentOffset: scrollX.value,
-					viewportWidth: viewport,
-					width: interpolate(current, measured.index, measured.width, Extrapolation.CLAMP),
-					x: interpolate(current, measured.index, measured.x, Extrapolation.CLAMP),
-				}),
-				0,
+			const offset = resolveScrollOffset({
+				align: scrollAlign,
+				contentWidth: content,
+				currentOffset: scrollX.value,
+				viewportWidth: viewport,
+				width: interpolate(current, measured.index, measured.width, Extrapolation.CLAMP),
+				x: interpolate(current, measured.index, measured.x, Extrapolation.CLAMP),
+			});
+			requested.value = offset;
+
+			// The measurements can arrive before the platform has mounted the row, and a
+			// scroll sent then is clamped to an empty content or dropped. So it is sent
+			// again each frame until the scroller says it is there.
+			let framesLeft = SCROLL_RETRY_FRAMES;
+			const send = () => {
 				// The spring is already animating `position`; a second animated scroll
 				// on top of it would be two easing curves fighting for the same pixels.
-				false
-			);
+				scrollTo(scrollRef, offset, 0, false);
+				framesLeft -= 1;
+				if (framesLeft > 0) requestAnimationFrame(check);
+			};
+			const check = () => {
+				if (requested.value !== offset || Math.abs(scrollX.value - offset) < 1) return;
+				send();
+			};
+			send();
 		}
 	);
 

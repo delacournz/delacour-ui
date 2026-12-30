@@ -202,6 +202,11 @@ A row of tabs and the panels they switch between. Compound root plus `Tabs.List`
   republishes only when a frame really changed and `onScroll` writes the two
   widths only when they differ, so a hand-scroll is left where the hand put it
   until a tab changes or the row's layout does.
+- **A scroll is sent again until the scroller reports it landed**, for up to
+  `SCROLL_RETRY_FRAMES`. Measurements come from the layout pass, which can finish
+  before the platform has mounted the row; a scroll sent then is clamped to an
+  empty content and lost, and nothing else would ever ask for it again. A drag
+  cancels it.
 
 ## Separators
 

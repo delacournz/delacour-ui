@@ -560,8 +560,42 @@ describe("Tabs", () => {
 				expect(scrollTo).toHaveBeenLastCalledWith(expect.anything(), 128, 0, false);
 			});
 
+			/** The scroller reporting where it is, as it does once a `scrollTo` has landed. */
+			async function reportOffset(x: number): Promise<void> {
+				await fireEvent.scroll(screen.getByTestId("scroller"), {
+					nativeEvent: {
+						contentOffset: { x, y: 0 },
+						contentSize: { height: 44, width: 248 },
+						layoutMeasurement: { height: 44, width: 120 },
+					},
+				});
+			}
+
+			test("a scroll the platform dropped is sent again until the scroller gets there", async () => {
+				await mountScrolledBar();
+				scrollTo.mockClear();
+				await settleFrames();
+				expect(scrollTo).toHaveBeenLastCalledWith(expect.anything(), 128, 0, false);
+
+				await reportOffset(128);
+				scrollTo.mockClear();
+				await settleFrames();
+				expect(scrollTo).not.toHaveBeenCalled();
+			});
+
+			test("a hand scroll stops a scroll that has not landed", async () => {
+				await mountScrolledBar();
+				await fireEvent(screen.getByTestId("scroller"), "scrollBeginDrag", {
+					nativeEvent: { contentOffset: { x: 0, y: 0 } },
+				});
+				scrollTo.mockClear();
+				await settleFrames();
+				expect(scrollTo).not.toHaveBeenCalled();
+			});
+
 			test("a layout that moved nothing does not scroll again", async () => {
 				await mountScrolledBar();
+				await reportOffset(128);
 				scrollTo.mockClear();
 				await layoutTrigger("b");
 				await settleFrames();

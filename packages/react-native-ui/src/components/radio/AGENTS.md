@@ -170,9 +170,11 @@ sit in `radio.variants.ts` beside the pure resolver that reads them. See
   actually has.
 - **The label does not redden while invalid.** The ring already carries that, and
   a `Field.Error` under the group says what is actually wrong; five labels turning
-  red would read as five wrong answers. Disabled needs nothing from the part
-  either — the `isDisabled` variant fades the ring and the label together, as one
-  control.
+  red would read as five wrong answers. Disabled is each part's to
+  pass on: `Radio.Label` and `Radio.Indicator` both hand the settled `isDisabled` to
+  `radioVariants`, which fades the ring and the label together, as one control.
+  The root's own call fades nothing, so a part that drops it stays at full
+  contrast on a radio that ignores presses.
 - **The label is `shrink`, never `flex-1`.** `flex-1` sets `flex-basis: 0%`, and
   in a content-sized `horizontal` row Yoga resolves that to zero and collapses
   the text to nothing. `shrink` lets a long label wrap without claiming a basis.

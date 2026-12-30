@@ -15,7 +15,7 @@ A row of tabs and the panels they switch between. Compound root plus `Tabs.List`
 | `tabs-list.tsx` | `Tabs.List` — the track, and the measurement registry |
 | `tabs-scroll-view.tsx` | `Tabs.ScrollView` — the scroller and its UI-thread auto-scroll |
 | `tabs-indicator.tsx` | `Tabs.Indicator`, the one sliding layer |
-| `tabs-trigger.tsx` | `Tabs.Trigger` — a `Pressable`, and the frame the indicator reads |
+| `tabs-trigger.tsx` | `Tabs.Trigger` — a `Pressable`, and the view the list measures |
 | `tabs-label.tsx` | `Tabs.Label` |
 | `tabs-separator.tsx` | `Tabs.Separator`, a `Separator` behind an animated opacity |
 | `tabs-content.tsx` | `Tabs.Content`, one panel |
@@ -59,9 +59,9 @@ A row of tabs and the panels they switch between. Compound root plus `Tabs.List`
 - **The one mistake source cannot catch is caught in the measurements.** Triggers
   written in a different order from the panels put the indicator on the wrong
   tab, with nothing in the source to point at; `isTriggerOrderConsistent` checks
-  the measured `x` values ascend and the list warns by name in development. Every
-  trigger reporting an `x` of 0 catches the other shape — a trigger wrapped in a
-  `View`, measuring itself against the wrapper rather than the row.
+  the measured `x` values ascend and the list warns by name in development. A
+  trigger wrapped in a `View` of its own is fine: it is measured against the row
+  whatever sits between them.
 - **`isSwipeable={false}` is one `enabled: false` on the pan and nothing else.**
   Every panel mounts either way. Gating mounting on it would make one boolean
   change both the gesture and the mounting model, and the two are not the same
@@ -103,13 +103,24 @@ A row of tabs and the panels they switch between. Compound root plus `Tabs.List`
 
 ## The measured indicator
 
+- **The list measures the triggers, with `measureLayout` against the row.** A
+  trigger's own `onLayout` cannot say where it is: a `Pressable` sits in a gesture
+  detector, which takes its child's origin, so the event reports `x: 0` for every
+  tab and the indicator never left the first one. The size in that event is right,
+  so it still says *when* to measure — see [`Pressable`](../pressable/AGENTS.md).
+- **Any layout in the row re-measures every trigger.** For the same reason a
+  trigger that only moved fires no event at all: its frame inside its detector did
+  not change. So one tab growing, the row or the scroller's content changing size
+  and a change of order each re-measure the lot, and `isSameTracks` drops a pass
+  that found nothing new. `Tabs.ScrollView` hands the list its content view
+  (`scrollRow`), because that, not the scroller, is the row the indicator is in.
 - **The measurement registry is a JS map published as one shared value, coalesced
   to one write per tick.** One value holding three pre-built arrays, not three
   values holding one each: `interpolate` throws when its ranges differ in length.
   Without the `queueMicrotask` coalescing an eight-tab bar writes eight times in
   one layout pass and the UI thread can render between two of them, showing an
-  indicator built from four new positions and four old ones. A re-layout
-  reporting identical numbers is dropped, because reassigning a shared value
+  indicator built from four new positions and four old ones. A pass measuring
+  identical numbers is dropped, because reassigning a shared value
   invalidates every worklet reading it. `resolveMeasurementTracks` is
   all-or-nothing — a half-measured bar would collapse the indicator to nothing
   every time `position` crossed the missing tab.

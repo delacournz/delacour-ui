@@ -21,6 +21,7 @@ export {
 } from "./tabs.context";
 export type { TabsLabelProps } from "./tabs.types";
 export {
+	isSameTracks,
 	isTriggerOrderConsistent,
 	resolveContentAccessibility,
 	resolveInitialValue,

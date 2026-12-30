@@ -62,7 +62,8 @@ export function TabsScrollView({
 }: TabsScrollViewProps): ReactElement {
 	const { size, variant } = useTabsPart("Tabs.ScrollView");
 	const { position } = useTabsMotionPart("Tabs.ScrollView");
-	const { tracks, scrollX, viewportWidth, contentWidth, isBarDragging } = useTabsListPart("Tabs.ScrollView");
+	const { tracks, scrollX, scrollRow, viewportWidth, contentWidth, isBarDragging, remeasure } =
+		useTabsListPart("Tabs.ScrollView");
 
 	const scrollRef = useAnimatedRef<ComponentRef<typeof Animated.ScrollView>>();
 
@@ -118,8 +119,9 @@ export function TabsScrollView({
 		(width: number, height: number) => {
 			onContentSizeChange?.(width, height);
 			contentWidth.value = width;
+			remeasure();
 		},
-		[contentWidth, onContentSizeChange]
+		[contentWidth, onContentSizeChange, remeasure]
 	);
 
 	useAnimatedReaction(
@@ -155,6 +157,7 @@ export function TabsScrollView({
 				className={slots.scroll({ className })}
 				contentContainerClassName={slots.row({ className: contentContainerClassName })}
 				horizontal
+				innerViewRef={scrollRow}
 				onContentSizeChange={handleContentSizeChange}
 				onLayout={handleLayout}
 				onScroll={scrollHandler}

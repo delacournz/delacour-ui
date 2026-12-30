@@ -1,9 +1,20 @@
-import { Children, isValidElement, type ReactElement, type ReactNode, useCallback, useMemo, useRef } from "react";
-import { View, type ViewProps } from "react-native";
+import {
+	Children,
+	isValidElement,
+	type ReactElement,
+	type ReactNode,
+	type RefObject,
+	useCallback,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+} from "react";
+import { View, type ViewInstance, type ViewProps } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 import { cn } from "../../lib/cn";
 import { TabsListProvider, type TabsListValue, useTabsPart } from "./tabs.context";
 import {
+	isSameTracks,
 	isTriggerOrderConsistent,
 	resolveMeasurementTracks,
 	type TabMeasurement,
@@ -23,6 +34,12 @@ export type TabsListProps = ViewProps & {
  * It owns the measurement registry, which is why `Tabs.Indicator` and
  * `Tabs.Trigger` throw by name outside one — an indicator with nothing to measure
  * has no other way of saying so.
+ *
+ * **The list measures the triggers; they do not measure themselves.** A `Pressable`
+ * sits in a gesture detector, which takes its child's origin, so a trigger's own
+ * `onLayout` reports `x: 0` wherever it is. Its size is right, so the event still
+ * says when to look. And because a trigger that only moved reports nothing at all,
+ * any one layout re-measures every trigger against the row.
  *
  * **The registry is a JS-side map published as one shared value, coalesced to one
  * write per tick.** Every `onLayout` in a layout pass lands in the same tick, so
@@ -56,6 +73,7 @@ export function TabsList({ className, children, ...props }: TabsListProps): Reac
 	// disagree about where a tab is.
 	const measured = useRef<Record<string, TabMeasurement>>({});
 	const tracks = useSharedValue<TabTracks | null>(null);
+	const published = useRef<TabTracks | null>(null);
 	const isPublishQueued = useRef(false);
 
 	// Read inside the microtask rather than captured when it was queued: a tab
@@ -69,46 +87,87 @@ export function TabsList({ className, children, ...props }: TabsListProps): Reac
 	const contentWidth = useSharedValue(0);
 	const isBarDragging = useSharedValue(false);
 
-	const publish = useCallback(() => {
+	const triggers = useRef(new Map<string, RefObject<ViewInstance | null>>());
+	const row = useRef<ViewInstance>(null);
+	const scrollRow = useRef<ViewInstance>(null);
+
+	const remeasure = useCallback(() => {
 		if (isPublishQueued.current) return;
 		isPublishQueued.current = true;
 		queueMicrotask(() => {
 			isPublishQueued.current = false;
+
+			const container = scrollRow.current ?? row.current;
+			if (container) {
+				for (const [value, view] of triggers.current) {
+					view.current?.measureLayout(container, (x, _y, width) => {
+						measured.current[value] = { width, x };
+					});
+				}
+			}
+
 			const next = resolveMeasurementTracks(orderRef.current, measured.current);
+			if (isSameTracks(published.current, next)) return;
+			published.current = next;
 			tracks.value = next;
 
 			if (process.env.NODE_ENV !== "production" && next && !isTriggerOrderConsistent(next.x)) {
 				console.warn(
-					"Tabs: the triggers do not run left to right in the order their panels are written, so the indicator will land on the wrong tab. Write <Tabs.Trigger> in the same order as <Tabs.Content>, and do not wrap a trigger in a view of its own — a wrapped trigger measures itself against the wrapper rather than the row."
+					"Tabs: the triggers do not run left to right in the order their panels are written, so the indicator will land on the wrong tab. Write <Tabs.Trigger> in the same order as <Tabs.Content>."
 				);
 			}
 		});
 	}, [tracks]);
 
+	// A change of order moves triggers without resizing any, so no layout event reports it.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `order` is the re-run token, read through its ref
+	useLayoutEffect(remeasure, [order, remeasure]);
+
 	const measure = useCallback(
 		(value: string, measurement: TabMeasurement) => {
-			const previous = measured.current[value];
-			// A re-layout reporting identical numbers is not a change, and writing the
-			// shared value anyway would invalidate every worklet reading it.
-			if (previous && previous.x === measurement.x && previous.width === measurement.width) return;
 			measured.current[value] = measurement;
-			publish();
+			remeasure();
 		},
-		[publish]
+		[remeasure]
 	);
 
 	const unmeasure = useCallback(
 		(value: string) => {
 			if (!(value in measured.current)) return;
 			delete measured.current[value];
-			publish();
+			remeasure();
 		},
-		[publish]
+		[remeasure]
+	);
+
+	const registerTrigger = useCallback(
+		(value: string, view: RefObject<ViewInstance | null>) => {
+			triggers.current.set(value, view);
+			remeasure();
+			return () => {
+				// A remounted trigger registers before the old one leaves when its key changed.
+				if (triggers.current.get(value) !== view) return;
+				triggers.current.delete(value);
+				unmeasure(value);
+			};
+		},
+		[remeasure, unmeasure]
 	);
 
 	const context = useMemo<TabsListValue>(
-		() => ({ contentWidth, isBarDragging, measure, scrollX, tracks, unmeasure, viewportWidth }),
-		[contentWidth, isBarDragging, measure, scrollX, tracks, unmeasure, viewportWidth]
+		() => ({
+			contentWidth,
+			isBarDragging,
+			measure,
+			registerTrigger,
+			remeasure,
+			scrollRow,
+			scrollX,
+			tracks,
+			unmeasure,
+			viewportWidth,
+		}),
+		[contentWidth, isBarDragging, measure, registerTrigger, remeasure, scrollX, tracks, unmeasure, viewportWidth]
 	);
 
 	const isScrollable = useMemo(() => holdsScrollView(children), [children]);
@@ -117,7 +176,13 @@ export function TabsList({ className, children, ...props }: TabsListProps): Reac
 	return (
 		<TabsListProvider value={context}>
 			<View accessibilityRole="tablist" className={cn(slots.list(), className)} {...props}>
-				{isScrollable ? children : <View className={slots.row()}>{children}</View>}
+				{isScrollable ? (
+					children
+				) : (
+					<View className={slots.row()} onLayout={remeasure} ref={row}>
+						{children}
+					</View>
+				)}
 			</View>
 		</TabsListProvider>
 	);

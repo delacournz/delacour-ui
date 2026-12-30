@@ -1,6 +1,16 @@
-import { Children, type ReactElement, type ReactNode, useCallback, useEffect, useMemo } from "react";
-import type { LayoutChangeEvent } from "react-native";
+import {
+	Children,
+	type ReactElement,
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+} from "react";
+import type { LayoutChangeEvent, ViewInstance } from "react-native";
 import { useMinimumHitTarget } from "../../hooks/use-minimum-hit-target";
+import { composeRefs } from "../../lib/compose-refs";
 import { type IconDefaults, IconDefaultsProvider } from "../icon";
 import { Pressable, type PressableProps } from "../pressable";
 import { TextClassProvider } from "../text/text.context";
@@ -48,10 +58,12 @@ export type TabsTriggerProps = Omit<PressableProps, "asChild" | "busy" | "childr
 /**
  * One tab, and the surface its press is claimed on.
  *
- * **Its `onLayout` is the indicator's geometry.** The frame it reports — an `x`
- * and a width in the row's own space — is what the capsule interpolates over, so
+ * **Its frame is the indicator's geometry.** `Tabs.List` measures it — an `x` and
+ * a width in the row's own space — and the capsule interpolates over that, so
  * there is no table of tab widths anywhere and none could be right: a trigger's
- * width is its label's, which depends on the string and on the OS font scale.
+ * width is its label's, which depends on the string and on the OS font scale. An
+ * `onLayout` passed here still runs, but its `x` and `y` are always 0; see
+ * `Pressable`.
  * That is also half the reason there is no `asChild` here; the other half is that
  * `Pressable`'s own `useAnimatedStyle` already writes `opacity` and `transform`
  * on the node a donated element would become, and two animated styles on one node
@@ -84,10 +96,11 @@ export function TabsTrigger({
 	onPress,
 	onLayout,
 	hitSlop,
+	ref,
 	...props
 }: TabsTriggerProps): ReactElement {
 	const bar = useTabsPart("Tabs.Trigger");
-	const { measure, unmeasure } = useTabsListPart("Tabs.Trigger");
+	const { registerTrigger, remeasure } = useTabsListPart("Tabs.Trigger");
 	const isScrollable = useTabsIsScrollable();
 	const minimumHitTarget = useMinimumHitTarget();
 
@@ -99,7 +112,9 @@ export function TabsTrigger({
 	const { registerValue } = bar;
 	useEffect(() => registerValue(value), [registerValue, value]);
 
-	useEffect(() => () => unmeasure(value), [unmeasure, value]);
+	const view = useRef<ViewInstance>(null);
+	const composedRef = useMemo(() => composeRefs<ViewInstance>(ref, view), [ref]);
+	useLayoutEffect(() => registerTrigger(value, view), [registerTrigger, value]);
 
 	const handleLayout = useCallback(
 		(event: LayoutChangeEvent) => {
@@ -107,9 +122,9 @@ export function TabsTrigger({
 			// own — a component that measured itself and swallowed the event would
 			// take a prop away that has nothing to do with the measurement.
 			onLayout?.(event);
-			measure(value, { width: event.nativeEvent.layout.width, x: event.nativeEvent.layout.x });
+			remeasure();
 		},
-		[measure, onLayout, value]
+		[onLayout, remeasure]
 	);
 
 	const handlePress = useCallback(() => {
@@ -172,6 +187,7 @@ export function TabsTrigger({
 				hitSlop={hitSlop ?? resolveTabsTriggerHitSlop({ min: minimumHitTarget, size: bar.size, variant: bar.variant })}
 				onLayout={handleLayout}
 				onPress={handlePress}
+				ref={composedRef}
 				{...props}
 			>
 				<IconDefaultsProvider value={iconDefaults}>

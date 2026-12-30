@@ -150,6 +150,13 @@ and only `onPress` and `onLongPress` cross back to JS.
   `resolveRestOpacity` guarding the value. A press still fades relative to the
   rest — a disabled control cannot be pressed, so the two never compound. No
   unit test could have seen the bug; it was found on a simulator.
+- **Its `onLayout` has the right size and no position: `x` and `y` are always 0.**
+  Gesture Handler 3's detector is a view of its own that takes its child's
+  origin, so the frame is relative to the detector. A pressable that moves without
+  changing size reports nothing. The same goes for any view directly inside a
+  `GestureDetector`. To know where one is, measure it against its container with
+  `measureLayout`, as [`Tabs.List`](../tabs/AGENTS.md) does, or lay it out in a
+  plain `View` and read that view's `onLayout`.
 - **The tap and the long press are both mounted, always.** Gesture Handler 3's
   gestures are hooks, and a hook cannot be skipped on the render where
   `onLongPress` is absent, so a pressable with no long press still holds one —

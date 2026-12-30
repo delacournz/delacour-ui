@@ -3,6 +3,7 @@ import { declaredTokens } from "../../styles/theme-tokens.test";
 import { ICON_SIZE_TOKENS } from "../../styles/tokens";
 import { TEXT_SIZES } from "../text/text.variants";
 import {
+	isSameTracks,
 	isTriggerOrderConsistent,
 	resolveContentAccessibility,
 	resolveInitialValue,
@@ -813,6 +814,26 @@ describe("resolvePanPosition", () => {
 	test("never lets an unbounded drag escape the overscroll bound", () => {
 		const dragged = resolvePanPosition({ ...base, startPosition: 2, translationX: -100000 });
 		expect(dragged).toBeLessThan(2 + TABS_PAN.overscroll);
+	});
+});
+
+describe("isSameTracks", () => {
+	const tracks = { index: [0, 1], width: [10, 20], x: [0, 10] };
+
+	test("equal numbers in new arrays are the same tracks", () => {
+		expect(isSameTracks(tracks, { index: [0, 1], width: [10, 20], x: [0, 10] })).toBe(true);
+	});
+
+	test("a moved tab, a resized one and a missing one each differ", () => {
+		expect(isSameTracks(tracks, { ...tracks, x: [0, 12] })).toBe(false);
+		expect(isSameTracks(tracks, { ...tracks, width: [10, 22] })).toBe(false);
+		expect(isSameTracks(tracks, { index: [0], width: [10], x: [0] })).toBe(false);
+	});
+
+	test("unmeasured is the same as unmeasured only", () => {
+		expect(isSameTracks(null, null)).toBe(true);
+		expect(isSameTracks(null, tracks)).toBe(false);
+		expect(isSameTracks(tracks, null)).toBe(false);
 	});
 });
 

@@ -165,6 +165,19 @@ export type TabMeasurement = { x: number; width: number };
 export type TabTracks = { index: number[]; width: number[]; x: number[] };
 
 /**
+ * Whether two sets of tracks say the same thing.
+ *
+ * Every layout in the row re-measures all of it, and most of those move nothing. Writing an equal set anyway
+ * would invalidate every worklet reading it.
+ */
+export function isSameTracks(a: TabTracks | null, b: TabTracks | null): boolean {
+	if (a === null || b === null) return a === b;
+	return (
+		a.x.length === b.x.length && a.x.every((x, i) => x === b.x[i]) && a.width.every((width, i) => width === b.width[i])
+	);
+}
+
+/**
  * The list `position` indexes into.
  *
  * Panels first, because their order is known at the FIRST render — a registered

@@ -183,6 +183,10 @@ sheet a popover sits off its anchor. On Android a React Native `Modal` has no fa
 `Overlay.Host` around the content, and on Android a `GestureHandlerRootView` around that, or no
 press in the modal is heard at all.
 
+A written `Overlay.Host` always wins. In an Android modal route, which is in the app's own window, it
+therefore draws inside the route and under any root-level sibling of the navigator, where the root
+host would have drawn over both.
+
 `apps/playground/src/app/native-modals/` has a route per presentation, and
 `warden e2e overlays --platform ios|android` drives them. It compares pixels where each overlay
 should be: on iOS a press reaches a button that is covered, so a press proves nothing.

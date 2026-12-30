@@ -90,6 +90,10 @@ visible, with two faults: a [`Menu`](/docs/native/components/menu) or system pic
 dialog does not appear, and in a form sheet a popover sits away from its trigger. `GestureHandlerRootView` is
 for Android, where a `Modal` is its own window and no `Pressable` in it responds without one.
 
+A host draws inside the view it is written in. In a modal *route* on Android, which is part of your
+app's own window, that means its overlays fill the route rather than the screen, and anything you
+float at the app's root stays above them. Without a host they draw over everything there.
+
 The window layer toasts use on iOS comes from `react-native-screens`, which Expo Router and React
 Navigation already install. Without it a toast draws in the topmost host.
 

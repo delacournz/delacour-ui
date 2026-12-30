@@ -5,7 +5,6 @@ import { NativeModalHostContext } from "../../hooks/use-native-modal";
 import {
 	OverlayContext,
 	type OverlayContextValue,
-	type OverlayPresentation,
 	TeleportProvidedContext,
 	useIsTeleportProvided,
 } from "./overlay.context";
@@ -46,14 +45,21 @@ function OverlayRoot({ children }: OverlayProviderProps): ReactElement {
 	const current = useRef<OverlayRegistryState>(INITIAL_OVERLAY_REGISTRY);
 	const [state, setState] = useState<OverlayRegistryState>(INITIAL_OVERLAY_REGISTRY);
 
-	const present = useCallback((id: string, presentation: OverlayPresentation) => {
-		current.current = reduceOverlayRegistry(current.current, { type: "open", id, ...presentation });
+	const present = useCallback<OverlayContextValue["present"]>((id, layer, isInApp, isPassive, hostName) => {
+		current.current = reduceOverlayRegistry(current.current, {
+			type: "open",
+			id,
+			layer,
+			isInApp,
+			isPassive,
+			hostName,
+		});
 		setState(current.current);
 	}, []);
-	const presentAbove = useCallback(
-		(id: string, presentation: Omit<OverlayPresentation, "layer">) => {
+	const presentAbove = useCallback<OverlayContextValue["presentAbove"]>(
+		(id, isInApp, hostName) => {
 			const layer = liveTopLayer(current.current);
-			if (layer !== null) present(id, { ...presentation, layer });
+			if (layer !== null) present(id, layer, isInApp, false, hostName);
 		},
 		[present]
 	);

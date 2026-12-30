@@ -12,7 +12,6 @@
  * Leave the working tree alone while this runs, and run one platform at a time.
  * The app is a dev client, and any change Metro sees raises React Native's
  * "Refreshing…" banner, a window over the whole app that swallows the next press.
- * A second Metro on the same tree is enough: it rewrites `.expo/types`.
  */
 import { beforeAll, type Device, describe, expect, type Locator, type Screen, test } from "@delacour/warden-e2e";
 import { $ } from "bun";
@@ -35,20 +34,35 @@ const DRAWN_SHARE = 0.01;
 const OPEN_ATTEMPTS = 3;
 const OPEN_TIMEOUT_MS = 4000;
 
+/** Read from the runner's environment, since a skip is decided before there is a device. */
+const IS_ANDROID = process.env.WARDEN_PLATFORM === "android";
+
 type Presentation = {
 	name: string;
-	/** Wrapped in a `Screen`, which is what mounts the host. */
-	hasScreen: boolean;
+	/** Has a host inside the modal: a `Screen` mounts one, or `Overlay.Host` is written. */
+	hasHost: boolean;
 };
 
 const PRESENTATIONS: readonly Presentation[] = [
-	{ hasScreen: true, name: "pushed" },
-	{ hasScreen: true, name: "modal" },
-	{ hasScreen: true, name: "full-screen" },
-	{ hasScreen: false, name: "form-sheet" },
+	{ hasHost: true, name: "pushed" },
+	{ hasHost: true, name: "modal" },
+	{ hasHost: true, name: "full-screen" },
+	{ hasHost: false, name: "form-sheet" },
+	{ hasHost: true, name: "form-sheet-host" },
 ];
 
-test.use({ actionTimeout: 15_000, assertionTimeout: 8_000, launch: "none", systemAlerts: "accept", timeout: 90_000 });
+test.use({ actionTimeout: 15_000, assertionTimeout: 8_000, launch: "none", systemAlerts: "accept", timeout: 150_000 });
+
+/**
+ * Android 17 asks for this on a fresh install, over the dev launcher. The link to
+ * Metro then closes the prompt and is dropped with it, so the app never loads.
+ * Older versions have no such permission, and refuse the grant.
+ */
+async function grantLocalNetwork(): Promise<void> {
+	if (!IS_ANDROID) return;
+	const { WARDEN_BUNDLE_ID: app = "nz.co.delacour.ui.playground", WARDEN_UDID: serial = "" } = process.env;
+	await $`adb -s ${serial} shell pm grant ${app} android.permission.ACCESS_LOCAL_NETWORK`.quiet().nothrow();
+}
 
 /**
  * Touches the middle of a control in an overlay, once its entrance has ended.
@@ -125,12 +139,16 @@ async function pressToastAction(screen: Screen, device: Device): Promise<void> {
 	await screen.tapAt({ x: box.x + box.width - TOAST_ACTION_INSET, y: box.y + box.height / 2 });
 }
 
-for (const { name, hasScreen } of PRESENTATIONS) {
+for (const { name, hasHost } of PRESENTATIONS) {
 	describe.serial(`overlays from a ${name} screen`, () => {
 		const id = (part: string) => `${name}-${part}`;
 
 		beforeAll(async ({ app, device, screen }) => {
-			await app.open({ wait: { timeout: 60_000, until: screen.getByText("Delacour UI").first() } });
+			await grantLocalNetwork();
+			// The home screen's own control. The dev launcher shows the app's name too, and
+			// a link opened while the launcher is still loading the bundle cancels the load.
+			await app.open({ wait: { timeout: 90_000, until: screen.getByTestId("theme-toggle") } });
+			await device.settle({ quietMs: 500, timeout: 5000 });
 			await device.openLink(ROUTES, { until: screen.getByTestId("present-modal"), waitMs: 20_000 });
 			if (name !== "pushed") {
 				await screen.getByTestId(`present-${name}`).tap({ until: screen.getByTestId(id("title")) });
@@ -185,9 +203,8 @@ for (const { name, hasScreen } of PRESENTATIONS) {
 		});
 
 		// A `Menu` is a native modal of its own. In the window layer, which a form
-		// sheet with no `Screen` falls back to, iOS has nothing to present it from.
-		test("a menu opened from a dialog", async ({ device, screen }) => {
-			if (device.isIOS && !hasScreen) return;
+		// sheet with no host falls back to, iOS has nothing to present it from.
+		test.skipIf(!hasHost && !IS_ANDROID)("a menu opened from a dialog", async ({ device, screen }) => {
 			await open(screen, device, id("open-dialog"), screen.getByTestId(id("dialog-action")));
 			await open(screen, device, id("dialog-menu"), screen.getByTestId(id("dialog-menu-item")));
 			await touch(screen, device, screen.getByTestId(id("dialog-menu-item")));

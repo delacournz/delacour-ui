@@ -1,28 +1,21 @@
 import { createContext, useContext } from "react";
 import type { OverlayLayer, OverlayRegistryState } from "./overlay-registry";
 
-/** What a portal says about its overlay when it presents it. */
-export type OverlayPresentation = {
-	layer: OverlayLayer;
-	/** Draws inside the app content rather than beside it. */
-	isInApp: boolean;
-	/** Read past, not held: a tooltip. */
-	isPassive: boolean;
-	/** The teleport host it draws in. */
-	hostName: string;
-};
-
 /** What `OverlayProvider` shares with every overlay beneath it. */
 export type OverlayContextValue = {
 	/** The open set and its z-order. A change re-renders every presented portal. */
 	state: OverlayRegistryState;
-	/** A portal reports that its overlay is presented, in which layer and host. */
-	present: (id: string, presentation: OverlayPresentation) => void;
+	/**
+	 * A portal reports that its overlay is presented, in which layer, whether it
+	 * draws inside the app content rather than beside it, and in which teleport
+	 * host. Default host: the root.
+	 */
+	present: (id: string, layer: OverlayLayer, isInApp: boolean, isPassive: boolean, hostName?: string) => void;
 	/**
 	 * Presents something that is not an overlay — a bottom sheet — over the
 	 * overlay on top, in that overlay's layer. Does nothing when no overlay is up.
 	 */
-	presentAbove: (id: string, presentation: Omit<OverlayPresentation, "layer">) => void;
+	presentAbove: (id: string, isInApp: boolean, hostName: string) => void;
 	/** A portal reports that its overlay started, or stopped, animating closed. */
 	exiting: (id: string, isExiting: boolean) => void;
 	/** The overlay's portal unmounted. */

@@ -40,8 +40,8 @@ export type OverlayRegistryEntry = {
 	 * takes the screen reader's containment from the modal under it.
 	 */
 	isPassive: boolean;
-	/** The teleport host it draws in. */
-	hostName: string;
+	/** The teleport host it draws in. Absent, the root. */
+	hostName?: string;
 };
 
 export type OverlayRegistryState = {
@@ -255,5 +255,7 @@ export function liveTopLayer(state: OverlayRegistryState): OverlayLayer | null {
  * itself; `Overlay.Host` and the window layer read this to know when.
  */
 export function modalHostNames(state: OverlayRegistryState): readonly string[] {
-	return state.open.filter((entry) => entry.layer === "modal" && !entry.isExiting).map((entry) => entry.hostName);
+	return state.open
+		.filter((entry) => entry.layer === "modal" && !entry.isExiting)
+		.map((entry) => entry.hostName ?? ROOT_OVERLAY_HOST);
 }

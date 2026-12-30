@@ -61,7 +61,7 @@ export function BottomSheetPortal({
 	const dismissed = overlay?.dismissed;
 	useLayoutEffect(() => {
 		if (!presented || destination === null || presentAbove === undefined || dismissed === undefined) return;
-		presentAbove(overlayId, { hostName: destination, isInApp: !isBesideApp(destination), isPassive: false });
+		presentAbove(overlayId, !isBesideApp(destination), destination);
 		return () => dismissed(overlayId);
 	}, [presented, destination, presentAbove, dismissed, overlayId]);
 

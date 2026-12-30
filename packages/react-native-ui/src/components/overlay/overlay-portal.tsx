@@ -94,7 +94,7 @@ export function OverlayPortal({
 	const dismissed = registry?.dismissed;
 	useEffect(() => {
 		if (present === undefined || dismissed === undefined) return;
-		present(overlayId, { hostName, isInApp, isPassive, layer });
+		present(overlayId, layer, isInApp, isPassive, hostName);
 		return () => dismissed(overlayId);
 	}, [present, dismissed, overlayId, layer, isInApp, isPassive, hostName]);
 

@@ -18,6 +18,9 @@ export default function NativeModals(): ReactElement {
 			<Button onPress={() => router.push("/native-modals/form-sheet")} testID="present-form-sheet">
 				Present a form sheet
 			</Button>
+			<Button onPress={() => router.push("/native-modals/form-sheet-host")} testID="present-form-sheet-host">
+				Present a form sheet with a host
+			</Button>
 		</OverlayLauncher>
 	);
 }

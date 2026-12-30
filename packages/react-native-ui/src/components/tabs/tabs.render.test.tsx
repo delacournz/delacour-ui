@@ -603,6 +603,27 @@ describe("Tabs", () => {
 			});
 		});
 
+		test("a caller's innerViewRef is filled beside the list's own", async () => {
+			const innerViewRef = jest.fn<(node: unknown) => void>();
+			await renderWithProviders(
+				<Tabs>
+					<Tabs.List>
+						<Tabs.ScrollView innerViewRef={innerViewRef} testID="scroller">
+							<Probe />
+							<Tabs.Trigger testID="a" value="a">
+								a
+							</Tabs.Trigger>
+						</Tabs.ScrollView>
+					</Tabs.List>
+				</Tabs>
+			);
+			// React Native's mock scroll view never fills the ref, so it is handed a view as the platform would.
+			const node = screen.getByTestId("a");
+			await act(() => screen.getByTestId("scroller").props.innerViewRef(node));
+			expect(innerViewRef).toHaveBeenLastCalledWith(node);
+			expect(list?.scrollRow.current).toBe(node);
+		});
+
 		test("a layout that moved nothing leaves the published tracks alone", async () => {
 			await renderWithProviders(<MeasuredBar />);
 			for (const value of ["a", "b", "c"]) await layoutTrigger(value);

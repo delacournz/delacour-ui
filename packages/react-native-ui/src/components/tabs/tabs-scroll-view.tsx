@@ -1,4 +1,4 @@
-import { type ComponentRef, type ReactElement, type ReactNode, type Ref, useCallback, useEffect } from "react";
+import { type ComponentRef, type ReactElement, type ReactNode, type Ref, useCallback, useEffect, useMemo } from "react";
 import type { LayoutChangeEvent, ScrollViewProps } from "react-native";
 import Animated, {
 	Extrapolation,
@@ -9,6 +9,7 @@ import Animated, {
 	useAnimatedScrollHandler,
 	useSharedValue,
 } from "react-native-reanimated";
+import { composeRefs } from "../../lib/compose-refs";
 import { TabsScrollableProvider, useTabsListPart, useTabsMotionPart, useTabsPart } from "./tabs.context";
 import { resolveScrollOffset, TABS_DEFAULT_SCROLL_ALIGN, type TabsScrollAlign, tabsVariants } from "./tabs.variants";
 
@@ -60,6 +61,7 @@ export function TabsScrollView({
 	contentContainerClassName,
 	children,
 	ref,
+	innerViewRef,
 	onLayout,
 	onContentSizeChange,
 	...props
@@ -68,6 +70,9 @@ export function TabsScrollView({
 	const { position } = useTabsMotionPart("Tabs.ScrollView");
 	const { tracks, scrollX, scrollRow, viewportWidth, contentWidth, isBarDragging, remeasure } =
 		useTabsListPart("Tabs.ScrollView");
+
+	// The list measures its triggers against this view, so a caller's ref joins it rather than replacing it.
+	const composedInnerViewRef = useMemo(() => composeRefs(innerViewRef, scrollRow), [innerViewRef, scrollRow]);
 
 	const scrollRef = useAnimatedRef<ComponentRef<typeof Animated.ScrollView>>();
 
@@ -185,7 +190,7 @@ export function TabsScrollView({
 				className={slots.scroll({ className })}
 				contentContainerClassName={slots.row({ className: contentContainerClassName })}
 				horizontal
-				innerViewRef={scrollRow}
+				innerViewRef={composedInnerViewRef}
 				onContentSizeChange={handleContentSizeChange}
 				onLayout={handleLayout}
 				onScroll={scrollHandler}

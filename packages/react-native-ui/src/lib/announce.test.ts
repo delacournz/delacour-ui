@@ -4,6 +4,7 @@ import {
 	type AnnounceLiveRegion,
 	type AnnounceRoute,
 	createAnnouncer,
+	isAnnouncementSilent,
 	resolveAnnounceRoute,
 	resolveLiveRegion,
 } from "./announce";
@@ -88,6 +89,17 @@ function harness(interval = 500) {
 	};
 	return { announcer, spoken, advance, timers };
 }
+
+describe("isAnnouncementSilent", () => {
+	test("no message, or a blank one, is silence", () => {
+		for (const message of [null, undefined, "", "  "]) expect(isAnnouncementSilent(message, true)).toBe(true);
+	});
+
+	test("the opt-out is silence whatever the message", () => {
+		expect(isAnnouncementSilent("Saved", false)).toBe(true);
+		expect(isAnnouncementSilent("Saved", true)).toBe(false);
+	});
+});
 
 describe("createAnnouncer", () => {
 	test("the default window is half a second", () => {

@@ -6,6 +6,7 @@ import {
 	type AnnounceOutcome,
 	type AnnouncePoliteness,
 	createAnnouncer,
+	isAnnouncementSilent,
 	resolveAnnounceRoute,
 	resolveLiveRegion,
 } from "../lib/announce";
@@ -79,6 +80,7 @@ export type UseAnnouncementOptions = AnnounceOptions & {
  * the speaking and the hook announces nothing. The message is never spoken twice.
  *
  * A `null`, `undefined` or empty message is silence, and returning to it says nothing.
+ * Going silent — that, `enabled` turning false, or an unmount — also drops a message still queued.
  */
 export function useAnnouncement(
 	message: string | null | undefined,
@@ -100,7 +102,13 @@ export function useAnnouncement(
 		announcer.announce({ message: next, key: announceKey, politeness, interval });
 	}, [message]);
 
-	useEffect(() => () => announcer.cancel(announceKey), [announceKey]);
+	// A cleanup, so it runs when this instance stops speaking and never when it mounts silent: a
+	// shared key may hold a message another component queued.
+	const isSilent = isAnnouncementSilent(message, enabled);
+	useEffect(() => {
+		if (isSilent) return;
+		return () => announcer.cancel(announceKey);
+	}, [announceKey, isSilent]);
 
 	return { accessibilityLiveRegion: resolveLiveRegion(route) };
 }

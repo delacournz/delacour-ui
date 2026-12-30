@@ -72,6 +72,14 @@ export function resolveLiveRegion(route: AnnounceRoute): AnnounceLiveRegion {
 	return route.kind === "live-region" ? route.politeness : "none";
 }
 
+/**
+ * Whether a component has nothing to say: no message, a blank one, or announcements turned off.
+ * Speech it queued before that is stale.
+ */
+export function isAnnouncementSilent(message: string | null | undefined, enabled: boolean): boolean {
+	return !enabled || (message ?? "").trim() === "";
+}
+
 /** One message to speak. */
 export type AnnounceRequest = {
 	message: string;

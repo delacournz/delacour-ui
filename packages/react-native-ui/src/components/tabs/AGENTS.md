@@ -100,7 +100,8 @@ A row of tabs and the panels they switch between. Compound root plus `Tabs.List`
   registers its value with the root, which publishes `resolveEnabledTabs` as a
   shared value — not a dependency of the pan, whose identity is published. The
   selected tab always counts as enabled, or a drag released where it began would
-  move the selection.
+  move the selection. The whole direction of travel is searched before any of the
+  way back, or two disabled tabs in a row would be a wall.
 - **`onValueChange` fires once, from `onDeactivate`, before the spring finishes.** The
   trigger highlights the moment the finger lifts rather than 300ms later.
   Driving it off `position` crossing a midpoint would fire it several times per

@@ -874,6 +874,13 @@ describe("resolveSettleIndex", () => {
 		expect(resolveSettleIndex({ ...base, isEnabled: [true, true, false, true], position: 1.8, startIndex: 1 })).toBe(3);
 	});
 
+	test("passes a run of disabled tabs before turning back", () => {
+		const isEnabled = [true, false, false, true];
+		expect(resolveSettleIndex({ ...base, isEnabled, position: 0.7, startIndex: 0 })).toBe(3);
+		expect(resolveSettleIndex({ ...base, isEnabled, position: 2.3, startIndex: 3 })).toBe(0);
+		expect(resolveSettleIndex({ ...base, isEnabled, position: 0.1, startIndex: 0, velocity: 50 })).toBe(3);
+	});
+
 	test("turns back when the direction of travel runs out of enabled tabs", () => {
 		expect(resolveSettleIndex({ ...base, isEnabled: [true, true, false, false], position: 2.2, startIndex: 1 })).toBe(
 			1

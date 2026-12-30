@@ -452,16 +452,17 @@ export function resolveSettleIndex(state: {
 	const enabled = state.isEnabled;
 	if (enabled?.[target] !== false) return target;
 
-	// Outward from the tab the drag actually reached, trying the direction of
-	// travel first so a forward swipe keeps going forward. Both candidates are
-	// bounds-checked: past either end `enabled[i]` is `undefined`, which is not
-	// `false`, so an unguarded read would settle on a tab that does not exist.
+	// Outward from the tab the drag actually reached, the whole direction of travel
+	// before any of the way back: alternating would find the tab the drag began on
+	// before the far side of two disabled ones, and nothing could swipe past them.
+	// Both walks are bounds-checked: past either end `enabled[i]` is `undefined`,
+	// which is not `false`, so an unguarded read would settle on no tab at all.
 	const ahead = target >= state.startIndex ? 1 : -1;
-	for (let offset = 1; offset <= max; offset++) {
-		const forward = target + offset * ahead;
-		if (forward >= 0 && forward <= max && enabled[forward] !== false) return forward;
-		const backward = target - offset * ahead;
-		if (backward >= 0 && backward <= max && enabled[backward] !== false) return backward;
+	for (let index = target + ahead; index >= 0 && index <= max; index += ahead) {
+		if (enabled[index] !== false) return index;
+	}
+	for (let index = target - ahead; index >= 0 && index <= max; index -= ahead) {
+		if (enabled[index] !== false) return index;
 	}
 	return state.startIndex;
 }

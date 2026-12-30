@@ -23,6 +23,8 @@ export type BiomeSettings = {
 	tailwindDirectives: boolean;
 	/** Each rule the copies break, and the globs to turn it off for, from the config's directory. */
 	rules: { rule: string; includes: string[] }[];
+	/** Errors on the copies that no setting above accounts for. */
+	otherErrors: number;
 };
 
 export type BiomeResult = { kind: "absent" } | { kind: "unreadable" } | ({ kind: "read" } & BiomeSettings);
@@ -69,7 +71,8 @@ export function copiedFiles(lock: Lock, directories: Record<Namespace, string>):
  * The errors in a `--reporter=json` report, or `null` when it is not one.
  *
  * Biome calls the reporter experimental and prints none at all for a config it
- * refuses, so every field is checked rather than assumed.
+ * refuses, so every field is checked rather than assumed. Up to 2.3 the path was
+ * `{ file }` and the plain message sat in `description`; both shapes are read.
  */
 export function parseBiomeReport(text: string): BiomeFinding[] | null {
 	let report: unknown;
@@ -83,8 +86,9 @@ export function parseBiomeReport(text: string): BiomeFinding[] | null {
 
 	return report.diagnostics.flatMap((entry: unknown) => {
 		if (!isRecord(entry) || entry.severity !== "error" || !isRecord(entry.location)) return [];
-		const { category, message } = entry;
-		const { path } = entry.location;
+		const { category, description } = entry;
+		const message = typeof entry.message === "string" ? entry.message : description;
+		const path = isRecord(entry.location.path) ? entry.location.path.file : entry.location.path;
 		if (typeof category !== "string" || typeof path !== "string") return [];
 		return [{ category, message: typeof message === "string" ? message : "", path }];
 	});
@@ -104,14 +108,18 @@ export function summariseFindings(
 ): BiomeSettings {
 	const rules = new Map<string, Set<string>>();
 	let tailwindDirectives = false;
+	let otherErrors = 0;
 
 	for (const finding of findings) {
 		const path = resolve(cwd, finding.path);
 		const namespace = files.get(path);
 		if (!namespace) continue;
 
-		if (finding.category === "parse" && finding.message.includes("Tailwind")) tailwindDirectives = true;
-		if (!finding.category.startsWith("lint/")) continue;
+		if (!finding.category.startsWith("lint/")) {
+			if (finding.category === "parse" && finding.message.includes("Tailwind")) tailwindDirectives = true;
+			else otherErrors += 1;
+			continue;
+		}
 
 		const rule = finding.category.slice("lint/".length);
 		const glob = namespace === "styles" ? posix(cwd, path) : `${posix(cwd, directories[namespace])}/**`;
@@ -120,6 +128,7 @@ export function summariseFindings(
 
 	return {
 		tailwindDirectives,
+		otherErrors,
 		rules: [...rules]
 			.map(([rule, includes]) => ({ rule, includes: [...includes].sort() }))
 			.sort((a, b) => a.rule.localeCompare(b.rule)),

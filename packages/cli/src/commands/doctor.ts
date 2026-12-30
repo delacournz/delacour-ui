@@ -114,6 +114,14 @@ export function checkBiome(result: BiomeResult): Check {
 		...(result.tailwindDirectives ? ["set css.parser.tailwindDirectives to true"] : []),
 		...result.rules.map(({ rule, includes }) => `turn ${rule} off for ${includes.join(", ")}`),
 	];
+	if (settings.length === 0 && result.otherErrors > 0) {
+		return {
+			name,
+			status: "warn",
+			detail: `\`biome lint\` reports ${result.otherErrors} error${result.otherErrors === 1 ? "" : "s"} on the copied files`,
+			fix: `Run it to see them. A Biome older than 2.3 cannot parse Tailwind's directives at all. ${BIOME_DOCS_URL}`,
+		};
+	}
 	if (settings.length === 0) return { name, status: "pass", detail: "the copied files lint clean" };
 
 	return {

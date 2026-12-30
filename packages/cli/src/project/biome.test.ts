@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { checkBiome } from "../commands/doctor";
 import type { Lock } from "../lock/schema";
 import { copiedFiles, parseBiomeReport, summariseFindings } from "./biome";
 
@@ -47,6 +48,22 @@ describe("parseBiomeReport", () => {
 		]);
 	});
 
+	test("reads the shape Biome 2.3 and older print, where the path is an object and the message is markup", () => {
+		const text = report([
+			{
+				category: "parse",
+				severity: "error",
+				description: "Tailwind-specific syntax is disabled.",
+				message: [{ elements: [], content: "Tailwind-specific syntax is disabled." }],
+				location: { path: { file: "src/styles/theme.css" } },
+			},
+		]);
+
+		expect(parseBiomeReport(text)).toEqual([
+			{ category: "parse", message: "Tailwind-specific syntax is disabled.", path: "src/styles/theme.css" },
+		]);
+	});
+
 	test("is null for anything that is not a report, such as a config Biome refuses", () => {
 		expect(parseBiomeReport("")).toBeNull();
 		expect(parseBiomeReport("configuration ━━━")).toBeNull();
@@ -78,6 +95,7 @@ describe("summariseFindings", () => {
 
 		expect(summariseFindings(findings, files, DIRECTORIES, "/repo")).toEqual({
 			tailwindDirectives: true,
+			otherErrors: 0,
 			rules: [
 				{ rule: "suspicious/noArrayIndexKey", includes: ["packages/ui/src/components/ui/**"] },
 				{ rule: "suspicious/noDuplicateCustomProperties", includes: ["packages/ui/src/styles/theme.css"] },
@@ -85,11 +103,23 @@ describe("summariseFindings", () => {
 		});
 	});
 
+	test("counts an error it has no setting for, so the copies are not called clean", () => {
+		const findings = [{ category: "parse", message: "Unexpected token", path: "packages/ui/src/styles/theme.css" }];
+		const settings = summariseFindings(findings, files, DIRECTORIES, "/repo");
+
+		expect(settings).toEqual({ tailwindDirectives: false, rules: [], otherErrors: 1 });
+		expect(checkBiome({ kind: "read", ...settings }).status).toBe("warn");
+	});
+
 	test("ignores the project's own files", () => {
 		const findings = [
 			{ category: "lint/suspicious/noArrayIndexKey", message: "", path: "packages/ui/src/components/ui/mine.tsx" },
 		];
 
-		expect(summariseFindings(findings, files, DIRECTORIES, "/repo")).toEqual({ tailwindDirectives: false, rules: [] });
+		expect(summariseFindings(findings, files, DIRECTORIES, "/repo")).toEqual({
+			tailwindDirectives: false,
+			rules: [],
+			otherErrors: 0,
+		});
 	});
 });

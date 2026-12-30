@@ -151,7 +151,10 @@ for (const { name, hasHost } of PRESENTATIONS) {
 			await device.settle({ quietMs: 500, timeout: 5000 });
 			await device.openLink(ROUTES, { until: screen.getByTestId("present-modal"), waitMs: 20_000 });
 			if (name !== "pushed") {
-				await screen.getByTestId(`present-${name}`).tap({ until: screen.getByTestId(id("title")) });
+				// One press, then the wait. `tap({ until })` presses again when the route is slow
+				// to open, and by then a form sheet covers the button.
+				await touch(screen, device, screen.getByTestId(`present-${name}`));
+				await screen.getByTestId(id("title")).waitFor({ timeout: 30_000 });
 			}
 			await device.settle();
 		});

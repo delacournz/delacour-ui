@@ -11,3 +11,4 @@ Fix the Tabs indicator staying under the first tab, and four other Tabs, Calenda
 - A tab change grabbed mid-spring and released on the old tab selects it again. Before, the panel on screen took no
   touches.
 - `Tabs.ScrollView` opens scrolled to a selected tab that is not the first.
+- Text returned by a function child of `Tabs.Trigger` is wrapped in a `Tabs.Label` instead of crashing.

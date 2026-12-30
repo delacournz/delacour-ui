@@ -221,6 +221,19 @@ describe("Tabs", () => {
 		expect(screen.getByRole("tab", { name: "Sent" })).toHaveTextContent("on");
 	});
 
+	test("text returned by a Trigger function child is wrapped in a label", async () => {
+		await renderWithProviders(
+			<Tabs defaultValue="one">
+				<Tabs.List>
+					<Tabs.Trigger value="one">{() => "All"}</Tabs.Trigger>
+					<Tabs.Trigger value="two">{({ isSelected }) => ["Sent ", isSelected ? 1 : 0]}</Tabs.Trigger>
+				</Tabs.List>
+			</Tabs>
+		);
+		expect(screen.getByText("All")).toBeOnTheScreen();
+		expect(screen.getByText("Sent 0")).toBeOnTheScreen();
+	});
+
 	test("triggers work without panels, as a filter row", async () => {
 		const onValueChange = jest.fn();
 		await renderWithProviders(

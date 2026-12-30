@@ -49,8 +49,8 @@ export type TabsTriggerProps = Omit<PressableProps, "asChild" | "busy" | "childr
 	 * Nodes, or a function called with this trigger's settled state.
 	 *
 	 * The render prop is the escape hatch for anything a class cannot express — a
-	 * count that only shows while selected, a glyph that swaps. Bare strings are
-	 * wrapped in a `Tabs.Label` automatically.
+	 * count that only shows while selected, a glyph that swaps. Bare strings, the
+	 * function's own included, are wrapped in a `Tabs.Label` automatically.
 	 */
 	children?: ReactNode | ((props: TabsTriggerRenderProps) => ReactNode);
 };
@@ -176,7 +176,7 @@ export function TabsTrigger({
 
 	const content = useMemo(() => {
 		if (typeof children === "function") {
-			return children({ isDisabled: settledIsDisabled, isSelected, value });
+			return wrapTextChildren(children({ isDisabled: settledIsDisabled, isSelected, value }));
 		}
 		return wrapTextChildren(children);
 	}, [children, settledIsDisabled, isSelected, value]);

@@ -70,12 +70,13 @@ optional Cancel action and debounced change reporting, over `Input.Group`. Root 
 - **Cancel's `focus` mode follows focus alone, not the text.** A bar that keeps its query
   after the keyboard goes is a filter in place; a Cancel left beside it would offer to throw
   the filter away. `always` and `never` mean what they say, and a disabled bar shows none.
-- **Cancel's width is measured once, out of the row.** Inside a zero-width clip a label
-  wraps to nothing and reports the wrong size, so the first frame draws Cancel absolutely
-  positioned and invisible, reads its natural width, then animates `0 → width` in a clip.
-  The gap to the field is padding *inside* that width, so it collapses with Cancel rather
-  than leaving eight points beside a hidden button. The reveal is keyed on `cancelLabel`,
-  so a new label is measured afresh.
+- **Cancel is measured at its natural width, whatever the clip is doing.** Inside a clip that
+  starts at zero a label wraps to nothing and reports the wrong size, so between the clip and
+  Cancel sits a track (`cancelTrack`) wider than any label. Cancel's `onLayout` then always
+  reports its own width, and the clip animates `0 → width`. Nothing pins that width and nothing
+  is keyed on it: a larger `size`, a new `cancelLabel` or longer custom content is measured where
+  it stands, without remounting Cancel. The gap to the field is padding *inside* the measured
+  width, so it collapses with Cancel rather than leaving eight points beside a hidden button.
 - **Calm motion snaps the width and keeps the fade.** Under reduce motion or an E2E
   build's `isMotionCalm`, the field does not slide narrower; Cancel fades in place. A
   hidden Cancel is out of the accessibility tree (`accessibilityElementsHidden`,

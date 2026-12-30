@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { createRef, type ReactElement, useState } from "react";
-import { Keyboard } from "react-native";
+import { createRef, type ReactElement, useEffect, useState } from "react";
+import { Keyboard, Text, type ViewStyle } from "react-native";
+import { getAnimatedStyle as getAnimatedStyleUntyped } from "react-native-reanimated";
 import { LabelsProvider } from "../../hooks/use-labels";
-import { act, fireEvent, renderWithProviders, screen } from "../../test/render";
+import { act, fireEvent, renderWithProviders, screen, waitFor } from "../../test/render";
 import { Field } from "../field";
 import { SearchBar } from "./search-bar";
 import type { SearchBarHandle } from "./search-bar.types";
@@ -12,17 +13,37 @@ const TOKENS = [
 	{ id: "b", label: "Mine" },
 ] as const;
 
-/** Reports the Cancel's measuring frame so the bar swaps it for the real, revealed row. */
-async function settleCancel(testID: string): Promise<void> {
+/** Reports a natural width for Cancel's content, as the device does on layout. */
+async function settleCancel(testID: string, width = 80): Promise<void> {
 	const cancel = screen.getByTestId(testID, { includeHiddenElements: true });
 	let node = cancel.parent;
 	while (node) {
 		if (typeof node.props.onLayout === "function") {
-			await fireEvent(node, "layout", { nativeEvent: { layout: { height: 40, width: 80, x: 0, y: 0 } } });
+			await fireEvent(node, "layout", { nativeEvent: { layout: { height: 40, width, x: 0, y: 0 } } });
 			return;
 		}
 		node = node.parent;
 	}
+	throw new Error(`Nothing around ${testID} measures its width`);
+}
+
+/**
+ * Reanimated's own `getAnimatedStyle`, typed. Its published types resolve to the
+ * web build's stub, which takes nothing and returns `void`; the native build the
+ * jest preset loads takes the rendered node and returns its live animated style.
+ */
+const getAnimatedStyle = getAnimatedStyleUntyped as unknown as (
+	node: ReturnType<typeof screen.getByTestId>
+) => ViewStyle;
+
+/** The live width of the clip Cancel is revealed in. */
+function revealedWidth(testID: string): ViewStyle["width"] {
+	let node = screen.getByTestId(testID, { includeHiddenElements: true }).parent;
+	while (node) {
+		if (node.props.jestAnimatedStyle) return getAnimatedStyle(node).width;
+		node = node.parent;
+	}
+	throw new Error(`Nothing around ${testID} animates its width`);
 }
 
 /** A parent that upper-cases what is typed before handing it back. */
@@ -36,6 +57,12 @@ function UpperCaseSearch({ onDebouncedChange }: { onDebouncedChange: (value: str
 			value={value}
 		/>
 	);
+}
+
+/** Counts its own mounts, so a test can tell an update from a remount. */
+function MountProbe({ label, onMount }: { label: string; onMount: () => void }): ReactElement {
+	useEffect(() => onMount(), [onMount]);
+	return <Text>{label}</Text>;
 }
 
 describe("SearchBar", () => {
@@ -402,6 +429,30 @@ describe("SearchBar", () => {
 			await renderWithProviders(<SearchBar cancel="always" cancelLabel="Close" testID="bar" />);
 			await settleCancel("bar-cancel");
 			expect(screen.getByRole("button", { name: "Close" })).toBeOnTheScreen();
+		});
+
+		test("follows its content's width after the first measurement, without remounting it", async () => {
+			const onMount = jest.fn();
+			const view = await renderWithProviders(
+				<SearchBar cancel="always" size="sm" testID="bar">
+					<SearchBar.Cancel>
+						<MountProbe label="Go" onMount={onMount} />
+					</SearchBar.Cancel>
+				</SearchBar>
+			);
+			await settleCancel("bar-cancel", 60);
+			await waitFor(() => expect(revealedWidth("bar-cancel")).toBe(60));
+			await view.rerender(
+				<SearchBar cancel="always" size="lg" testID="bar">
+					<SearchBar.Cancel>
+						<MountProbe label="Close the search" onMount={onMount} />
+					</SearchBar.Cancel>
+				</SearchBar>
+			);
+			await settleCancel("bar-cancel", 180);
+			await waitFor(() => expect(revealedWidth("bar-cancel")).toBe(180));
+			expect(screen.getByText("Close the search")).toBeOnTheScreen();
+			expect(onMount).toHaveBeenCalledTimes(1);
 		});
 
 		test("a SearchBar.Cancel child replaces the default and runs its own onPress before cancelling", async () => {

@@ -381,9 +381,7 @@ function SearchBarRoot({
 					)}
 				</Input.Group>
 				{hasCancel ? (
-					<SearchBarCancelReveal isVisible={isCancelVisible} key={cancelLabel}>
-						{children ?? <SearchBarCancel />}
-					</SearchBarCancelReveal>
+					<SearchBarCancelReveal isVisible={isCancelVisible}>{children ?? <SearchBarCancel />}</SearchBarCancelReveal>
 				) : null}
 			</View>
 		</SearchBarProvider>

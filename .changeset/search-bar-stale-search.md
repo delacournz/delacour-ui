@@ -8,3 +8,5 @@ Keep a `SearchBar`'s waiting search in step with its text
   the wait, so `onDebouncedChange` no longer reports text that has already been reset or rewritten.
 - Cancel no longer empties a read-only field (`readOnly` or `editable={false}`). It keeps the text and any waiting
   search, and still blurs, dismisses the keyboard and calls `onCancel`.
+- Cancel follows its content's width. A larger `size` or longer custom Cancel content used to be squeezed into the width
+  measured when the bar first appeared.

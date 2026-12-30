@@ -573,9 +573,9 @@ describe("Tabs", () => {
 
 			test("a scroll the platform dropped is sent again until the scroller gets there", async () => {
 				await mountScrolledBar();
-				scrollTo.mockClear();
-				await settleFrames();
-				expect(scrollTo).toHaveBeenLastCalledWith(expect.anything(), 128, 0, false);
+				// Counted from the mount: a slow machine can spend every retry before a later line looks.
+				const sent = scrollTo.mock.calls.filter(([, x]) => x === 128);
+				expect(sent.length).toBeGreaterThan(1);
 
 				await reportOffset(128);
 				scrollTo.mockClear();

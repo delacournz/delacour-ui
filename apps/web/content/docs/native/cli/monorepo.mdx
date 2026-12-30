@@ -52,7 +52,8 @@ disk: a component you delete loses its export on the next run.
 A package that already has `exports` keeps all of them, whatever form they take. `add` puts its own
 entries in beside them and removes only the ones it wrote. If the package already exports a name a
 component would use, such as `./button`, yours stays and `add` tells you. A package with a `main` and no
-`exports` gets a `"."` entry for it, since adding the field would otherwise hide it.
+`exports` gets a `"."` entry for it, since adding the field would otherwise hide it. A deep
+import such as `@acme/ui/src/cards/card` needs an entry of its own; `add` says so the first time.
 
 Native modules are recorded as **peer** dependencies of the package and installed into the **app**.
 The app owns the versions, because `expo install` pins them against the SDK, and one copy of each

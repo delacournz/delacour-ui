@@ -77,6 +77,21 @@ describe("mergePackageJson", () => {
 		expect(result.exports).toEqual({ ".": "./src/index.ts", ...EXPORTS });
 	});
 
+	test("points at the file main resolves to, and keeps a separate types entry", () => {
+		const existing = { name: "@acme/ui", main: "src/index", types: "src/types" };
+		const resolveEntry = (path: string) =>
+			({ "src/index": "src/index.ts", "src/types": "src/types.d.ts" })[path] ?? null;
+		const result = mergePackageJson(existing, {
+			name: "@acme/ui",
+			exports: EXPORTS,
+			paths: PATHS,
+			peers: [],
+			resolveEntry,
+		});
+
+		expect(result.exports["."]).toEqual({ types: "./src/types.d.ts", default: "./src/index.ts" });
+	});
+
 	test("gives a Delacour package a peer range an alpha can satisfy", () => {
 		const result = mergePackageJson(null, {
 			name: "@acme/ui",

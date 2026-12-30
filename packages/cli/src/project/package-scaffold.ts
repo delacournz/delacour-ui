@@ -36,6 +36,8 @@ export type ScaffoldInput = {
 	paths: ConfigPaths;
 	/** Packages the components import, recorded as peers. */
 	peers: readonly string[];
+	/** The file a `main` or `types` path means, from the package root, or `null`. Absent, the path is taken as written. */
+	resolveEntry?: (path: string) => string | null;
 };
 
 /** A manifest whose `exports` is a subpath map, whatever form it was in before. */
@@ -54,7 +56,7 @@ export function mergePackageJson(existing: PackageJson | null, input: ScaffoldIn
 
 	return {
 		...base,
-		exports: mergeExports(existingExports(base), input.exports, input.paths),
+		exports: mergeExports(existingExports(base, input.resolveEntry), input.exports, input.paths),
 		...(input.peers.length > 0
 			? { peerDependencies: mergePeers(base.peerDependencies, input.peers, base.dependencies) }
 			: {}),
@@ -66,10 +68,22 @@ export function mergePackageJson(existing: PackageJson | null, input: ScaffoldIn
  *
  * With no `exports` field a package answers to its `main`, and adding the field
  * takes that away — so `main` becomes the `"."` entry it was standing in for.
+ * An `exports` target is exact where `main` may leave its extension off, and
+ * hides a separate `types`, so both are resolved and carried over.
  */
-function existingExports(base: PackageJson): PackageExports | undefined {
+function existingExports(
+	base: PackageJson,
+	resolveEntry: (path: string) => string | null = (path) => path
+): PackageExports | undefined {
 	if (base.exports !== undefined || !base.main) return base.exports;
-	return { ".": base.main.startsWith("./") ? base.main : `./${base.main}` };
+
+	const main = relativeTarget(resolveEntry(base.main) ?? base.main);
+	const types = base.types ? resolveEntry(base.types) : null;
+	return { ".": types ? { types: relativeTarget(types), default: main } : main };
+}
+
+function relativeTarget(path: string): string {
+	return path.startsWith("./") ? path : `./${path}`;
 }
 
 /**

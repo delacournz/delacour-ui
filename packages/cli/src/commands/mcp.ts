@@ -7,7 +7,7 @@ import { detectProject } from "../project/detect";
 import { commandLine, type DependencyPlan } from "../project/package-manager";
 import { createRegistryClient } from "../registry/client";
 import { resolveItemGraph } from "../registry/resolve";
-import { type AddResult, add, describeOutdated } from "./add";
+import { type AddResult, add, CLOSED_PACKAGE, describeOutdated } from "./add";
 import { runChecks } from "./doctor";
 import { init } from "./init";
 import { type UpdateResult, update } from "./update";
@@ -408,6 +408,8 @@ function describeAdd(result: AddResult): string[] {
 			`The shared package already exports ${result.keptExports.join(", ")}, so those names still reach its own files, not the copied ones.`
 		);
 	}
+
+	if (result.closedPackage) lines.push(CLOSED_PACKAGE);
 
 	const { renderTests } = result;
 	if (renderTests?.skipped) lines.push(renderTests.skipped);

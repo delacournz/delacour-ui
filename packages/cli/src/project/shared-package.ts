@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import type { ResolvedConfig } from "../config/resolve";
@@ -26,6 +26,8 @@ export type SyncResult = {
 	created: boolean;
 	/** Exports a component would have had, but the package already points somewhere of its own. */
 	kept: string[];
+	/** The package had no `exports` until now, so a deep import into it stops resolving unless it is listed. */
+	closed: boolean;
 };
 
 export async function syncSharedPackage(config: ResolvedConfig, peers: readonly string[]): Promise<SyncResult | null> {
@@ -41,6 +43,7 @@ export async function syncSharedPackage(config: ResolvedConfig, peers: readonly 
 		exports: generated,
 		paths: config.paths,
 		peers,
+		resolveEntry: (entry) => resolveEntry(config.root, entry),
 	});
 
 	await mkdir(config.root, { recursive: true });
@@ -56,7 +59,30 @@ export async function syncSharedPackage(config: ResolvedConfig, peers: readonly 
 		exportCount: Object.keys(merged.exports).length,
 		created: existing === null,
 		kept: Object.keys(generated).filter((key) => merged.exports[key] !== generated[key]),
+		closed: existing !== null && existing.exports === undefined,
 	};
+}
+
+const ENTRY_SUFFIXES = [
+	"",
+	".ts",
+	".tsx",
+	".d.ts",
+	".js",
+	".jsx",
+	"/index.ts",
+	"/index.tsx",
+	"/index.d.ts",
+	"/index.js",
+];
+
+/** The file `entry` means under the lookup a `main` gets, or `null` when there is none. */
+function resolveEntry(root: string, entry: string): string | null {
+	const base = entry.replace(/\/$/, "");
+	const suffix = ENTRY_SUFFIXES.find((candidate) =>
+		statSync(join(root, `${base}${candidate}`), { throwIfNoEntry: false })?.isFile()
+	);
+	return suffix === undefined ? null : `${base}${suffix}`;
 }
 
 /**

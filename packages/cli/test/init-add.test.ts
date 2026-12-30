@@ -443,6 +443,19 @@ describe("a shared package that already has its own theme, hooks and exports", (
 		await expect(exists(ui, "src/native/styles/theme.css")).resolves.toBe(true);
 	});
 
+	test("a package with no exports keeps its main, and is told its deep imports need listing", async () => {
+		const { root, ui } = await existingPackage();
+		await Bun.write(join(ui, "src/index.ts"), "export {};\n");
+		await patchJson(join(ui, "package.json"), ({ exports: _, ...pkg }) => ({ ...pkg, main: "src/index" }));
+
+		const first = await init(["button"], { ...OPTIONS, cwd: root, src: "src/native" });
+		const second = await add(["input"], { ...SHARED, cwd: ui });
+
+		expect(JSON.parse(await read(ui, "package.json")).exports["."]).toBe("./src/index.ts");
+		expect(first?.closedPackage).toBe(true);
+		expect(second?.closedPackage).toBe(false);
+	});
+
 	test("keeps every export the package had, through init and every add after it", async () => {
 		const { root, ui } = await existingPackage();
 		await init([], { ...OPTIONS, cwd: root, overwrite: true });

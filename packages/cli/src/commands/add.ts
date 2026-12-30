@@ -97,6 +97,8 @@ export type AddResult = {
 	testScripts: TestScriptsResult | null;
 	/** Exports the shared package already pointed somewhere of its own, so a component's is not under that name. */
 	keptExports: string[];
+	/** The shared package had no `exports` before this run, so unlisted deep imports into it stop resolving. */
+	closedPackage: boolean;
 };
 
 export async function add(names: string[], options: AddOptions): Promise<AddResult | null> {
@@ -241,10 +243,10 @@ export async function settleDependencies(
 	options: Pick<AddOptions, "cwd" | "install">,
 	output: Output,
 	choose?: ChoosePackages
-): Promise<Pick<AddResult, "dependencies" | "installed" | "keptExports">> {
+): Promise<Pick<AddResult, "dependencies" | "installed" | "keptExports" | "closedPackage">> {
 	// After the write, so the map is derived from what is on disk rather than
 	// from what this run believed it wrote.
-	const keptExports = await syncPackage(config, items, output);
+	const synced = await syncPackage(config, items, output);
 
 	// Into the app, never into a shared package: two copies of a native module
 	// register twice and break at runtime.
@@ -262,7 +264,7 @@ export async function settleDependencies(
 	const chosen = await choosePackagesToInstall(plan, items, options, output, choose);
 	if (chosen.size === 0) {
 		printSkippedInstall(plan, relative(options.cwd, appRoot), output);
-		return { dependencies: plan, installed: false, keptExports };
+		return { dependencies: plan, installed: false, ...synced };
 	}
 
 	const install =
@@ -288,7 +290,7 @@ export async function settleDependencies(
 	}
 
 	warnAboutNativeRebuild(items, project, chosen, output);
-	return { dependencies: plan, installed: true, keptExports };
+	return { dependencies: plan, installed: true, ...synced };
 }
 
 /** Picks the packages to install from those offered. `null` is a cancel: install nothing. */
@@ -469,6 +471,9 @@ export function describeOutdated(entry: OutdatedPackage): string {
 	return `${line} — raise it in the workspace catalog (${entry.catalog}) and re-run your install`;
 }
 
+export const CLOSED_PACKAGE =
+	"The package's package.json had no exports until now. A deep import into it (@scope/ui/src/…) resolves only if its path is listed there, so add an entry for each one your apps use.";
+
 /**
  * Keeps the shared package's `exports` map and peers in step with its contents.
  *
@@ -480,10 +485,14 @@ export function describeOutdated(entry: OutdatedPackage): string {
  * as peers here rather than dependencies is the rule that keeps one copy of each
  * native module in the tree.
  */
-async function syncPackage(config: ResolvedConfig, items: readonly RegistryItem[], output: Output): Promise<string[]> {
+async function syncPackage(
+	config: ResolvedConfig,
+	items: readonly RegistryItem[],
+	output: Output
+): Promise<Pick<AddResult, "keptExports" | "closedPackage">> {
 	const peers = [...collect(items, "expoDependencies"), ...collect(items, "dependencies")];
 	const result = await syncSharedPackage(config, peers);
-	if (!result) return [];
+	if (!result) return { keptExports: [], closedPackage: false };
 
 	output.success(`${result.created ? "Wrote" : "Updated"} package.json — ${result.exportCount} exports`);
 	if (result.kept.length > 0) {
@@ -495,11 +504,13 @@ async function syncPackage(config: ResolvedConfig, items: readonly RegistryItem[
 		);
 	}
 
+	if (result.closed) output.warn(CLOSED_PACKAGE);
+
 	if (await linkPackageToApp(config)) {
 		output.info(`Added ${style.code(`"${config.package?.name}": "workspace:*"`)} to the app. Re-run your install.`);
 	}
 
-	return result.kept;
+	return { keptExports: result.kept, closedPackage: result.closed };
 }
 
 /**

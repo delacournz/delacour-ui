@@ -27,7 +27,8 @@ React context does cross — the Modal is still in the React tree — so
 
 The Modal's content is wrapped in `NativeModalHost`, so a dialog or sheet opened from
 the viewer draws over it, and so does a toast on Android. It comes from `hooks/use-native-modal.tsx`,
-not `overlay/`, and does nothing without an `OverlayProvider`.
+not `overlay/`, and does nothing without an `OverlayProvider`. It is passed `startsModal`: the viewer
+is over any host already around it, a modal `Screen`'s included, so it always mounts its own.
 
 Why a Modal and not teleport or Overlays' `Dialog`: `DelacourProvider` offers no
 portal host, and teleport would add `react-native-teleport` plus a provider the

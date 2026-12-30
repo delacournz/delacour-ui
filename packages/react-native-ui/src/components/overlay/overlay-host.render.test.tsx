@@ -5,6 +5,7 @@ import { NativeModalHost } from "../../hooks/use-native-modal";
 import * as nativeModal from "../../lib/native-modal";
 import { renderWithProviders, screen } from "../../test/render";
 import { BottomSheet, BottomSheetProvider } from "../bottom-sheet";
+import { ImageViewer } from "../image-viewer";
 import { Screen } from "../screen";
 import { Overlay, OverlayProvider } from "./overlay";
 import { useNearestOverlayHost } from "./overlay.context";
@@ -286,6 +287,38 @@ describe("Screen in a native modal", () => {
 		);
 		expect(mountedHosts()).toEqual(["mine"]);
 		expect(hostOf("dialog")).toBe("mine");
+	});
+});
+
+describe("an image viewer, a native modal of its own", () => {
+	const images = [{ alt: "A", id: "a", source: { uri: "https://example.com/a.png" } }];
+	const viewer = (
+		<ImageViewer defaultOpen images={images} renderImage={() => <Panel name="from-viewer" />}>
+			<View />
+		</ImageViewer>
+	);
+
+	test("hosts what is opened in it, over an Overlay.Host around it", async () => {
+		useDeviceTeleport();
+		await renderWithProviders(<Overlay.Host name="outer">{viewer}</Overlay.Host>, { wrapper: Providers });
+
+		expect(hostOf("from-viewer")).not.toBe("outer");
+		expect(mountedHosts()).toContain(hostOf("from-viewer"));
+	});
+
+	test("hosts what is opened in it, over the host of the modal screen it is in", async () => {
+		useDeviceTeleport();
+		inNativeModal.mockImplementation(() => true);
+		await renderWithProviders(
+			<Screen>
+				<Panel name="from-screen" />
+				{viewer}
+			</Screen>,
+			{ wrapper: Providers }
+		);
+
+		expect(hostOf("from-viewer")).not.toBe(hostOf("from-screen"));
+		expect(mountedHosts()).toContain(hostOf("from-viewer"));
 	});
 });
 

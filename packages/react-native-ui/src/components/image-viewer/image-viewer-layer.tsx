@@ -563,7 +563,7 @@ export function ImageViewerLayer({
 		>
 			<GestureHandlerRootView style={{ flex: 1 }}>
 				<SafeAreaInsetsContext.Provider value={insets}>
-					<NativeModalHost isEnabled>
+					<NativeModalHost isEnabled startsModal>
 						<StatusBar animated barStyle="light-content" />
 						<Animated.View className={slots.backdrop()} style={backdropStyle} />
 						<GestureDetector gesture={gesture}>

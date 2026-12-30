@@ -108,17 +108,22 @@ OverlayHost.displayName = "DelacourUI.Overlay.Host";
 
 /**
  * `OverlayHost` for `Screen` and `ImageViewer`, which are handed it through
- * `NativeModalHostContext`. One already inside a host adds none.
+ * `NativeModalHostContext`. One already inside a host adds none, unless it
+ * `startsModal`: `ImageViewer` is a native modal of its own, over that host.
  *
  * The context provider is mounted either way, so finding out that a screen is a
  * native modal does not remount the screen.
  */
-export function OverlayNativeModalHost({ isEnabled, children }: NativeModalHostProps): ReactElement {
+export function OverlayNativeModalHost({
+	isEnabled,
+	startsModal = false,
+	children,
+}: NativeModalHostProps): ReactElement {
 	const name = useId();
 	const node = useRef<ViewInstance | null>(null);
 	const value = useHostValue(name, node);
 	const outer = useContext(OverlayHostContext);
-	const isMounted = isEnabled && outer === null;
+	const isMounted = isEnabled && (startsModal || outer === null);
 
 	return (
 		<>

@@ -168,7 +168,8 @@ that applies:
   teleport does not disturb it. On Android `react-native-screens` draws a modal route in the app's own
   window, so only React Native's `Modal` matches there.
 - **`Screen` and `ImageViewer` get the host by context** (`hooks/use-native-modal.tsx`), because an
-  import of this folder would make every `Screen` install teleport.
+  import of this folder would make every `Screen` install teleport. A `Screen` inside a host adds none;
+  the viewer `startsModal`, so it adds one over whatever host is above it.
 - **An open overlay keeps its host.** One written outside every modal takes the topmost host when it
   opens, and moves only if that host unmounts. A modal presented over an open dialog covers it.
 - **The window layer is mounted for as long as the provider is.** Mounting it posts a layout-changed

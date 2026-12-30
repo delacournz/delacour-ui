@@ -3187,6 +3187,7 @@
 			],
 			"renderTestRegistryDependencies": [
 				"bottom-sheet",
+				"image-viewer",
 				"native-modal",
 				"screen",
 				"test-kit"

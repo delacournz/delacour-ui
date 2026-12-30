@@ -27,6 +27,11 @@ export function useNativeModalProbe(): NativeModalProbe {
 export type NativeModalHostProps = {
 	/** Mount a host over `children`. Off, the children keep whatever host is above. */
 	isEnabled: boolean;
+	/**
+	 * The native modal starts here, so a host above is behind it and does not
+	 * serve `children`. Off, one above is taken to be in the same modal.
+	 */
+	startsModal?: boolean;
 	children?: ReactNode;
 };
 
@@ -43,10 +48,10 @@ export const NativeModalHostContext = createContext<ComponentType<NativeModalHos
 NativeModalHostContext.displayName = "DelacourUI.NativeModalHostContext";
 
 /** Wraps a native modal's content in a host for overlays, when an `OverlayProvider` is above. */
-export function NativeModalHost({ isEnabled, children }: NativeModalHostProps): ReactNode {
+export function NativeModalHost({ children, ...props }: NativeModalHostProps): ReactNode {
 	const Host = useContext(NativeModalHostContext);
 	if (Host === null) return children;
 
-	return <Host isEnabled={isEnabled}>{children}</Host>;
+	return <Host {...props}>{children}</Host>;
 }
 NativeModalHost.displayName = "DelacourUI.NativeModalHost";

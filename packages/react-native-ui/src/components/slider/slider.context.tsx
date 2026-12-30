@@ -11,7 +11,7 @@ export type SliderContextValue = {
 	 *
 	 * What `Slider.Output` and the accessibility props read. The live position a
 	 * finger is dragging lives in {@link SliderContextValue.positions} instead —
-	 * these two agree at rest and lag by a mirror hop during a drag, which is the
+	 * these two agree at rest and lag by a hop to JS during a drag, which is the
 	 * whole reason the drag never waits on React.
 	 */
 	values: number[];
@@ -56,12 +56,12 @@ export type SliderContextValue = {
 	 * Tells the root a drag has started or finished.
 	 *
 	 * The root stops syncing the shared value from React state while this is true.
-	 * Without it the mirror hop back from the UI thread would round-trip through a
+	 * Without it the hop back from the UI thread would round-trip through a
 	 * render and land on the thumb a frame late, dragging it backwards on every
 	 * commit — a jitter that only shows up on a fast drag.
 	 */
 	setDragging: (dragging: boolean) => void;
-	/** Reports a drag's new values. Called from the pan's mirror, never in render. */
+	/** Reports a drag's new values. Called from the pan, never in render. */
 	commitValues: (next: number[]) => void;
 	/** Reports the values a drag settled on, once, on release. */
 	commitEnd: (next: number[]) => void;

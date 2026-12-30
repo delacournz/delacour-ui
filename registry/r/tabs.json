@@ -89,7 +89,13 @@
 		{
 			"path": "packages/react-native-ui/src/components/tabs/tabs-scroll-view.tsx",
 			"target": "tabs/tabs-scroll-view.tsx",
-			"namespace": "ui"
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../lib/compose-refs",
+					"to": "@registry/lib/compose-refs"
+				}
+			]
 		},
 		{
 			"path": "packages/react-native-ui/src/components/tabs/tabs-separator.tsx",

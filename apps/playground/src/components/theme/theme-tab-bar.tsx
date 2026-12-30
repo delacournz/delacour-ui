@@ -1,8 +1,10 @@
 import { useThemeColor } from "@delacour/react-native-ui/hooks/use-theme-color";
 import { Screen } from "@delacour/react-native-ui/screen";
-import { Tabs } from "@delacour/react-native-ui/tabs";
+import { Tabs, type TabTracks, useTabsList } from "@delacour/react-native-ui/tabs";
 import { createContext, type ReactElement, type ReactNode, useContext, useMemo, useState } from "react";
 import { Animated, type LayoutChangeEvent, View } from "react-native";
+import { useAnimatedReaction } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 import { LIST_GAP_POINTS } from "@/tokens";
 
 /** What the navigator hands a `tabBar`, restated — see the note in `ThemeTabBar`. */
@@ -36,7 +38,6 @@ export type ThemeTabBarProps = {
  */
 const CONTENT_GAP = LIST_GAP_POINTS;
 
-type TabFrame = { x: number; width: number };
 type ThemeTabBarInset = { inset: number; setInset: (height: number) => void };
 
 const ThemeTabBarInsetContext = createContext<ThemeTabBarInset | null>(null);
@@ -96,25 +97,34 @@ ThemeTabBarSpacer.displayName = "Playground.ThemeTabBarSpacer";
  * capsule a gap's-worth clear of the right edge on the last tab, and nowhere
  * else, which is why it only showed against the track's rounded end.
  *
+ * It reads the frames `Tabs.List` publishes rather than each trigger's
+ * `onLayout`, whose `x` is always 0: a `Pressable` is measured inside its own
+ * gesture detector.
+ *
  * The width is static rather than interpolated because it cannot be otherwise:
  * `position` is driven by the native driver, which animates transforms and
  * opacity and nothing else. Tabs of unequal width would need the value on the
  * JS thread, and it is not available there at all.
  */
-function TabIndicator({
-	position,
-	offset,
-	stride,
-	width,
-}: {
-	position: Animated.AnimatedInterpolation<number>;
-	offset: number;
-	stride: number;
-	width: number;
-}): ReactElement | null {
+function TabIndicator({ position }: { position: Animated.AnimatedInterpolation<number> }): ReactElement | null {
 	const elevated = useThemeColor("elevated");
+	const { tracks } = useTabsList();
+	const [frames, setFrames] = useState<TabTracks | null>(null);
 
-	if (width === 0) return null;
+	useAnimatedReaction(
+		() => tracks.value,
+		(next) => {
+			scheduleOnRN(setFrames, next);
+		}
+	);
+
+	const [offset, second] = frames?.x ?? [];
+	const width = frames?.width[0];
+	if (offset === undefined || width === undefined) return null;
+
+	// The distance from one tab to the next, gap included. Two tabs is all this
+	// bar has; a third would want an interpolation across every frame instead.
+	const stride = second === undefined ? 0 : second - offset;
 
 	return (
 		<Animated.View
@@ -164,23 +174,7 @@ function ThemeTabBar({ state, descriptors, emitter, navigateToTab, position }: T
 	const context = useContext(ThemeTabBarInsetContext);
 	const inset = context?.inset ?? 0;
 	const current = state.routes[state.index]?.name ?? null;
-	const [frames, setFrames] = useState<readonly TabFrame[]>([]);
-
-	const measureTab = (index: number) => (event: LayoutChangeEvent) => {
-		const { x, width } = event.nativeEvent.layout;
-		setFrames((previous) => {
-			if (previous[index]?.x === x && previous[index]?.width === width) return previous;
-			const next = [...previous];
-			next[index] = { width, x };
-			return next;
-		});
-	};
 	const measureBar = (event: LayoutChangeEvent) => context?.setInset(event.nativeEvent.layout.height);
-
-	const first = frames[0];
-	// The distance from one tab to the next, gap included. Two tabs is all this
-	// bar has; a third would want an interpolation across every frame instead.
-	const stride = frames.length > 1 && first ? (frames[1]?.x ?? 0) - first.x : 0;
 
 	const select = (name: string) => {
 		const route = state.routes.find((candidate) => candidate.name === name);
@@ -198,14 +192,9 @@ function ThemeTabBar({ state, descriptors, emitter, navigateToTab, position }: T
 			<View className="px-screen-gutter pt-2 pb-2" onLayout={measureBar}>
 				<Tabs isSwipeable={false} onValueChange={select} value={current}>
 					<Tabs.List>
-						<TabIndicator offset={first?.x ?? 0} position={position} stride={stride} width={first?.width ?? 0} />
-						{state.routes.map((route, index) => (
-							<Tabs.Trigger
-								key={route.key}
-								onLayout={measureTab(index)}
-								testID={`theme-tab-${route.name}`}
-								value={route.name}
-							>
+						<TabIndicator position={position} />
+						{state.routes.map((route) => (
+							<Tabs.Trigger key={route.key} testID={`theme-tab-${route.name}`} value={route.name}>
 								<Tabs.Label>{descriptors[route.key]?.options.title ?? route.name}</Tabs.Label>
 							</Tabs.Trigger>
 						))}

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { Text } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { type PanGesture, usePanGesture } from "react-native-gesture-handler";
 import { getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { LabelsProvider } from "../../hooks/use-labels";
@@ -390,6 +390,33 @@ describe("Calendar", () => {
 
 			await press("1990-03-23");
 			expect(onSelect).toHaveBeenLastCalledWith(day(1990, 3, 23));
+		});
+
+		// Gesture Handler's detector takes its child's origin, so on a device a year's own `onLayout` says `y: 0`.
+		test("the year list is scrolled to the visible year by its place in the list", async () => {
+			type Native = {
+				measureLayout: (
+					relativeTo: unknown,
+					onSuccess: (x: number, y: number, width: number, height: number) => void
+				) => void;
+				scrollTo: (target: { animated: boolean; y: number }) => void;
+			};
+			const measure = jest.spyOn(View.prototype as unknown as Native, "measureLayout");
+			const scrollTo = jest.spyOn(ScrollView.prototype as unknown as Native, "scrollTo");
+			try {
+				measure.mockImplementation((_relativeTo, onSuccess) => onSuccess(0, 1320, 100, 44));
+				scrollTo.mockClear();
+				await renderWithProviders(<Calendar initialView="years" locale="en" testID="cal" />);
+				const layout = { nativeEvent: { layout: { height: 44, width: 100, x: 0, y: 0 } } };
+				await fireEvent(screen.getByTestId("cal-year-2026"), "layout", layout);
+				expect(scrollTo).toHaveBeenLastCalledWith({ animated: false, y: 1320 });
+
+				await fireEvent(screen.getByTestId("cal-year-2026"), "layout", layout);
+				expect(scrollTo).toHaveBeenCalledTimes(1);
+			} finally {
+				measure.mockRestore();
+				scrollTo.mockRestore();
+			}
 		});
 
 		test("yearListBlocksGesture wraps the year list in a pan that blocks the gesture given", async () => {

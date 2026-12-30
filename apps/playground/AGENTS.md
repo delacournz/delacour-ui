@@ -716,6 +716,23 @@ Publishing from a Release variant is the follow-up.
 | A clip of a motionless screen | Every step found its target and the demo did not move: the `testID` is on a wrapper, not the part that answers the touch |
 | `preview-ready` never attached | The deep link did not land — the id in `capture()` is not a demo, or the app warden launched is not this worktree's; read `screen-at-failure.txt` in the batch directory |
 
+## The components suite
+
+`warden e2e components --all` (`--platform android` for the other platform) checks what only a layout
+engine and a finger can: that the Tabs indicator covers the selected tab, that a swipe steps over a
+disabled one, that a list opens where it should. The render suites in `react-native-ui` have neither.
+
+| Piece | What it owns |
+| --- | --- |
+| `src/app/e2e/layout.tsx` | The fixture route, one component per `?case=`. Reached by deep link only |
+| `src/lib/layout-fixture.ts` | The case names and testIDs, shared by the route and the spec |
+| `e2e/components/layout.e2e.ts` | The spec. It compares frames, never screenshots |
+
+It runs the `simulator` build kind: a Release build with this worktree's JS repacked in, and no Metro.
+Signoff and CI do not run it, so run it by hand after a change to how a component measures itself or
+reads a drag. A repack can miss an edit under `packages/react-native-ui`; run
+`warden repack <ios|android> --force` first when a result does not match the source.
+
 ## `_layout.tsx` is `DelacourProvider`'s only test
 
 `DelacourProvider` has no gallery and no row on the index, because every route in

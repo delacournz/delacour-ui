@@ -5504,6 +5504,7 @@
 			],
 			"registryDependencies": [
 				"cn",
+				"compose-refs",
 				"icon",
 				"pressable",
 				"separator",

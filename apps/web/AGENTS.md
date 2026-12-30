@@ -1095,7 +1095,7 @@ IPv6 fleet names itself. Keep the constant and the rules in step — a range add
 the other.
 
 **A crawler with no name gets a rate limit instead.** `src/lib/preset-rate-limit.ts` charges
-every `/theme?preset=` load against two budgets from `@delacournz/rate-limit` — the monorepo's
+every `/theme?preset=` load against three budgets from `@delacournz/rate-limit` — the monorepo's
 shared limiter package, `packages/rate-limit` in `delacournz/delacour-monorepo` — and refuses with
 an uncacheable `429` + `RateLimit-*` + `Retry-After` from the same middleware, just after the block
 list. Readers never get near it: the builder's links go to a route with no loader, so clicking
@@ -1108,15 +1108,28 @@ PostHog bot rules now filter.
 | Budget | Key | Ceiling | Why |
 | --- | --- | --- | --- |
 | `perAddress` | `preset:<ip>` | 30 in 10 min | far past a reader, far below a crawl |
-| `total` | `preset:total` | 600 in 10 min | the one a fleet cannot rotate past |
+| `perAddressBurst` | `preset:<ip>` | 5 in 10 s | one address cannot take the whole of `total` |
+| `total` | `preset:total` | 10 in 10 s | the one a fleet cannot rotate past |
+
+`total` is charged only once an address is inside its own budgets, so a client being refused cannot
+keep spending the window everyone shares.
 
 The per-address count is no defence against a fleet: on 2026-10-25 one rotated 400+ Alibaba Cloud
 addresses, each under thirty loads, rendered `?preset=` pages at ~37 a second, and had the service
 down for twenty hours (the process stopped answering, Railway's healthcheck killed it, and
-`ON_FAILURE` gave up after ten restarts). Six hundred `?preset=` renders in ten minutes — one a
-second, more than readers load in a day — is now the most any number of addresses can extract from
-the process in a window; past it, every `?preset=` load is a `429` until the window turns, and the
-bare `/theme` is untouched. Once a fleet's range shows up in `railway logs --http`, it belongs in
+`ON_FAILURE` gave up after ten restarts). Ten `?preset=` renders in ten seconds — one a
+second, more than readers load — is now the most any number of addresses can extract from the
+process in a window; past it, every `?preset=` load is a `429` until the window turns, and the
+bare `/theme` is untouched.
+
+**`total`'s window is short because its `max` is also the burst.** It was six hundred in ten minutes,
+the same average, until 2026-12-30: a fleet of thousands of residential-looking addresses at ~30
+requests a second spent all six hundred within thirty seconds of each window turning, memory spiked
+on every turn, and one of those bursts took staging's 512 MB instance to its cap. Each restart then
+counted in-process until Redis connected, which granted a fresh six hundred and brought it down
+again. Raise the average by all means, but never by lengthening the window.
+
+Once a fleet's range shows up in `railway logs --http`, it belongs in
 `BLOCKED_CRAWLERS` and an edge rule as well.
 
 **The counters live in Redis, not the process.** `src/lib/rate-limit.ts` builds the site's one

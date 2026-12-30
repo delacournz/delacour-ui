@@ -1,4 +1,4 @@
-import { type ComponentRef, type ReactElement, type ReactNode, type Ref, useCallback, useEffect } from "react";
+import { type ComponentRef, type ReactElement, type ReactNode, type Ref, useCallback, useEffect, useMemo } from "react";
 import type { LayoutChangeEvent, ScrollViewProps } from "react-native";
 import Animated, {
 	Extrapolation,
@@ -7,7 +7,9 @@ import Animated, {
 	useAnimatedReaction,
 	useAnimatedRef,
 	useAnimatedScrollHandler,
+	useSharedValue,
 } from "react-native-reanimated";
+import { composeRefs } from "../../lib/compose-refs";
 import { TabsScrollableProvider, useTabsListPart, useTabsMotionPart, useTabsPart } from "./tabs.context";
 import { resolveScrollOffset, TABS_DEFAULT_SCROLL_ALIGN, type TabsScrollAlign, tabsVariants } from "./tabs.variants";
 
@@ -26,6 +28,9 @@ export type TabsScrollViewProps = Omit<ScrollViewProps, "children" | "horizontal
 	children?: ReactNode;
 	ref?: Ref<ComponentRef<typeof Animated.ScrollView>>;
 };
+
+/** How long a scroll the platform has not acted on is sent again: half a second at 60 frames a second. */
+const SCROLL_RETRY_FRAMES = 30;
 
 /**
  * The horizontal scroller a bar with more tabs than room puts its row in.
@@ -56,13 +61,18 @@ export function TabsScrollView({
 	contentContainerClassName,
 	children,
 	ref,
+	innerViewRef,
 	onLayout,
 	onContentSizeChange,
 	...props
 }: TabsScrollViewProps): ReactElement {
 	const { size, variant } = useTabsPart("Tabs.ScrollView");
 	const { position } = useTabsMotionPart("Tabs.ScrollView");
-	const { tracks, scrollX, viewportWidth, contentWidth, isBarDragging } = useTabsListPart("Tabs.ScrollView");
+	const { tracks, scrollX, scrollRow, viewportWidth, contentWidth, isBarDragging, remeasure } =
+		useTabsListPart("Tabs.ScrollView");
+
+	// The list measures its triggers against this view, so a caller's ref joins it rather than replacing it.
+	const composedInnerViewRef = useMemo(() => composeRefs(innerViewRef, scrollRow), [innerViewRef, scrollRow]);
 
 	const scrollRef = useAnimatedRef<ComponentRef<typeof Animated.ScrollView>>();
 
@@ -84,14 +94,21 @@ export function TabsScrollView({
 		};
 	}, [ref, scrollRef]);
 
+	/** The offset last asked for, or null once a hand has taken the bar. */
+	const requested = useSharedValue<number | null>(null);
+
 	const scrollHandler = useAnimatedScrollHandler({
 		onScroll: (event) => {
 			scrollX.value = event.contentOffset.x;
-			viewportWidth.value = event.layoutMeasurement.width;
-			contentWidth.value = event.contentSize.width;
+			// Written only on a change: the reaction below reads both, and a scroll that
+			// re-ran it would pull the row out from under the finger's own offset.
+			const { width } = event.layoutMeasurement;
+			if (viewportWidth.value !== width) viewportWidth.value = width;
+			if (contentWidth.value !== event.contentSize.width) contentWidth.value = event.contentSize.width;
 		},
 		onBeginDrag: () => {
 			isBarDragging.value = true;
+			requested.value = null;
 		},
 		onEndDrag: (event) => {
 			// Only when the finger left nothing behind it. Anything else is handed to
@@ -118,32 +135,50 @@ export function TabsScrollView({
 		(width: number, height: number) => {
 			onContentSizeChange?.(width, height);
 			contentWidth.value = width;
+			remeasure();
 		},
-		[contentWidth, onContentSizeChange]
+		[contentWidth, onContentSizeChange, remeasure]
 	);
 
+	// The measurements are watched beside the position: a tab selected from the first
+	// render never moves `position`, and its place is only known a layout later.
 	useAnimatedReaction(
-		() => position.value,
-		(current) => {
+		() => ({
+			content: contentWidth.value,
+			current: position.value,
+			measured: tracks.value,
+			viewport: viewportWidth.value,
+		}),
+		({ content, current, measured, viewport }) => {
 			if (scrollAlign === "none" || isBarDragging.value) return;
-			const measured = tracks.value;
 			if (!measured) return;
 
-			scrollTo(
-				scrollRef,
-				resolveScrollOffset({
-					align: scrollAlign,
-					contentWidth: contentWidth.value,
-					currentOffset: scrollX.value,
-					viewportWidth: viewportWidth.value,
-					width: interpolate(current, measured.index, measured.width, Extrapolation.CLAMP),
-					x: interpolate(current, measured.index, measured.x, Extrapolation.CLAMP),
-				}),
-				0,
+			const offset = resolveScrollOffset({
+				align: scrollAlign,
+				contentWidth: content,
+				currentOffset: scrollX.value,
+				viewportWidth: viewport,
+				width: interpolate(current, measured.index, measured.width, Extrapolation.CLAMP),
+				x: interpolate(current, measured.index, measured.x, Extrapolation.CLAMP),
+			});
+			requested.value = offset;
+
+			// The measurements can arrive before the platform has mounted the row, and a
+			// scroll sent then is clamped to an empty content or dropped. So it is sent
+			// again each frame until the scroller says it is there.
+			let framesLeft = SCROLL_RETRY_FRAMES;
+			const send = () => {
 				// The spring is already animating `position`; a second animated scroll
 				// on top of it would be two easing curves fighting for the same pixels.
-				false
-			);
+				scrollTo(scrollRef, offset, 0, false);
+				framesLeft -= 1;
+				if (framesLeft > 0) requestAnimationFrame(check);
+			};
+			const check = () => {
+				if (requested.value !== offset || Math.abs(scrollX.value - offset) < 1) return;
+				send();
+			};
+			send();
 		}
 	);
 
@@ -155,6 +190,7 @@ export function TabsScrollView({
 				className={slots.scroll({ className })}
 				contentContainerClassName={slots.row({ className: contentContainerClassName })}
 				horizontal
+				innerViewRef={composedInnerViewRef}
 				onContentSizeChange={handleContentSizeChange}
 				onLayout={handleLayout}
 				onScroll={scrollHandler}

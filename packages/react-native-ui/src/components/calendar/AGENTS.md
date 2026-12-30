@@ -67,6 +67,8 @@ sheets.
   birth: a year opens its months, a month its days, so a date decades back is three taps rather
   than dozens of swipes. A `label` caption ignores it and opens on the days, because a jump view
   with no caption button has no way back to them.
+- **The year list opens on the visible year by measuring it against the grid.** A `Pressable`'s own
+  `onLayout` always reports `y: 0` (see `Pressable`), which left the list at its first year.
 
 ## Layout
 

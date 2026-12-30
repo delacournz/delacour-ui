@@ -94,6 +94,8 @@ describe("every component, in a project that lints with Biome", () => {
 	const biome = join(REGISTRY, "../node_modules/.bin/biome");
 	const page = join(REGISTRY, "../apps/web/content/docs/native/cli/init.mdx");
 	const recommended = { linter: { rules: { preset: "recommended" } } };
+	// Each pass lints every copied file, which takes seconds on a two-core runner.
+	const timeout = 30_000;
 	let root: string;
 
 	const configure = (config: string) => writeFile(join(root, "biome.json"), config);
@@ -116,40 +118,56 @@ describe("every component, in a project that lints with Biome", () => {
 		expect((await check()).status).toBe("pass");
 	});
 
-	test("a stock config fails on them, and doctor names each setting", async () => {
-		await configure(JSON.stringify(recommended));
-		const { fix, status } = await check();
+	test(
+		"a stock config fails on them, and doctor names each setting",
+		async () => {
+			await configure(JSON.stringify(recommended));
+			const { fix, status } = await check();
 
-		expect((await lint()).exitCode).toBe(1);
-		expect(status).toBe("warn");
-		expect(fix).toContain("css.parser.tailwindDirectives");
-		expect(fix).toContain("noDuplicateCustomProperties");
-		expect(fix).toContain("noArrayIndexKey");
-		expect(fix).not.toContain("noExcessiveCognitiveComplexity");
-	});
+			expect((await lint()).exitCode).toBe(1);
+			expect(status).toBe("warn");
+			expect(fix).toContain("css.parser.tailwindDirectives");
+			expect(fix).toContain("noDuplicateCustomProperties");
+			expect(fix).toContain("noArrayIndexKey");
+			expect(fix).not.toContain("noExcessiveCognitiveComplexity");
+		},
+		timeout
+	);
 
-	test("the documented overrides are enough", async () => {
-		await configure(JSON.stringify({ ...recommended, ...(await documented()) }));
+	test(
+		"the documented overrides are enough",
+		async () => {
+			await configure(JSON.stringify({ ...recommended, ...(await documented()) }));
 
-		expect((await lint()).exitCode).toBe(0);
-		expect((await check()).status).toBe("pass");
-	});
+			expect((await lint()).exitCode).toBe(0);
+			expect((await check()).status).toBe("pass");
+		},
+		timeout
+	);
 
-	test("a rule the project turned on itself is named too", async () => {
-		const rules = { preset: "recommended", complexity: { noExcessiveCognitiveComplexity: "error" } };
-		await configure(JSON.stringify({ ...(await documented()), linter: { rules } }));
-		const { fix, status } = await check();
+	test(
+		"a rule the project turned on itself is named too",
+		async () => {
+			const rules = { preset: "recommended", complexity: { noExcessiveCognitiveComplexity: "error" } };
+			await configure(JSON.stringify({ ...(await documented()), linter: { rules } }));
+			const { fix, status } = await check();
 
-		expect(status).toBe("warn");
-		expect(fix).toContain("complexity/noExcessiveCognitiveComplexity");
-		expect(fix).not.toContain("noArrayIndexKey");
-	});
+			expect(status).toBe("warn");
+			expect(fix).toContain("complexity/noExcessiveCognitiveComplexity");
+			expect(fix).not.toContain("noArrayIndexKey");
+		},
+		timeout
+	);
 
-	test("a config Biome refuses is skipped, not blamed on the components", async () => {
-		await configure("{ bad");
+	test(
+		"a config Biome refuses is skipped, not blamed on the components",
+		async () => {
+			await configure("{ bad");
 
-		expect((await check()).status).toBe("skip");
-	});
+			expect((await check()).status).toBe("skip");
+		},
+		timeout
+	);
 });
 
 describe("init and add, in a plain Expo app", () => {

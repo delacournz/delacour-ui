@@ -6,3 +6,5 @@
 
 A controlled `value` changed from outside — a timer, a reset, a loaded setting — used to come straight back
 through `onChange`. It no longer does, and a value that changes mid-drag is never reported as the drag's.
+
+A screen-reader step that a controlled parent does not accept no longer leaves the thumb on the rejected value.

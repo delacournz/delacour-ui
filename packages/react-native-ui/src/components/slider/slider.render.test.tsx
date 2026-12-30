@@ -304,6 +304,20 @@ describe("Slider", () => {
 			expect(slider.positions.value).toEqual([30]);
 		});
 
+		test("a controlled slider that keeps its value takes the thumb back after an assistive step", async () => {
+			const onChange = jest.fn();
+			await renderWithProviders(<Single onChange={onChange} value={30} />);
+			await settle();
+			await fireEvent(screen.getByRole("adjustable"), "accessibilityAction", increment);
+			await settle();
+			expect(onChange.mock.calls).toEqual([[31]]);
+			expect(slider.positions.value).toEqual([30]);
+			await fireEvent(screen.getByRole("adjustable"), "accessibilityAction", increment);
+			await settle();
+			expect(onChange.mock.calls).toEqual([[31], [31]]);
+			expect(slider.positions.value).toEqual([30]);
+		});
+
 		test("a drag moves the nearer thumb of a range", async () => {
 			const onChange = jest.fn();
 			await renderWithProviders(<Range onChange={onChange} step={10} />);

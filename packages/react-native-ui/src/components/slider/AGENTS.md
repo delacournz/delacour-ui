@@ -212,10 +212,10 @@ package's first drag-driven control, and its first pan gesture.
   back would otherwise round-trip through a render and land on the thumb a
   frame late, dragging it backwards on every commit — a jitter only a fast drag
   reveals. The guard is a ref, because nothing renders differently for it. Its
-  counterpart is `settledDrags`, a counter bumped on release whose only job is to
-  give the sync effect something to re-run on: a **controlled parent that rejects
-  a dragged value** leaves `current` unchanged, and without the token the thumb
-  would stay where the finger let go instead of snapping back.
+  counterpart is `settles`, a counter bumped on release and on every assistive
+  step, whose only job is to give the sync effect something to re-run on: a
+  **controlled parent that rejects a value** leaves `current` unchanged, and
+  without the token the thumb would stay on it instead of snapping back.
 - **`onChange` is user input only, so it is reported where the input happens** —
   by the pan beside its write to `positions`, and by `updateValue`. Nothing
   watches `positions`: the root writes it too, so a reset, a loaded value or a
@@ -303,3 +303,5 @@ package's first drag-driven control, and its first pan gesture.
 - **`onChange` fired on mount, twice for an assistive step, and for a value passed in from outside.**
   All three came from watching `positions` to report changes. The pan and `updateValue` now report for
   themselves.
+- **A rejected assistive step stayed on screen.** `updateValue` writes `positions` itself, and a controlled
+  parent that kept its value gave the root nothing to sync from. The step now bumps `settles`.

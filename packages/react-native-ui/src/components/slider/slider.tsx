@@ -117,21 +117,20 @@ function SliderRoot({
 	// A ref rather than state: the pan reads it a few times a drag and nothing
 	// renders differently for it, so a re-render on touch-down would be pure cost.
 	const isDragging = useRef(false);
-	// Bumped when a drag finishes, purely to make the sync effect below run again.
-	// Without it a controlled parent that *rejects* the dragged value leaves the
-	// thumb where the finger let go, because `current` never changed to sync from.
-	const [settledDrags, setSettledDrags] = useState(0);
+	// Bumped when a drag or an assistive step finishes, purely to make the sync
+	// effect below run again. Without it a controlled parent that *rejects* the new
+	// value leaves the thumb on it, because `current` never changed to sync from.
+	const [settles, setSettles] = useState(0);
 
-	// `settledDrags` is not read in the body — being unread is the whole point of
-	// it. A controlled parent that rejects a dragged value leaves `current`
-	// unchanged, so without a token that moves on every release there is nothing to
-	// re-run on, and the thumb stays where the finger let go rather than snapping
-	// back to the value the parent actually holds.
+	// `settles` is not read in the body — being unread is the whole point of it.
+	// `current` is unchanged when the parent rejects a value, so only a token that
+	// moves on every settle re-runs this and puts the thumb back on the value the
+	// parent actually holds.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the extra dependency is the re-run trigger, see above
 	useEffect(() => {
 		if (isDragging.current) return;
 		positions.value = toValueArray(current);
-	}, [current, positions, settledDrags]);
+	}, [current, positions, settles]);
 
 	const setDragging = useCallback((dragging: boolean) => {
 		isDragging.current = dragging;
@@ -146,7 +145,7 @@ function SliderRoot({
 
 	const commitEnd = useCallback(
 		(next: number[]) => {
-			setSettledDrags((count) => count + 1);
+			setSettles((count) => count + 1);
 			onChangeEnd?.(fromValueArray(next, isRange));
 		},
 		[isRange, onChangeEnd]
@@ -169,6 +168,7 @@ function SliderRoot({
 			updated[index] = settled;
 			positions.value = updated;
 			setCurrent(fromValueArray(updated, isRange));
+			setSettles((count) => count + 1);
 			onChangeEnd?.(fromValueArray(updated, isRange));
 		},
 		[isRange, maxValue, minValue, onChangeEnd, positions, setCurrent, step]

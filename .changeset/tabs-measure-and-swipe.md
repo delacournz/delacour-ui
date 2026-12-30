@@ -2,7 +2,7 @@
 "@delacour/react-native-ui": patch
 ---
 
-Fix the Tabs indicator staying under the first tab, and four other Tabs, Calendar and Fab bugs
+Fix the Tabs indicator staying under the first tab, and six other Tabs, Calendar and Fab bugs
 
 - The indicator slides to the selected tab again. Gesture Handler 3 reports every `Pressable`'s `onLayout`
   position as 0, so `Tabs.List` now measures its triggers against the row. A trigger wrapped in a `View` of its

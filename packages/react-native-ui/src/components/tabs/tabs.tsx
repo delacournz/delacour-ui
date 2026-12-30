@@ -145,7 +145,7 @@ function TabsRoot({
 	const panStart = useSharedValue(0);
 
 	// A shared value rather than a dependency of the pan: the gesture is published, and a new config on every
-	// selection would re-render every consumer of it.
+	// selection would re-render every reader of it.
 	const enabledTabs = useSharedValue<boolean[]>([]);
 	useEffect(() => {
 		enabledTabs.value = resolveEnabledTabs(order, disabledValues, selected);

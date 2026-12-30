@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
-import { useState } from "react";
-import { fireEvent, renderWithProviders, screen } from "../../test/render";
+import { type ReactElement, useState } from "react";
+import { createGestureController } from "react-native-gesture-handler/jest-utils";
+import { getAnimatedStyle as getAnimatedStyleUntyped } from "react-native-reanimated";
+import { act, fireEvent, renderWithProviders, screen, waitFor } from "../../test/render";
+import type { PressableFeedback } from "../pressable";
 import { ToggleButton, useToggleButton } from "./index";
 
 type Host = ReturnType<typeof screen.getByRole>;
@@ -22,6 +25,22 @@ function findHostByRole(role: string): boolean {
 
 async function activate(element: Parameters<typeof fireEvent>[0]): Promise<void> {
 	await fireEvent(element, "accessibilityTap");
+}
+
+type PressedStyle = { opacity?: number; transform?: { scale?: number }[] };
+
+/** Reanimated's published types resolve to the web build's stub; the native build takes the node. */
+const getAnimatedStyle = getAnimatedStyleUntyped as unknown as (node: Host) => PressedStyle;
+
+/** Puts a finger down on a toggle, without lifting it, and reads the style it settles on. */
+async function hold(testID: string): Promise<() => { opacity: number; scale: number }> {
+	await act(async () => {
+		createGestureController(`${testID}-press`).begin();
+	});
+	return () => {
+		const style = getAnimatedStyle(screen.getByTestId(testID));
+		return { opacity: style.opacity ?? 1, scale: style.transform?.[0]?.scale ?? 1 };
+	};
 }
 
 describe("ToggleButton standalone", () => {
@@ -308,6 +327,59 @@ describe("ToggleButton.Group multiple", () => {
 		await activate(screen.getByRole("togglebutton", { name: "Closed" }));
 		expect(onSelected).toHaveBeenCalledWith(["closed"]);
 		expect(isChecked(screen.getByRole("togglebutton", { name: "Closed" }))).toBe(true);
+	});
+});
+
+describe("ToggleButton.Group feedback", () => {
+	const filters = (group: PressableFeedback | undefined, own?: PressableFeedback): ReactElement => (
+		<ToggleButton.Group feedback={group} layout="detached">
+			<ToggleButton feedback={own} testID="open" value="open">
+				Open
+			</ToggleButton>
+		</ToggleButton.Group>
+	);
+
+	test("a detached group's fade reaches its members", async () => {
+		await renderWithProviders(filters("fade"));
+		const pressed = await hold("open");
+		await waitFor(() => expect(pressed().opacity).toBeLessThan(1));
+		expect(pressed().scale).toBe(1);
+	});
+
+	test("a detached group's none reaches its members", async () => {
+		await renderWithProviders(filters("none"));
+		const pressed = await hold("open");
+		await act(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 100));
+		});
+		expect(pressed()).toEqual({ opacity: 1, scale: 1 });
+	});
+
+	test("a member's own feedback wins over the group's", async () => {
+		await renderWithProviders(filters("fade", "scale"));
+		const pressed = await hold("open");
+		await waitFor(() => expect(pressed().scale).toBeLessThan(1));
+		expect(pressed().opacity).toBe(1);
+	});
+
+	test("a detached member scales when nothing names a feedback", async () => {
+		await renderWithProviders(filters(undefined));
+		const pressed = await hold("open");
+		await waitFor(() => expect(pressed().scale).toBeLessThan(1));
+		expect(pressed().opacity).toBe(1);
+	});
+
+	test("an attached member still fades by default", async () => {
+		await renderWithProviders(
+			<ToggleButton.Group>
+				<ToggleButton testID="bold" value="bold">
+					Bold
+				</ToggleButton>
+			</ToggleButton.Group>
+		);
+		const pressed = await hold("bold");
+		await waitFor(() => expect(pressed().opacity).toBeLessThan(1));
+		expect(pressed().scale).toBe(1);
 	});
 });
 

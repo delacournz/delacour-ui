@@ -549,6 +549,7 @@ import * as demo_pressable_as_child from "./pressable/as-child";
 import * as demo_pressable_disabled_and_busy from "./pressable/disabled-and-busy";
 import * as demo_pressable_haptics from "./pressable/haptics";
 import * as demo_pressable_named_feedback from "./pressable/named-feedback";
+import * as demo_pressable_press_retention from "./pressable/press-retention";
 import * as demo_progress_button_auto_reset from "./progress-button/auto-reset";
 import * as demo_progress_button_controlled from "./progress-button/controlled";
 import * as demo_progress_button_custom_done from "./progress-button/custom-done";
@@ -1428,6 +1429,7 @@ export const DEMOS = {
 	"pressable/disabled-and-busy": demo_pressable_disabled_and_busy,
 	"pressable/haptics": demo_pressable_haptics,
 	"pressable/named-feedback": demo_pressable_named_feedback,
+	"pressable/press-retention": demo_pressable_press_retention,
 	"progress-button/auto-reset": demo_progress_button_auto_reset,
 	"progress-button/controlled": demo_progress_button_controlled,
 	"progress-button/custom-done": demo_progress_button_custom_done,

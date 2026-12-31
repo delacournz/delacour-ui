@@ -712,13 +712,14 @@ Publishing from a Release variant is the follow-up.
 
 `warden e2e components --all` (`--platform android` for the other platform) checks what only a layout
 engine and a finger can: that the Tabs indicator covers the selected tab, that a swipe steps over a
-disabled one, that a list opens where it should. The render suites in `react-native-ui` have neither.
+disabled one, that a list opens where it should, and what a press does when the finger leaves it. The render suites in `react-native-ui` have neither.
 
 | Piece | What it owns |
 | --- | --- |
 | `src/app/e2e/layout.tsx` | The fixture route, one component per `?case=`. Reached by deep link only |
 | `src/lib/layout-fixture.ts` | The case names and testIDs, shared by the route and the spec |
 | `e2e/components/layout.e2e.ts` | The spec. It compares frames, never screenshots |
+| `src/app/e2e/press.tsx`, `src/lib/press-fixture.ts`, `e2e/components/press.e2e.ts` | The same three for `Pressable`: retention, its bound, and `fireOn`, each beside a default key given the same drag |
 
 It runs the `simulator` build kind: a Release build with this worktree's JS repacked in, and no Metro.
 Signoff and CI do not run it, so run it by hand after a change to how a component measures itself or

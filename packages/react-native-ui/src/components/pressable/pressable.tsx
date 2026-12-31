@@ -28,9 +28,12 @@ import {
 	isPressableInteractive,
 	normalizeHitSlop,
 	type PressableFeedback,
+	type PressFirePoint,
+	type PressRetention,
 	resolvePressableAccessibilityState,
 	resolvePressableActivation,
 	resolvePressedState,
+	resolvePressTracking,
 	resolveRestOpacity,
 } from "./pressable.variants";
 
@@ -117,6 +120,25 @@ export type PressableProps = Omit<ViewProps, "style"> & {
 	busy?: boolean;
 	onPress?: () => void;
 	onLongPress?: () => void;
+	/**
+	 * What happens when the finger leaves the element while it is down. `cancel`,
+	 * the default, drops the press, which is how someone backs out of a button.
+	 * `retain` keeps it, for a small key a fast thumb rolls off — a keypad, a
+	 * stepper. A retained press also has no half-second limit unless there is an
+	 * `onLongPress` to take over.
+	 */
+	pressRetention?: PressRetention;
+	/**
+	 * How far a retained press may travel from where the finger landed, in points.
+	 * Past it the press is dropped. Unbounded by default; ignored under `cancel`.
+	 */
+	pressRetentionDistance?: number;
+	/**
+	 * Which end of the touch `onPress` fires on: `release`, the default, or
+	 * `pressIn`, the moment the finger lands. `pressIn` cannot be backed out of and
+	 * fires at the start of a scroll, so keep it for keys outside a scrollable.
+	 */
+	fireOn?: PressFirePoint;
 	/** Haptic played on press-in. Off by default. */
 	haptic?: false | HapticFeedback;
 	/**
@@ -161,6 +183,9 @@ export function Pressable({
 	busy = false,
 	onPress,
 	onLongPress,
+	pressRetention = "cancel",
+	pressRetentionDistance,
+	fireOn = "release",
 	haptic = false,
 	feedback,
 	pressedScale,
@@ -207,19 +232,29 @@ export function Pressable({
 	// `${testID}-press` lets a render test fire the tap through Gesture Handler's
 	// `fireGestureHandler`, the only way a test reaches a touch. Inert in production.
 	const pressTestID = props.testID ? `${props.testID}-press` : undefined;
+	// Destructured to primitives, as above, so an unchanged press keeps its gestures.
+	const { cancelsOutside, longPressMaxDistance, tapMaxDistance, tapMaxDuration } = resolvePressTracking({
+		distance: pressRetentionDistance,
+		hasLongPress: onLongPress !== undefined,
+		retention: pressRetention,
+	});
+	const firesOnPressIn = fireOn === "pressIn";
 	const tap = useTapGesture({
 		testID: pressTestID,
 		enabled: interactive,
-		shouldCancelWhenOutside: true,
+		shouldCancelWhenOutside: cancelsOutside,
+		maxDistance: tapMaxDistance,
+		maxDuration: tapMaxDuration,
 		hitSlop: gestureSlop,
 		onBegin: () => {
 			"worklet";
 			pressed.value = withSpring(1, PRESS_SPRING);
 			if (haptic) playHaptic(haptic);
+			if (firesOnPressIn && onPress) scheduleOnRN(onPress);
 		},
 		onDeactivate: (event) => {
 			"worklet";
-			if (!event.canceled && onPress) scheduleOnRN(onPress);
+			if (!firesOnPressIn && !event.canceled && onPress) scheduleOnRN(onPress);
 		},
 		onFinalize: () => {
 			"worklet";
@@ -229,7 +264,8 @@ export function Pressable({
 
 	const longPress = useLongPressGesture({
 		enabled: interactive && onLongPress !== undefined,
-		shouldCancelWhenOutside: true,
+		shouldCancelWhenOutside: cancelsOutside,
+		maxDistance: longPressMaxDistance,
 		hitSlop: gestureSlop,
 		onActivate: () => {
 			"worklet";

@@ -1,9 +1,12 @@
 import { describe, expect, test } from "bun:test";
+import { TOKENS_CSS } from "../../styles/theme-tokens.test";
 import {
 	NUMBER_PAD_ACTION_VARIANTS,
 	NUMBER_PAD_FOREGROUND_TOKEN,
 	NUMBER_PAD_LAYOUTS,
 	NUMBER_PAD_MATERIALS,
+	NUMBER_PAD_MAX_FONT_SCALE,
+	NUMBER_PAD_RETENTION_DISTANCE,
 	NUMBER_PAD_ROWS,
 	NUMBER_PAD_SHAPES,
 	NUMBER_PAD_SIZES,
@@ -23,6 +26,13 @@ const describeSlot = (slot: NumberPadSlot): string => {
 			return "";
 	}
 };
+
+/** What `tokens.css` gives one token, in points. */
+function px(name: string): number {
+	const value = TOKENS_CSS.match(new RegExp(`--${name}:\\s*([\\d.]+)px;`))?.[1];
+	if (value === undefined) throw new Error(`tokens.css defines no --${name} in px`);
+	return Number(value);
+}
 
 describe("the layouts", () => {
 	test("each is three columns by four rows", () => {
@@ -65,6 +75,21 @@ describe("sizes", () => {
 			expect(numberPadVariants({ shape: "circle", size }).spacer()).toContain(`size-number-pad-${size}`);
 			expect(numberPadVariants({ shape: "fill", size }).spacer()).toContain("flex-1");
 		}
+	});
+});
+
+describe("the size tokens", () => {
+	test("a digit over its letters fits the key at the largest text it follows", () => {
+		// The tallest line of the faces a theme can pick.
+		const lineHeight = 1.32;
+		for (const size of NUMBER_PAD_SIZES) {
+			const text = px(`text-number-pad-${size}`) + px("text-kicker");
+			expect(text * lineHeight * NUMBER_PAD_MAX_FONT_SCALE).toBeLessThanOrEqual(px(`spacing-number-pad-${size}`));
+		}
+	});
+
+	test("a press is kept a little further than the largest key is wide", () => {
+		expect(NUMBER_PAD_RETENTION_DISTANCE).toBeGreaterThan(px("spacing-number-pad-lg"));
 	});
 });
 

@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { NUMBER_PAD_MAX_FONT_SCALE, NUMBER_PAD_RETENTION_DISTANCE } from "../components/number-pad/number-pad.variants";
 import {
 	BUTTON_RADIUS_TOKENS,
 	BUTTON_SIZE_TOKENS,
@@ -250,19 +249,6 @@ describe("the number pad scale", () => {
 
 	test("never drops below a touch target", () => {
 		expect(px("spacing-number-pad-sm")).toBeGreaterThanOrEqual(44);
-	});
-
-	test("a digit over its letters fits the key at the largest text it follows", () => {
-		// The tallest line of the faces a theme can pick.
-		const lineHeight = 1.32;
-		for (const token of NUMBER_PAD_TOKENS) {
-			const text = px(`text-${token}`) + px("text-kicker");
-			expect(text * lineHeight * NUMBER_PAD_MAX_FONT_SCALE).toBeLessThanOrEqual(px(`spacing-${token}`));
-		}
-	});
-
-	test("a press is kept a little further than the largest key is wide", () => {
-		expect(NUMBER_PAD_RETENTION_DISTANCE).toBeGreaterThan(px("spacing-number-pad-lg"));
 	});
 
 	test("is registered on both axes, so a digit's size does not read as a colour", () => {

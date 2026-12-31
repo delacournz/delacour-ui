@@ -219,8 +219,17 @@
 		{
 			"path": "packages/react-native-ui/src/components/number-pad/number-pad.variants.test.ts",
 			"target": "number-pad/number-pad.variants.test.ts",
-			"namespace": "ui"
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../styles/theme-tokens.test",
+					"to": "@registry/styles/theme-tokens.test"
+				}
+			]
 		}
+	],
+	"testRegistryDependencies": [
+		"styles"
 	],
 	"testDependencies": [
 		"@types/bun"

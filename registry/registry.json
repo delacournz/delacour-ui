@@ -3119,6 +3119,9 @@
 				"ui/number-pad/number-pad.variants.ts",
 				"ui/number-pad/use-key-repeat.ts"
 			],
+			"testRegistryDependencies": [
+				"styles"
+			],
 			"testDependencies": [
 				"@types/bun"
 			],
@@ -5243,9 +5246,6 @@
 				"styles/tokens.css",
 				"styles/tokens.ts",
 				"styles/uniwind-env.d.ts"
-			],
-			"testRegistryDependencies": [
-				"number-pad"
 			],
 			"testDependencies": [
 				"@types/bun"

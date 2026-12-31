@@ -58,17 +58,8 @@
 		{
 			"path": "packages/react-native-ui/src/styles/tokens.test.ts",
 			"target": "tokens.test.ts",
-			"namespace": "styles",
-			"rewrites": [
-				{
-					"from": "../components/number-pad/number-pad.variants",
-					"to": "@registry/ui/number-pad/number-pad.variants"
-				}
-			]
+			"namespace": "styles"
 		}
-	],
-	"testRegistryDependencies": [
-		"number-pad"
 	],
 	"testDependencies": [
 		"@types/bun"

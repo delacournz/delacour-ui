@@ -12,7 +12,7 @@ none takes a class; every `displayName` is `DelacourBottomSheet.BottomSheet.X`.
 | `bottom-sheet.context.tsx` | Three contexts: `BottomSheet` (open state and ref methods), `BottomSheetAnimated` (the shared values), `BottomSheetInternal` (what the parts share) |
 | `bottom-sheet-trigger.tsx` | Opens the sheet; `asChild` donates `onPress`; reports `expanded`; the node focus returns to |
 | `bottom-sheet-portal.tsx` | The frame the sheet measures itself against — inside a teleport `Portal` to the nearest host under a provider, in place with `inline` or without one; registers the sheet as presented |
-| `bottom-sheet-overlay.tsx` | The scrim: a React Native `Pressable`, written before the panel |
+| `bottom-sheet-overlay.tsx` | The scrim: a React Native `Pressable` over a clear touch blocker, written before the panel |
 | `bottom-sheet-container.tsx` | The panel — the surface that moves; inset by `detachedFrame` and `box-none` when detached |
 | `bottom-sheet-background.tsx` | The panel's absolute-fill surface, `pointerEvents: none`; exactly the sheet's `height` tall when detached |
 | `bottom-sheet-handle.tsx` | The grabber's row: the handle pan and the adjustable accessibility element |
@@ -46,6 +46,19 @@ walks siblings back to front, so a touch on the panel never reaches the
 overlay and a touch beside it does — with no Gesture Handler tap anywhere to
 out-compete a `TextInput`. That was the first risk in the plan, and it holds
 on the simulator: a field inside the sheet focuses on the first tap.
+
+**A clear overlay still blocks.** Native hit-testing is not the only search on
+Android: Gesture Handler's orchestrator walks the views under a touch itself,
+and a `ViewGroup` with no handler stops it only when `getBackground()` is not
+null (`shouldHandlerlessViewBecomeTouchTarget`). React Native creates no
+drawable for `transparent`, so with a clear scrim a Gesture Handler row behind
+the sheet took the tap that closed it. The overlay's first child is a
+`collapsable={false}` view in `rgba(255, 255, 255, 0)`: not the exact `0` the
+setter skips, so it has a drawable, and alpha 0, so it paints nothing. It is a
+view of its own because `pressBehavior="none"` disables the `Pressable`, which
+makes that view `box-none` to the search. The root's `pointerEvents: none`
+still covers it, so a closed or `enableTouchThrough` overlay takes nothing.
+`apps/playground/e2e/components/scrim.e2e.ts` holds all of it on a device.
 
 ## State opens, intents move
 

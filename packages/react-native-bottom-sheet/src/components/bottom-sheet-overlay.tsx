@@ -1,5 +1,5 @@
 import { type ReactElement, useCallback, useEffect } from "react";
-import { Pressable, StyleSheet, type ViewProps } from "react-native";
+import { Pressable, StyleSheet, View, type ViewProps } from "react-native";
 import Animated, { useAnimatedProps, useAnimatedStyle } from "react-native-reanimated";
 import { backdropInteractive, backdropOpacity } from "../core";
 import { useBottomSheet, useBottomSheetInternal } from "./bottom-sheet.context";
@@ -19,6 +19,14 @@ import type { BottomSheetOverlayProps } from "./bottom-sheet.types";
  * focuses. Native hit-testing resolves a touch by view order instead: the
  * panel is the later sibling, so a touch on it never reaches this view, and a
  * touch beside it does. Nothing here has to know where the sheet is.
+ *
+ * **It blocks whatever its colour.** On Android, Gesture Handler searches the
+ * views under a touch by itself, and a view with no handler stops that search
+ * only when it has a background drawable. React Native makes none for a clear
+ * scrim, so a row behind it took the tap as well. The first child is a view
+ * that always has one and paints nothing. It is not a style on the
+ * `Pressable`: `pressBehavior="none"` disables that view natively, and the
+ * search passes over a disabled view, background or not.
  *
  * While the index is at or below `disappearsOnIndex` the view takes no
  * touches and is hidden from assistive technology, so a closed sheet's scrim
@@ -73,6 +81,7 @@ export function BottomSheetOverlay({
 			style={[StyleSheet.absoluteFill, style, animatedStyle]}
 			{...props}
 		>
+			<View collapsable={false} style={styles.touchBlocker} />
 			<Pressable
 				accessibilityLabel={accessibilityLabel}
 				accessibilityRole={pressable ? "button" : undefined}
@@ -88,4 +97,7 @@ BottomSheetOverlay.displayName = "DelacourBottomSheet.BottomSheet.Overlay";
 
 const styles = StyleSheet.create({
 	fill: { flex: 1 },
+	// White at zero alpha, not `transparent`: Android's `setBackgroundColor` skips the drawable for a colour that
+	// is exactly 0, and this one is 0x00ffffff. `collapsable={false}` keeps Fabric from flattening the view away.
+	touchBlocker: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(255, 255, 255, 0)" },
 });

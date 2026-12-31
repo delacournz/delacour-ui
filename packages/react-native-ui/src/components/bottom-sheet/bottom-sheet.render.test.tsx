@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globa
 import { Fragment, type ReactElement, type ReactNode, useState } from "react";
 import { BackHandler } from "react-native";
 import { LabelsProvider } from "../../hooks/use-labels";
-import { fireEvent, renderWithProviders, screen } from "../../test/render";
+import { blocksTouches, fireEvent, renderWithProviders, screen } from "../../test/render";
 import { Button } from "../button";
 import { Overlay, OverlayProvider } from "../overlay";
 import { TELEPORT_INLINE } from "../overlay/overlay-teleport";
@@ -164,6 +164,18 @@ describe("BottomSheet", () => {
 			{ wrapper: Providers }
 		);
 		expect(screen.queryByRole("button", { name: "Scrim", includeHiddenElements: true })).not.toBeOnTheScreen();
+	});
+
+	test.each(["close", "none"] as const)("a clear overlay with pressBehavior %s blocks touches", async (behavior) => {
+		await renderWithProviders(
+			<BottomSheet defaultOpen>
+				<BottomSheet.Portal>
+					<BottomSheet.Overlay className="bg-transparent" pressBehavior={behavior} testID="overlay" />
+				</BottomSheet.Portal>
+			</BottomSheet>,
+			{ wrapper: Providers }
+		);
+		expect(blocksTouches(screen.getByTestId("overlay", { includeHiddenElements: true }))).toBe(true);
 	});
 
 	describe("outside its root", () => {

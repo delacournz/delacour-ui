@@ -138,8 +138,8 @@ function ToastRoot({
  * Up to three stops for a screen reader: `Toast.Content`, read as one message,
  * then the action, then the ✕. The message also has "Dismiss", and VoiceOver's
  * escape gesture hides the toast from any of them. The label, hint, role, state,
- * value, live region and actions set here go to the message, their `aria-*` forms
- * included. `role="alert"` for a failure; a polite live region on Android. All of
+ * value, live region and actions set here go to the message, as do `aria-label` and
+ * `aria-live`. `role="alert"` for a failure; a polite live region on Android. All of
  * it needs a `Toast.Content`: without one the toast has no message to carry it.
  *
  * A custom `render` toast with an action needs `duration: 0`. The viewport cannot

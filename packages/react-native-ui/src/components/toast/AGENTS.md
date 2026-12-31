@@ -135,7 +135,7 @@ once, it draws the store) and `<Toast>` (the card, compound, also usable inside 
   a press aimed at the button in the tree hit the middle of the card. `Toast.Content` is the element
   now, and the title and description are still one message. A control composed inside it warns in
   development (`warnInteractiveChildInAccessible`). The root's label, hint, role, state, value, live
-  region and actions reach it through `ToastContext` (`message`), their `aria-*` forms included, with `escape` and a custom "Dismiss" added; it has no
+  region and actions reach it through `ToastContext` (`message`), as do `aria-label` and `aria-live`, with `escape` and a custom "Dismiss" added; it has no
   `activate`. VoiceOver's two-finger escape (the "Z" scrub) calls `onAccessibilityEscape` and climbs
   from the focused element, so that one stays on the root and works from all three. `role="alert"` for a
   failure. **One announcement route per platform.** On show, and on every revision, the item speaks

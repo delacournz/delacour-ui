@@ -13,6 +13,7 @@ import {
 	resolveFieldLabelText,
 	resolveFieldTextColor,
 	resolveTextFieldAccessibility,
+	type TextFieldAccessibilityProps,
 } from "./field.variants";
 
 /**
@@ -422,6 +423,13 @@ describe("resolveTextFieldAccessibility", () => {
 	test("Android: busy goes, being joined to the description too, and the other states stay", () => {
 		const given = { accessibilityLabel: "Search", accessibilityState: { busy: true, disabled: true } };
 		expect(android(given).accessibilityState).toEqual({ disabled: true });
+	});
+
+	test("Android: `aria-label` is the name when given, and neither it nor `aria-busy` is left to win", () => {
+		const given = { accessibilityLabel: "Email", "aria-busy": true, "aria-label": "Work email" };
+		const spread: TextFieldAccessibilityProps = { ...given, ...android(given) };
+		expect(spread).toEqual({ accessibilityHint: "Work email", accessibilityLabel: "" });
+		expect(android({ ...given, isEmpty: true })).toEqual(given);
 	});
 
 	test("Android: a name the empty field already shows as its placeholder is not said twice", () => {

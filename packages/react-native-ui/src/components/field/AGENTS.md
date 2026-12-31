@@ -97,6 +97,8 @@ A form field's layout, and the one place its state is written down. Root plus
     with no placeholder keeps its label, since TalkBack skips a hint with nothing
     before it. `Input` (so `Textarea`, `SearchBar` and the sheet searches), `TagInput`
     and `Feedback.Field` use it; `NumberInput` and `OtpInput` speak their own value.
+    An `aria-label` or `aria-busy` beats its `accessibility*` twin in React Native, so
+    the resolver takes both and clears them: spread its result after the caller's props.
   - **`accessibilityLabelledBy`** (Android only) at the label's `nativeID`,
     when the label is an element with no text to lend.
   The spoken words are `FIELD_ACCESSIBILITY_LABELS`, English. The resolver and the

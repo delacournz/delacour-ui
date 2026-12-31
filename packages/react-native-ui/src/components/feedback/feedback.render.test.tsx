@@ -151,6 +151,29 @@ describe("Feedback", () => {
 		}
 	});
 
+	test("Android: nor does an `aria-label` or a busy state take its place", async () => {
+		const originalOS = Platform.OS;
+		Object.defineProperty(Platform, "OS", { configurable: true, get: () => "android" });
+		try {
+			await renderWithProviders(
+				<Feedback defaultOpen defaultValue="Too slow">
+					<Feedback.Content>
+						<Feedback.Panel>
+							<Feedback.Field accessibilityState={{ busy: true }} aria-label="Your message" testID="message" />
+						</Feedback.Panel>
+					</Feedback.Content>
+				</Feedback>,
+				{ wrapper: Overlays }
+			);
+			const message = screen.getByTestId("message").props;
+			expect(message).toMatchObject({ accessibilityHint: "Your message", accessibilityLabel: "" });
+			expect(message["aria-label"]).toBeUndefined();
+			expect(message.accessibilityState).toEqual({});
+		} finally {
+			Object.defineProperty(Platform, "OS", { configurable: true, get: () => originalOS });
+		}
+	});
+
 	test("the field falls back to the title, then the placeholder, outside a Field", async () => {
 		await renderWithProviders(<Harness defaultOpen />, { wrapper: Overlays });
 		expect(field()).toHaveProp("accessibilityLabel", "What should we fix first?");

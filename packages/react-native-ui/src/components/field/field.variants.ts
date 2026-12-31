@@ -284,6 +284,8 @@ export type TextFieldAccessibilityProps = {
 		selected?: boolean;
 	};
 	accessibilityValue?: { max?: number; min?: number; now?: number; text?: string };
+	"aria-busy"?: boolean;
+	"aria-label"?: string;
 };
 
 /**
@@ -303,6 +305,9 @@ export type TextFieldAccessibilityProps = {
  *   would be read twice.
  * - A field with an `accessibilityValue` says its own value, as `NumberInput`
  *   does, and keeps its props.
+ * - React Native takes `aria-label` and `aria-busy` over their `accessibility*`
+ *   twins, so they are returned as `undefined`: spread the result **after** the
+ *   caller's props, or theirs win.
  *
  * iOS reads the label and the text both, and keeps its props.
  *
@@ -319,7 +324,8 @@ export function resolveTextFieldAccessibility({
 	placeholder?: string;
 	platform: string;
 }): TextFieldAccessibilityProps {
-	const { accessibilityHint, accessibilityLabel: name, accessibilityState, accessibilityValue } = given;
+	const { accessibilityHint, accessibilityState, accessibilityValue } = given;
+	const name = given["aria-label"] ?? given.accessibilityLabel;
 	if (platform !== "android" || !name || accessibilityValue !== undefined) return given;
 	if (isEmpty && !placeholder) return given;
 
@@ -327,6 +333,8 @@ export function resolveTextFieldAccessibility({
 	const resolved: TextFieldAccessibilityProps = {
 		accessibilityHint: joinSentences([isNameShown ? null : name, accessibilityHint ?? null]),
 		accessibilityLabel: "",
+		"aria-busy": undefined,
+		"aria-label": undefined,
 	};
 	if (accessibilityState) {
 		const { busy: _busy, ...state } = accessibilityState;

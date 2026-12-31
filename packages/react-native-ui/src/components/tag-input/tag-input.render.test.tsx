@@ -776,4 +776,36 @@ describe("TagInput on Android", () => {
 		});
 		expect(screen.getByTestId("empty-input").props.accessibilityLabel).toBe("Labels, 1 tag");
 	});
+
+	test("nor does an `aria-label` or a busy state take its place", async () => {
+		await renderWithProviders(
+			<>
+				<TagInput
+					accessibilityState={{ busy: true, selected: true }}
+					aria-label="Labels"
+					defaultInputValue="desi"
+					testID="typed"
+				/>
+				<TagInput aria-label="Labels" testID="empty" />
+			</>
+		);
+		const typed = screen.getByTestId("typed-input").props;
+		expect(typed).toMatchObject({ accessibilityHint: "Labels, No tags", accessibilityLabel: "" });
+		expect(typed["aria-label"]).toBeUndefined();
+		expect(typed.accessibilityState).toEqual({ selected: true });
+		const empty = screen.getByTestId("empty-input").props;
+		expect(empty.accessibilityLabel).toBe("Labels, No tags");
+		expect(empty["aria-label"]).toBeUndefined();
+	});
+
+	test("a caller's own value is still spoken, on both platforms", async () => {
+		const valued = <TagInput accessibilityLabel="Labels" accessibilityValue={{ text: "Full" }} testID="tags" />;
+		const spoken = { accessibilityLabel: "Labels", accessibilityValue: { text: "Full" } };
+		const view = await renderWithProviders(valued);
+		expect(screen.getByTestId("tags-input").props).toMatchObject(spoken);
+		await view.unmount();
+		setPlatform("ios");
+		await renderWithProviders(valued);
+		expect(screen.getByTestId("tags-input").props).toMatchObject(spoken);
+	});
 });

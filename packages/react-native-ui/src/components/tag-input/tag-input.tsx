@@ -219,27 +219,39 @@ export type TagInputProps = Omit<
  * What the field says about itself: its name, how many tags there are, and its hint.
  *
  * The count is the field's value on iOS. Android would read a value's text in
- * place of what is being typed, so there it joins the name.
+ * place of what is being typed, so there it joins the name. A caller's own
+ * value replaces the count on both.
  */
 function resolveTagInputSpoken({
 	accessibilityHint,
 	accessibilityLabel,
+	given,
 	isEmpty,
 	placeholder,
 	tagCount,
 }: {
 	accessibilityHint: string | undefined;
 	accessibilityLabel: string | undefined;
+	/** What the caller passed to the field directly. */
+	given: Pick<InputProps, "accessibilityState" | "accessibilityValue" | "aria-busy" | "aria-label">;
 	isEmpty: boolean;
 	placeholder: string | undefined;
 	tagCount: string;
 }): TextFieldAccessibilityProps {
-	if (Platform.OS !== "android") {
-		return { accessibilityHint, accessibilityLabel, accessibilityValue: { text: tagCount } };
+	if (Platform.OS !== "android" || given.accessibilityValue) {
+		return {
+			accessibilityHint,
+			accessibilityLabel,
+			accessibilityValue: given.accessibilityValue ?? { text: tagCount },
+		};
 	}
+	const name = given["aria-label"] ?? accessibilityLabel;
 	return resolveTextFieldAccessibility({
 		accessibilityHint,
-		accessibilityLabel: accessibilityLabel ? `${accessibilityLabel}, ${tagCount}` : tagCount,
+		accessibilityLabel: name ? `${name}, ${tagCount}` : tagCount,
+		accessibilityState: given.accessibilityState,
+		"aria-busy": given["aria-busy"],
+		"aria-label": undefined,
 		isEmpty,
 		placeholder,
 		platform: Platform.OS,
@@ -334,6 +346,7 @@ function TagInputRoot({
 	const spoken = resolveTagInputSpoken({
 		accessibilityHint: fieldA11y.accessibilityHint,
 		accessibilityLabel: fieldA11y.accessibilityLabel,
+		given: props,
 		isEmpty: draft === "",
 		placeholder: tags.length === 0 ? placeholder : undefined,
 		tagCount: resolveTagsAccessibilityLabel(tags.length, labels),
@@ -503,7 +516,6 @@ function TagInputRoot({
 					))}
 					{isHidden ? null : (
 						<TextInput
-							{...spoken}
 							accessibilityLabelledBy={fieldA11y.accessibilityLabelledBy}
 							autoCapitalize="none"
 							autoCorrect={false}
@@ -516,6 +528,7 @@ function TagInputRoot({
 							submitBehavior="submit"
 							testID={testID ? `${testID}-input` : undefined}
 							{...props}
+							{...spoken}
 							editable={resolvedIsDisabled ? false : editable}
 							onBlur={handleBlur}
 							onChangeText={handleChangeText}

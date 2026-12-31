@@ -410,6 +410,24 @@ describe("Input on Android", () => {
 		expect(screen.getByTestId("field").props.accessibilityLabel).toBe("");
 	});
 
+	test("an `aria-label` is moved too, over the Field's label, and iOS keeps it", async () => {
+		const labelled = (
+			<Field>
+				<Field.Label>Email</Field.Label>
+				<Input aria-busy aria-label="Work email" defaultValue="robin@example.com" testID="field" />
+			</Field>
+		);
+		const view = await renderWithProviders(labelled);
+		const android = screen.getByTestId("field").props;
+		expect(android).toMatchObject({ accessibilityHint: "Work email", accessibilityLabel: "" });
+		expect(android["aria-label"]).toBeUndefined();
+		expect(android["aria-busy"]).toBeUndefined();
+		await view.unmount();
+		setPlatform("ios");
+		await renderWithProviders(labelled);
+		expect(screen.getByTestId("field").props).toMatchObject({ "aria-busy": true, "aria-label": "Work email" });
+	});
+
 	test("a field with no name is left unnamed", async () => {
 		await renderWithProviders(<Input testID="field" />);
 		expect(screen.getByTestId("field").props.accessibilityLabel).toBeUndefined();

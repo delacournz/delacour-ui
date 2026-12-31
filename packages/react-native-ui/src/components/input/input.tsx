@@ -187,6 +187,8 @@ function InputRoot({
 		accessibilityLabel: a11y.accessibilityLabel,
 		accessibilityState: props.accessibilityState,
 		accessibilityValue: props.accessibilityValue,
+		"aria-busy": props["aria-busy"],
+		"aria-label": props["aria-label"],
 		isEmpty: props.value === undefined ? !hasText : props.value === "",
 		placeholder: props.placeholder,
 		platform: Platform.OS,

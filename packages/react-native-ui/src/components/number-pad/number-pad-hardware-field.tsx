@@ -17,15 +17,17 @@ const styles = StyleSheet.create({
  * to the end of the value. The opacity is the host's: a transparent text colour
  * is drawn black by some Android builds.
  *
+ * It stays editable while the pad is disabled, and the pad drops what arrives.
+ * Android runs a focus command before the update that would make the field
+ * editable again, so a pad enabled again could not take the keyboard back.
+ *
  * Internal: a pad renders it once itself.
  */
 export function NumberPadHardwareField({
-	isDisabled,
 	onChangeText,
 	ref,
 	testID,
 }: {
-	isDisabled: boolean;
 	onChangeText: (text: string) => void;
 	ref: Ref<TextInputInstance>;
 	testID?: string;
@@ -45,7 +47,6 @@ export function NumberPadHardwareField({
 				autoCorrect={false}
 				caretHidden
 				contextMenuHidden
-				editable={!isDisabled}
 				importantForAutofill="no"
 				keyboardType="phone-pad"
 				onChangeText={onChangeText}

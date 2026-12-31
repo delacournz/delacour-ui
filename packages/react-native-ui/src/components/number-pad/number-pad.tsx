@@ -160,14 +160,15 @@ function NumberPadRoot({
 		const focused = TextInput.State.currentlyFocusedInput();
 		if (takesKeyboard && (focused == null || HARDWARE_FIELDS.has(focused))) field.current?.focus();
 	}, [takesKeyboard]);
-	// Only a mount takes the keyboard from another pad. This runs again when the pad
-	// is enabled again, maybe behind the pad in use, and then it takes only a free one.
-	const hasMounted = useRef(false);
+	// A pad takes the keyboard from another pad once, the first time it is able to
+	// type: when it mounts, or when it is enabled if it mounted disabled. Enabled
+	// again it may be behind the pad in use, so then it takes only a free keyboard.
+	const hasTakenKeyboard = useRef(false);
 	useEffect(() => {
 		if (field.current) HARDWARE_FIELDS.add(field.current);
-		if (!hasMounted.current || TextInput.State.currentlyFocusedInput() == null) takeFocus();
-		hasMounted.current = true;
-	}, [takeFocus]);
+		if (!hasTakenKeyboard.current || TextInput.State.currentlyFocusedInput() == null) takeFocus();
+		if (takesKeyboard) hasTakenKeyboard.current = true;
+	}, [takeFocus, takesKeyboard]);
 
 	// Read through a ref so the callbacks below hold still, and a key does not
 	// render again because its parent passed a new arrow.
@@ -278,7 +279,6 @@ function NumberPadRoot({
 			<View className={numberPadVariants({ shape, size }).root({ className })} testID={testID} {...props}>
 				{hardwareKeyboard === "auto" ? (
 					<NumberPadHardwareField
-						isDisabled={isDisabled}
 						onChangeText={handleHardwareText}
 						ref={field}
 						testID={testID ? `${testID}-hardware` : undefined}

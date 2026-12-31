@@ -363,6 +363,19 @@ describe("NumberPad", () => {
 			expect(screen.queryByTestId("pad-hardware", { includeHiddenElements: false })).toBeNull();
 		});
 
+		test("a disabled pad drops what is typed, and keeps its field editable so it can take the keyboard back", async () => {
+			const onKeyPress = jest.fn();
+			const { rerender } = await renderWithProviders(<Pad defaultValue="1" isDisabled onKeyPress={onKeyPress} />);
+			expect(screen.getByTestId("pad-hardware", HIDDEN).props.editable).not.toBe(false);
+			await type("12");
+			await type("");
+			expect(readout()).toHaveTextContent("1");
+			expect(onKeyPress).not.toHaveBeenCalled();
+			await rerender(<Pad defaultValue="1" onKeyPress={onKeyPress} />);
+			await type("12");
+			expect(readout()).toHaveTextContent("12");
+		});
+
 		describe("focus on mount", () => {
 			const focused = jest.spyOn(TextInput.State, "currentlyFocusedInput");
 			const focus = jest.spyOn(TextInput.prototype as { focus: () => void }, "focus");
@@ -399,6 +412,20 @@ describe("NumberPad", () => {
 				expect(focus).not.toHaveBeenCalled();
 				await rerender(<Pad />);
 				expect(focus).toHaveBeenCalledTimes(1);
+			});
+
+			test("a pad that mounted disabled takes the keyboard from another pad when it is first enabled", async () => {
+				const pads = (isDisabled: boolean) => (
+					<>
+						<NumberPad />
+						<Pad isDisabled={isDisabled} />
+					</>
+				);
+				const { rerender } = await renderWithProviders(pads(true));
+				expect(focus).toHaveBeenCalledTimes(1);
+				focused.mockReturnValue(focus.mock.contexts[0] as ReturnType<typeof TextInput.State.currentlyFocusedInput>);
+				await rerender(pads(false));
+				expect(focus).toHaveBeenCalledTimes(2);
 			});
 
 			test("but never from a field someone is typing in", async () => {

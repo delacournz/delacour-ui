@@ -1,12 +1,19 @@
 import { createContext, type ReactElement, type ReactNode, use } from "react";
+import type { ViewProps } from "react-native";
 import type { ToastLabels } from "../../lib/labels";
 import type { ToastStatus } from "./toast.store";
 
-/** The action `Toast.Action` lends its root, so a screen reader's `activate` runs it. */
-export type ToastRegisteredAction = {
-	label: string;
-	run: () => void;
-};
+/** What the root lends `Toast.Content`, the element a screen reader reads the message from. */
+export type ToastMessageProps = Pick<
+	ViewProps,
+	| "accessibilityActions"
+	| "accessibilityHint"
+	| "accessibilityLabel"
+	| "accessibilityLiveRegion"
+	| "accessibilityRole"
+	| "onAccessibilityAction"
+	| "onAccessibilityTap"
+>;
 
 export type ToastContextValue = {
 	status: ToastStatus;
@@ -14,8 +21,7 @@ export type ToastContextValue = {
 	labels: ToastLabels;
 	/** Hides the toast — the root's `onHide`, or the viewport's for the toast it is drawing. */
 	hide: () => void;
-	/** `Toast.Action` registers itself here while mounted, and passes `null` on unmount. */
-	registerAction: (action: ToastRegisteredAction | null) => void;
+	message: ToastMessageProps;
 };
 
 const ToastContext = createContext<ToastContextValue | null>(null);

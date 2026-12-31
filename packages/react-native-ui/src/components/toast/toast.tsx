@@ -1,14 +1,9 @@
-import { type ReactElement, type ReactNode, useCallback, useMemo, useState } from "react";
-import { type AccessibilityActionEvent, View, type ViewProps } from "react-native";
+import { type ReactElement, type ReactNode, useCallback, useMemo } from "react";
+import { View, type ViewProps } from "react-native";
 import { useLabels } from "../../hooks/use-labels";
 import type { ToastLabels } from "../../lib/labels";
 import { IconDefaultsProvider } from "../icon";
-import {
-	type ToastContextValue,
-	ToastProvider,
-	type ToastRegisteredAction,
-	useToastItemContext,
-} from "./toast.context";
+import { type ToastContextValue, type ToastMessageProps, ToastProvider, useToastItemContext } from "./toast.context";
 import type { ToastStatus } from "./toast.store";
 import { resolveToastRole, TOAST_FOREGROUND_TOKEN, toastVariants } from "./toast.variants";
 import { ToastAction } from "./toast-action";
@@ -41,19 +36,53 @@ function ToastRoot({
 	className,
 	children,
 	accessibilityActions,
+	accessibilityHint,
+	accessibilityLabel,
+	accessibilityLiveRegion = "polite",
+	accessibilityRole = resolveToastRole(status),
 	onAccessibilityAction,
-	onAccessibilityTap,
 	onAccessibilityEscape,
+	onAccessibilityTap,
 	...props
 }: ToastProps): ReactElement {
 	const item = useToastItemContext();
 	const labels = useLabels("toast", labelsProp);
 	const hide = onHide ?? item?.hide ?? noop;
-	const [action, setAction] = useState<ToastRegisteredAction | null>(null);
+
+	const message = useMemo<ToastMessageProps>(
+		() => ({
+			accessibilityActions: [
+				{ name: "escape" },
+				{ name: "dismiss", label: labels.dismiss },
+				...(accessibilityActions ?? []),
+			],
+			accessibilityHint,
+			accessibilityLabel,
+			accessibilityLiveRegion,
+			accessibilityRole,
+			onAccessibilityAction: (event) => {
+				const { actionName } = event.nativeEvent;
+				if (actionName === "escape" || actionName === "dismiss") hide();
+				onAccessibilityAction?.(event);
+			},
+			onAccessibilityTap,
+		}),
+		[
+			accessibilityActions,
+			accessibilityHint,
+			accessibilityLabel,
+			accessibilityLiveRegion,
+			accessibilityRole,
+			hide,
+			labels.dismiss,
+			onAccessibilityAction,
+			onAccessibilityTap,
+		]
+	);
 
 	const context = useMemo<ToastContextValue>(
-		() => ({ status, labels, hide, registerAction: setAction }),
-		[status, labels, hide]
+		() => ({ status, labels, hide, message }),
+		[status, labels, hide, message]
 	);
 
 	const slots = toastVariants({ status });
@@ -61,60 +90,20 @@ function ToastRoot({
 	const iconColor = TOAST_FOREGROUND_TOKEN[status];
 	const iconDefaults = useMemo(() => ({ className: iconClassName, color: iconColor }), [iconClassName, iconColor]);
 
-	const actions = useMemo(
-		() => [
-			...(action ? [{ name: "activate", label: action.label }] : []),
-			{ name: "escape" },
-			{ name: "dismiss", label: labels.dismiss },
-			...(accessibilityActions ?? []),
-		],
-		[action, accessibilityActions, labels.dismiss]
-	);
-
-	const handleAccessibilityAction = useCallback(
-		(event: AccessibilityActionEvent) => {
-			const { actionName } = event.nativeEvent;
-			if (actionName === "activate" && action) action.run();
-			else if (actionName === "escape" || actionName === "dismiss") hide();
-			onAccessibilityAction?.(event);
-		},
-		[action, hide, onAccessibilityAction]
-	);
-
-	// A VoiceOver double-tap calls `onAccessibilityTap`, not the `activate`
-	// action, so it runs the registered action too. With no action and no
-	// caller handler it stays unset and the double-tap does nothing.
-	const handleAccessibilityTap = useMemo(() => {
-		if (!action && !onAccessibilityTap) return undefined;
-		return () => {
-			action?.run();
-			onAccessibilityTap?.();
-		};
-	}, [action, onAccessibilityTap]);
-
 	// VoiceOver's two-finger escape (the "Z" scrub) calls `onAccessibilityEscape`,
-	// not the `escape` action, so it hides the toast here too.
+	// not the `escape` action, and climbs from the focused element to the first
+	// view that answers. Here it hides the toast from the message and the controls.
 	const handleAccessibilityEscape = useCallback(() => {
 		hide();
 		onAccessibilityEscape?.();
 	}, [hide, onAccessibilityEscape]);
 
-	// One accessible element: VoiceOver and TalkBack read the title and the
-	// description as one message, and the action and ✕ are its actions rather
-	// than two more stops. It never takes focus — it is announced instead.
+	// Not an accessible element: one that is hides its controls from VoiceOver and
+	// TalkBack, and a button in it can be neither reached nor heard of. The message
+	// is the element, `Toast.Content`, and takes this root's accessibility props.
 	return (
 		<ToastProvider value={context}>
-			<View
-				accessibilityActions={actions}
-				accessibilityLiveRegion="polite"
-				accessibilityRole={resolveToastRole(status)}
-				accessible
-				className={slots.root({ className })}
-				onAccessibilityAction={handleAccessibilityAction}
-				onAccessibilityEscape={handleAccessibilityEscape}
-				onAccessibilityTap={handleAccessibilityTap}
-				{...props}
-			>
+			<View className={slots.root({ className })} onAccessibilityEscape={handleAccessibilityEscape} {...props}>
 				<IconDefaultsProvider value={iconDefaults}>{children}</IconDefaultsProvider>
 			</View>
 		</ToastProvider>
@@ -131,10 +120,11 @@ function ToastRoot({
  * vocabulary and colours the glyph and the title from Alert's token, so a toast
  * and an alert saying the same thing read as one family.
  *
- * One accessible element: the title and the description are read as one
- * message, the action is its `activate` (and a VoiceOver double-tap) and the ✕
- * its `escape` (and VoiceOver's escape gesture) and "Dismiss".
- * `role="alert"` for a failure; a polite live region on Android.
+ * Up to three stops for a screen reader: `Toast.Content`, read as one message,
+ * then the action, then the ✕. The message also has "Dismiss", and VoiceOver's
+ * escape gesture hides the toast from any of them. The accessibility props set
+ * here go to the message. `role="alert"` for a failure; a polite live region on
+ * Android.
  *
  * @example
  * toast.show({
@@ -153,7 +143,7 @@ function ToastRoot({
 export const Toast = Object.assign(ToastRoot, {
 	/** The leading status glyph — Alert's for the same status. Children replace it. */
 	Indicator: ToastIndicator,
-	/** The column holding the title and the description. */
+	/** The column holding the title and the description, read as one message. */
 	Content: ToastContent,
 	/** What happened, in the status's colour. */
 	Title: ToastTitle,

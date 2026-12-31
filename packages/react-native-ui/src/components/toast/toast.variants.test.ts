@@ -157,6 +157,11 @@ describe("resolveToastDuration", () => {
 		expect(resolveToastDuration({ duration: 20_000 }, reader)).toBe(20_000);
 		expect(resolveToastDuration({ duration: 0 }, reader)).toBe(0);
 	});
+
+	test("under a screen reader a toast with an action stays until answered, unless its duration says otherwise", () => {
+		expect(resolveToastDuration({ hasAction: true }, reader)).toBe(0);
+		expect(resolveToastDuration({ duration: 5000, hasAction: true }, reader)).toBe(10_000);
+	});
 });
 
 function stackItem(id: string, overrides: Partial<ToastStackInput> = {}): ToastStackInput {

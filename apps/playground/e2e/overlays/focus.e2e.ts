@@ -70,6 +70,8 @@ const CASES: readonly { title: string; opens: string; shown: string | { text: st
 	{ close: swipeDrawer, opens: "drawer", shown: "drawer-close", title: "a drawer, by a swipe" },
 	{ close: press("popover-close"), opens: "popover", shown: "popover-close", title: "a popover, by its button" },
 	{ close: pressOutside, opens: "popover", shown: "popover-close", title: "a popover, by a press outside" },
+	{ close: press("tour-next"), opens: "tour", shown: "tour-next", title: "a tour, by its last step" },
+	{ close: pressOutside, opens: "tour", shown: "tour-next", title: "a tour, by its scrim" },
 ];
 
 for (const name of ["focus-pushed", "focus-modal"]) {

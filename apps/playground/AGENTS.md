@@ -267,7 +267,7 @@ then `--platform android`. One at a time, and with no edits meanwhile: a change 
 "Refreshing…" window that swallows the next press.
 
 Its second spec, `focus`, runs on `/native-modals/focus` and the modal it presents: a field that takes
-the focus as a sheet, select, dialog, drawer or popover closes has to keep it. Run it alone with `--specs focus`.
+the focus as a sheet, select, dialog, drawer, popover or tour closes has to keep it. Run it alone with `--specs focus`.
 
 ### Adding a demo
 

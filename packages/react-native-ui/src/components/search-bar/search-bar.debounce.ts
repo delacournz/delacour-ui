@@ -6,7 +6,11 @@
  * the component, a plain number in the test.
  */
 export type DebouncerOptions<T, H> = {
-	/** Milliseconds after the last change. `0` (or less) fires synchronously. */
+	/**
+	 * Milliseconds after the last change. `0` (or less) fires synchronously.
+	 * Read on every push, so a getter can change it: a value already waiting
+	 * keeps the wait it started with.
+	 */
 	delay: number;
 	/** Called with the value that settled. */
 	onFire: (value: T) => void;
@@ -41,12 +45,9 @@ type Pending<T, H> = { kind: "idle" } | { kind: "waiting"; value: T; handle: H }
  * a hook would need a renderer and a real clock, and this package's tests have
  * neither. `SearchBar` wraps it with `setTimeout` and keeps one per mount.
  */
-export function createDebouncer<T, H>({
-	delay,
-	onFire,
-	schedule,
-	cancelSchedule,
-}: DebouncerOptions<T, H>): Debouncer<T> {
+export function createDebouncer<T, H>(options: DebouncerOptions<T, H>): Debouncer<T> {
+	// `delay` stays on `options`: destructured, a getter would be read only once.
+	const { onFire, schedule, cancelSchedule } = options;
 	let pending: Pending<T, H> = { kind: "idle" };
 
 	const cancel = () => {
@@ -60,6 +61,7 @@ export function createDebouncer<T, H>({
 	};
 
 	const push = (value: T) => {
+		const delay = options.delay;
 		if (delay <= 0) {
 			fireNow(value);
 			return;

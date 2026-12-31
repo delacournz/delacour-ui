@@ -163,3 +163,54 @@ describe("createDebouncer sync", () => {
 		expect(clock.pending).toBe(0);
 	});
 });
+
+describe("createDebouncer with a delay that changes", () => {
+	function setupChanging(initial: number) {
+		const clock = fakeClock();
+		const fired: string[] = [];
+		const current = { delay: initial };
+		const debouncer = createDebouncer<string, number>({
+			cancelSchedule: clock.cancelSchedule,
+			get delay() {
+				return current.delay;
+			},
+			onFire: (value) => fired.push(value),
+			schedule: clock.schedule,
+		});
+		return { clock, current, debouncer, fired };
+	}
+
+	test.each([0, 500])("a waiting value keeps its original wait when the delay becomes %d", (next) => {
+		const { clock, current, debouncer, fired } = setupChanging(300);
+		debouncer.push("query");
+		clock.advance(100);
+		current.delay = next;
+		debouncer.sync("query");
+		clock.advance(199);
+		expect(fired).toEqual([]);
+		clock.advance(1);
+		expect(fired).toEqual(["query"]);
+		clock.advance(1000);
+		expect(fired).toEqual(["query"]);
+	});
+
+	test("the next push waits the new delay", () => {
+		const { clock, current, debouncer, fired } = setupChanging(300);
+		debouncer.push("a");
+		current.delay = 500;
+		debouncer.push("ab");
+		clock.advance(499);
+		expect(fired).toEqual([]);
+		clock.advance(1);
+		expect(fired).toEqual(["ab"]);
+	});
+
+	test("a push after the delay becomes 0 fires at once and drops the waiting value", () => {
+		const { clock, current, debouncer, fired } = setupChanging(300);
+		debouncer.push("a");
+		current.delay = 0;
+		debouncer.push("ab");
+		expect(fired).toEqual(["ab"]);
+		expect(clock.pending).toBe(0);
+	});
+});

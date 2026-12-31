@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { createRef, type ReactElement, useEffect, useState } from "react";
+import { createRef, type ReactElement, StrictMode, useEffect, useState } from "react";
 import { Keyboard, Text, type ViewStyle } from "react-native";
 import { getAnimatedStyle as getAnimatedStyleUntyped } from "react-native-reanimated";
 import { LabelsProvider } from "../../hooks/use-labels";
@@ -291,6 +291,61 @@ describe("SearchBar", () => {
 			await view.rerender(<SearchBar debounce={300} onDebouncedChange={onDebouncedChange} value="dog" />);
 			await jest.advanceTimersByTimeAsync(1000);
 			expect(onDebouncedChange).not.toHaveBeenCalled();
+		});
+
+		test.each([0, 500])("a waiting search is reported once when debounce changes from 300 to %d", async (next) => {
+			const onDebouncedChange = jest.fn();
+			const view = await renderWithProviders(<SearchBar debounce={300} onDebouncedChange={onDebouncedChange} />);
+			await fireEvent.changeText(screen.getByLabelText("Search"), "dog");
+			await jest.advanceTimersByTimeAsync(100);
+			await view.rerender(<SearchBar debounce={next} onDebouncedChange={onDebouncedChange} />);
+			await jest.advanceTimersByTimeAsync(199);
+			expect(onDebouncedChange).not.toHaveBeenCalled();
+			await jest.advanceTimersByTimeAsync(1);
+			expect(onDebouncedChange.mock.calls).toEqual([["dog"]]);
+			await jest.advanceTimersByTimeAsync(1000);
+			expect(onDebouncedChange.mock.calls).toEqual([["dog"]]);
+			expect(screen.getByLabelText("Search").props.value).toBe("dog");
+		});
+
+		test("the next keystroke waits the new debounce", async () => {
+			const onDebouncedChange = jest.fn();
+			const view = await renderWithProviders(<SearchBar debounce={300} onDebouncedChange={onDebouncedChange} />);
+			await fireEvent.changeText(screen.getByLabelText("Search"), "do");
+			await view.rerender(<SearchBar debounce={500} onDebouncedChange={onDebouncedChange} />);
+			await fireEvent.changeText(screen.getByLabelText("Search"), "dog");
+			await jest.advanceTimersByTimeAsync(499);
+			expect(onDebouncedChange).not.toHaveBeenCalled();
+			await jest.advanceTimersByTimeAsync(1);
+			expect(onDebouncedChange.mock.calls).toEqual([["dog"]]);
+		});
+
+		test("a value and a debounce of 0 changed together report the new value once, at once", async () => {
+			const onDebouncedChange = jest.fn();
+			const view = await renderWithProviders(
+				<SearchBar debounce={300} onDebouncedChange={onDebouncedChange} value="" />
+			);
+			await fireEvent.changeText(screen.getByLabelText("Search"), "dog");
+			await view.rerender(<SearchBar debounce={0} onDebouncedChange={onDebouncedChange} value="cat" />);
+			expect(onDebouncedChange.mock.calls).toEqual([["cat"]]);
+			await jest.advanceTimersByTimeAsync(1000);
+			expect(onDebouncedChange.mock.calls).toEqual([["cat"]]);
+		});
+
+		test("under StrictMode a search is still reported once, and unmounting drops a waiting one", async () => {
+			const onDebouncedChange = jest.fn();
+			const view = await renderWithProviders(
+				<StrictMode>
+					<SearchBar debounce={300} onDebouncedChange={onDebouncedChange} />
+				</StrictMode>
+			);
+			await fireEvent.changeText(screen.getByLabelText("Search"), "dog");
+			await jest.advanceTimersByTimeAsync(300);
+			expect(onDebouncedChange.mock.calls).toEqual([["dog"]]);
+			await fireEvent.changeText(screen.getByLabelText("Search"), "dogs");
+			await view.unmount();
+			await jest.advanceTimersByTimeAsync(1000);
+			expect(onDebouncedChange.mock.calls).toEqual([["dog"]]);
 		});
 	});
 

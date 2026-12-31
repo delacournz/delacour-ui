@@ -43,9 +43,12 @@ optional Cancel action and debounced change reporting, over `Input.Group`. Root 
 - **The debouncer is a pure state machine with its clock injected.** `createDebouncer`
   takes `schedule` and `cancelSchedule`, so every rule — last value once, reset on change,
   `flush`, `cancel`, synchronous at `0`, `fireNow`, `sync` — is tested exactly with a fake clock and
-  no real timer. The component keeps one per `debounce` value and reads the latest
-  `onDebouncedChange` through a ref: it is a dispatcher, not a query, so the stale-function
-  hazard React Compiler creates for a memoised query does not apply.
+  no real timer. The component keeps one for its whole life and reads the latest
+  `onDebouncedChange` and `debounce` through refs: it is a dispatcher, not a query, so the
+  stale-function hazard React Compiler creates for a memoised query does not apply.
+- **A new `debounce` applies from the next change.** A search already waiting keeps the wait it
+  started with, `0` included, and is reported once. A debouncer per `debounce` value would lose
+  it: the old one is cancelled and the new one has nothing pending.
 - **Three paths skip the wait.** The search key flushes whatever is pending; clear and
   Cancel fire `""` at once. A results list that lagged 300 ms behind an emptied field would
   show a query nobody is searching for any more.

@@ -68,7 +68,11 @@ export type SearchBarProps = Omit<
 	defaultValue?: string;
 	/** Every keystroke, and every clear or cancel that empties the field. */
 	onValueChange?: (value: string) => void;
-	/** Milliseconds `onDebouncedChange` waits after the last change. `0`, the default, reports every change at once. */
+	/**
+	 * Milliseconds `onDebouncedChange` waits after the last change. `0`, the
+	 * default, reports every change at once. A new `debounce` applies from the
+	 * next change; a search already waiting keeps its original wait.
+	 */
 	debounce?: number;
 	/**
 	 * The text once it settles — `debounce` ms after the last change. Fires at
@@ -185,23 +189,26 @@ function SearchBarRoot({
 	const a11y = useFieldControlAccessibility({ accessibilityLabel, fallbackLabel: placeholder, isInvalid, isRequired });
 	const isReadOnly = readOnly === true || editable === false;
 
-	// The debouncer is a dispatcher, not a query, so it reads the latest
-	// callback through a ref and keeps one identity per `debounce`. A fresh
-	// debouncer per render would drop the pending timer on every keystroke.
+	// One debouncer for the life of the bar: a second one would drop the search
+	// the first has waiting. It reads the latest callback and delay through refs,
+	// so a new `debounce` applies from the next change. The refs are written
+	// before the `sync` effect below, which may push with the new delay.
 	const onDebouncedChangeRef = useRef(onDebouncedChange);
+	const debounceRef = useRef(debounce);
 	useEffect(() => {
 		onDebouncedChangeRef.current = onDebouncedChange;
+		debounceRef.current = debounce;
 	});
 
-	const debouncer = useMemo(
-		() =>
-			createDebouncer<string, ReturnType<typeof setTimeout>>({
-				cancelSchedule: clearTimeout,
-				delay: debounce,
-				onFire: (next) => onDebouncedChangeRef.current?.(next),
-				schedule: setTimeout,
-			}),
-		[debounce]
+	const [debouncer] = useState(() =>
+		createDebouncer<string, ReturnType<typeof setTimeout>>({
+			cancelSchedule: clearTimeout,
+			get delay() {
+				return debounceRef.current;
+			},
+			onFire: (next) => onDebouncedChangeRef.current?.(next),
+			schedule: setTimeout,
+		})
 	);
 	useEffect(() => () => debouncer.cancel(), [debouncer]);
 	// A controlled `value` can change from outside while a search is waiting.

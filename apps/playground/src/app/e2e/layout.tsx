@@ -2,12 +2,14 @@ import { Calendar } from "@delacour/react-native-ui/calendar";
 import { Screen } from "@delacour/react-native-ui/screen";
 import { Tabs } from "@delacour/react-native-ui/tabs";
 import { Text } from "@delacour/react-native-ui/text";
+import { Textarea } from "@delacour/react-native-ui/textarea";
 import { useLocalSearchParams } from "expo-router";
 import { type ReactElement, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import {
 	isLayoutCase,
 	LAYOUT_FIXTURE,
+	LAYOUT_GROWING_MAX_ROWS,
 	LAYOUT_INITIAL_SECTION,
 	LAYOUT_SECTIONS,
 	LAYOUT_YEAR,
@@ -177,11 +179,30 @@ function CalendarCase(): ReactElement {
 	);
 }
 
+/** No `value`: what is typed lives in the native field, which React Native does not always measure. */
+function TextareaCase(): ReactElement {
+	const [isMuted, setIsMuted] = useState(false);
+	return (
+		<>
+			<Textarea
+				accessibilityLabel="Notes"
+				autoGrow
+				className={isMuted ? "text-muted-foreground" : undefined}
+				maxRows={LAYOUT_GROWING_MAX_ROWS}
+				rows={1}
+				testID={LAYOUT_FIXTURE.growingField}
+			/>
+			<Trigger id={LAYOUT_FIXTURE.recolour} label="Change the colour" onPress={() => setIsMuted((value) => !value)} />
+		</>
+	);
+}
+
 const CASES: Record<LayoutCase, () => ReactElement> = {
 	calendar: CalendarCase,
 	tabs: TabsCase,
 	"tabs-scroll": TabsScrollCase,
 	"tabs-swipe": TabsSwipeCase,
+	textarea: TextareaCase,
 };
 
 /**

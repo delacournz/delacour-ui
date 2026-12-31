@@ -51,6 +51,21 @@ A multiline text field, sized in rows. One component, no parts: it renders an
   new line, which is exactly the jump a growing field exists to avoid. The field
   never shrinks below `rows`, so a message typed and cleared goes back to where
   it started rather than collapsing to one line.
+- **A growing field with no `value` is handed its own text back as `defaultValue`.**
+  React Native measures an uncontrolled multiline field by its props in some
+  states: one that mounts empty never grows on iOS (its issue 54570, fixed on its
+  `main` in `dc4582283b` and in no release branch when this was written), and one
+  on Android falls back to its floor when the theme changes. The text is the one
+  the field already holds, so nothing in it changes. It follows **every** change
+  rather than seeding once: a text style or text size change puts the props' text
+  back in the field, so stale props would undo what was typed. `ref.clear()` sends
+  no change event, so `useTextareaOwnText` wraps it; without that the cleared text
+  returned with the next theme change, and the count kept its old number. A changed
+  `defaultValue` still replaces the text, as it does in a `TextInput`.
+  `onContentSizeChange` is no way round this: iOS sends it after a layout, and the
+  missing layout is the bug. A controlled field and a fixed one are handed exactly
+  what the caller gave.<!-- registry:omit --> The playground's `components` suite measures it on a
+  device; the render suite holds the props.<!-- /registry:omit -->
 - **`maxRows` only type-checks with `autoGrow`, and `showCount` only with
   `maxLength`.** Both are unions in `TextareaProps`. A ceiling on a field that
   does not grow is a number nothing reads, and a count with no limit to count

@@ -162,6 +162,53 @@ export function resolveTextareaHeightStyle({
 	};
 }
 
+/** The text an uncontrolled field last reported, and the `defaultValue` it started from. */
+export type TextareaOwnText = { seed: string | undefined; text: string };
+
+/**
+ * What an uncontrolled field holds now.
+ *
+ * A `defaultValue` other than the one the text was typed over wins, because
+ * React Native puts a changed `defaultValue` in the field.
+ *
+ * Pure, so it is unit-testable. See AGENTS.md.
+ */
+export function resolveTextareaOwnText(
+	own: TextareaOwnText | null,
+	defaultValue: string | undefined
+): string | undefined {
+	return own !== null && own.seed === defaultValue ? own.text : defaultValue;
+}
+
+/**
+ * The `defaultValue` the native field is given.
+ *
+ * A growing field with no `value` is given the text it already holds, which
+ * changes nothing in it. React Native otherwise measures it by what its props
+ * say: one that mounted empty never grew on iOS, and one on Android fell back
+ * to its floor when the theme changed. It has to follow every change, because
+ * text that native holds and the props do not is lost when the text style
+ * changes.
+ *
+ * A controlled field is handed its text as `value`, and a fixed one is not
+ * measured, so both get the caller's own `defaultValue`.
+ *
+ * Pure, so it is unit-testable. See AGENTS.md.
+ */
+export function resolveTextareaNativeDefault({
+	autoGrow = false,
+	defaultValue,
+	isControlled,
+	ownText,
+}: {
+	autoGrow?: boolean;
+	defaultValue: string | undefined;
+	isControlled: boolean;
+	ownText: string | undefined;
+}): string | undefined {
+	return autoGrow && !isControlled ? ownText : defaultValue;
+}
+
 /** What the character count shows, announces and is coloured. */
 export type TextareaCount = {
 	label: string;

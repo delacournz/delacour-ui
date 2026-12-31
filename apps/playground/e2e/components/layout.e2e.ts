@@ -1,6 +1,7 @@
 import { type App, describe, expect, type Locator, type Screen, test } from "@delacour/warden-e2e";
 import {
 	LAYOUT_FIXTURE as ids,
+	LAYOUT_GROWING_MAX_ROWS,
 	LAYOUT_INITIAL_SECTION,
 	LAYOUT_SECTIONS,
 	LAYOUT_YEAR,
@@ -144,5 +145,33 @@ describe("Calendar", () => {
 		const year = screen.getByTestId(`${ids.calendar}-year-${LAYOUT_YEAR}`);
 		await openCase(app, "calendar", screen.getByTestId(`${ids.calendar}-caption`));
 		await expect(year).toBeVisible();
+	});
+});
+
+describe("Textarea without a value", () => {
+	test("grows with its text to maxRows, and keeps both through a colour change", async ({ app, device, screen }) => {
+		const field = screen.getByTestId(ids.growingField);
+		await openCase(app, "textarea", field);
+		const height = async () => {
+			await device.settle();
+			return (await field.boundingBox()).height;
+		};
+		const measure = async (lines: number) => {
+			await field.fill(Array.from({ length: lines }, (_, index) => `line ${index + 1}`).join("\n"));
+			return height();
+		};
+
+		const one = await measure(1);
+		const tallest = await measure(LAYOUT_GROWING_MAX_ROWS);
+		expect(tallest).toBeGreaterThan(one * 2);
+		expect(Math.abs((await measure(LAYOUT_GROWING_MAX_ROWS + 2)) - tallest)).toBeLessThanOrEqual(SLACK);
+		// Three is half way from one to five. A single line's height, multiplied, would multiply its rounding too.
+		const three = await measure(3);
+		expect(Math.abs(three - (one + tallest) / 2)).toBeLessThanOrEqual(SLACK);
+
+		await screen.getByTestId(ids.recolour).tap();
+		expect(Math.abs((await height()) - three)).toBeLessThanOrEqual(SLACK);
+		await expect(field).toHaveValue("line 1\nline 2\nline 3");
+		expect(Math.abs((await measure(1)) - one)).toBeLessThanOrEqual(SLACK);
 	});
 });

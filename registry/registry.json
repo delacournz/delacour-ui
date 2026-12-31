@@ -3526,7 +3526,8 @@
 				"ui/pressable/AGENTS.md",
 				"ui/pressable/index.ts",
 				"ui/pressable/pressable.tsx",
-				"ui/pressable/pressable.variants.ts"
+				"ui/pressable/pressable.variants.ts",
+				"ui/pressable/wire-activation.ts"
 			],
 			"testDependencies": [
 				"@types/bun"

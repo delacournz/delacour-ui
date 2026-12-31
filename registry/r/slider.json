@@ -76,6 +76,10 @@
 				{
 					"from": "../field/field.context",
 					"to": "@registry/ui/field/field.context"
+				},
+				{
+					"from": "../pressable/wire-activation",
+					"to": "@registry/ui/pressable/wire-activation"
 				}
 			]
 		},

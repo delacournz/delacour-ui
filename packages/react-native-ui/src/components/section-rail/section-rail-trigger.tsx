@@ -5,6 +5,7 @@ import { useSharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { composeRefs } from "../../lib/compose-refs";
 import { playHaptic } from "../pressable";
+import { wireActivation } from "../pressable/wire-activation";
 import { useSectionRailPart } from "./section-rail.context";
 import { resolveScrubIndex, sectionRailVariants } from "./section-rail.variants";
 
@@ -127,14 +128,11 @@ export function SectionRailTrigger({ className, children, ref, ...props }: Secti
 				case "decrement":
 					step(-1);
 					return;
-				case "activate":
-					setOpen(!isOpen);
-					return;
 				default:
 					return;
 			}
 		},
-		[isOpen, setOpen, step]
+		[step]
 	);
 
 	const label = activeValue === undefined ? "" : (labels[activeValue] ?? "");
@@ -144,14 +142,17 @@ export function SectionRailTrigger({ className, children, ref, ...props }: Secti
 		<View className={slots.frame()} pointerEvents="box-none" style={frameStyle}>
 			<GestureDetector gesture={gesture}>
 				<View
-					accessibilityActions={ACCESSIBILITY_ACTIONS}
 					accessibilityLabel={spoken.trigger}
 					accessibilityRole="adjustable"
 					accessibilityState={{ expanded: isOpen }}
 					accessibilityValue={{ text: label }}
 					accessible
 					className={slots.trigger({ className })}
-					onAccessibilityAction={handleAccessibilityAction}
+					{...wireActivation({
+						actions: ACCESSIBILITY_ACTIONS,
+						onAction: handleAccessibilityAction,
+						onActivate: () => setOpen(!isOpen),
+					})}
 					ref={composeRefs(triggerRef, ref)}
 					{...props}
 				>
@@ -164,8 +165,8 @@ export function SectionRailTrigger({ className, children, ref, ...props }: Secti
 SectionRailTrigger.displayName = "DelacourUI.SectionRail.Trigger";
 
 /**
- * The actions an assistive swipe and double-tap map to on an `adjustable`.
+ * The two actions an assistive swipe on an `adjustable` maps to; `wireActivation` adds the double-tap.
  *
  * Module scope on purpose: a fresh array each render is a new prop every commit.
  */
-const ACCESSIBILITY_ACTIONS = [{ name: "increment" }, { name: "decrement" }, { name: "activate" }] as const;
+const ACCESSIBILITY_ACTIONS = [{ name: "increment" }, { name: "decrement" }] as const;

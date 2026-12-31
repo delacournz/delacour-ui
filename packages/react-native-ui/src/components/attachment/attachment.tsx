@@ -12,6 +12,7 @@ import { useCalmMotion } from "../../hooks/use-calm-motion";
 import { useLabels } from "../../hooks/use-labels";
 import { type AttachmentLabels, mergeLabelOverrides } from "../../lib/labels";
 import { Pressable } from "../pressable";
+import { wireActivation } from "../pressable/wire-activation";
 import {
 	type AttachmentContextValue,
 	AttachmentProvider,
@@ -163,7 +164,6 @@ function useAttachmentActions({
 			...(accessibilityActions ?? []),
 			...resolveAttachmentActions({
 				hasLongPress: isInteractive && onLongPress !== undefined,
-				hasPress: isInteractive && onPress !== undefined,
 				hasRemove: !isDisabled && onRemove !== undefined,
 				hasRetry: !isDisabled && onRetry !== undefined,
 				labels,
@@ -171,33 +171,34 @@ function useAttachmentActions({
 				status,
 			}),
 		],
-		[
-			accessibilityActions,
-			isDisabled,
-			isInteractive,
-			labels,
-			onLongPress,
-			onPress,
-			onRemove,
-			onRetry,
-			removeLabel,
-			status,
-		]
+		[accessibilityActions, isDisabled, isInteractive, labels, onLongPress, onRemove, onRetry, removeLabel, status]
 	);
 
 	const handlers: Record<string, (() => void) | undefined> = {
-		activate: isInteractive ? onPress : undefined,
 		longpress: isInteractive ? onLongPress : undefined,
 		remove: isDisabled ? undefined : onRemove,
 		retry: isDisabled ? undefined : onRetry,
 	};
 
-	const handleAccessibilityAction = (event: AccessibilityActionEvent) => {
-		handlers[event.nativeEvent.actionName]?.();
-		onAccessibilityAction?.(event);
-	};
+	const press = isInteractive ? onPress : undefined;
+	const activation = wireActivation({
+		actions: actions.length > 0 ? actions : undefined,
+		isWired: press !== undefined,
+		onAction: (event) => {
+			const { actionName } = event.nativeEvent;
+			if (actionName === "activate") press?.();
+			else handlers[actionName]?.();
+		},
+		onActivate: press,
+	});
 
-	return { actions, handleAccessibilityAction };
+	return {
+		...activation,
+		onAccessibilityAction: (event: AccessibilityActionEvent) => {
+			activation.onAccessibilityAction?.(event);
+			onAccessibilityAction?.(event);
+		},
+	};
 }
 
 /**
@@ -390,7 +391,7 @@ function AttachmentRoot(allProps: AttachmentProps): ReactElement {
 
 	const slots = attachmentVariants({ isDisabled, kind, layout, size, status: status.type });
 
-	const { actions, handleAccessibilityAction } = useAttachmentActions({
+	const activation = useAttachmentActions({
 		accessibilityActions,
 		isDisabled,
 		isInteractive,
@@ -411,7 +412,6 @@ function AttachmentRoot(allProps: AttachmentProps): ReactElement {
 	return (
 		<AttachmentProvider value={context}>
 			<Animated.View
-				accessibilityActions={actions.length > 0 ? actions : undefined}
 				accessibilityHint={hint}
 				accessibilityLabel={label}
 				accessibilityLiveRegion={status.type === "error" ? "polite" : "none"}
@@ -420,7 +420,7 @@ function AttachmentRoot(allProps: AttachmentProps): ReactElement {
 				accessibilityValue={resolveAttachmentAccessibilityValue(status)}
 				accessible
 				className={slots.root({ className })}
-				onAccessibilityAction={handleAccessibilityAction}
+				{...activation}
 				style={nudgeStyle}
 				{...props}
 			>

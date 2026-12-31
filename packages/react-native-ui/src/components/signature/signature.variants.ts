@@ -297,7 +297,7 @@ export type SignaturePadAccessibility = {
 	accessibilityLabel: string;
 	accessibilityActions: SignaturePadAccessibilityAction[];
 	accessibilityState: { disabled: boolean };
-	/** Android: `activate` is listed and routes to the typed-name request. */
+	/** Android: `activate` routes to the typed-name request. Listed and not routed, it is swallowed. */
 	routesActivate: boolean;
 	/**
 	 * iOS: what `onAccessibilityTap` does — open the typed-name route, swallow the
@@ -316,11 +316,11 @@ export type SignaturePadAccessibility = {
  * nothing is a lie. `none` is never used: it read an empty pad as plain text,
  * with nothing to say that it was a control at all.
  *
- * **On iOS a double tap never draws.** With nothing answering
- * `accessibilityActivate`, UIKit synthesises a touch at the element's centre,
- * and the pan — which starts a stroke on touch-down — would leave a dot in the
- * middle of the pad. So an interactive pad always answers it, with `swallow`
- * when there is nothing to open. Double-tap-and-hold still passes a held touch
+ * **A double tap never draws.** Unanswered, both platforms send a touch to the
+ * element's centre — UIKit when nothing answers `accessibilityActivate`, Android
+ * when `activate` is not listed — and the pan, which starts a stroke on
+ * touch-down, would leave a dot in the middle of the pad. So an interactive pad
+ * always answers it, and swallows it when there is nothing to open. Double-tap-and-hold still passes a held touch
  * through to the pan, which is how a screen reader user draws.
  *
  * **The name** is the caller's `accessibilityLabel` verbatim, else
@@ -365,7 +365,7 @@ export function resolveSignaturePadAccessibility({
 		isInteractive,
 		labels,
 	});
-	if (routesActivate) actions.push({ name: "activate" });
+	if (isInteractive && platform === "android") actions.push({ name: "activate" });
 
 	let accessibilityTap: SignaturePadAccessibility["accessibilityTap"] = null;
 	if (platform === "ios" && isInteractive) accessibilityTap = opensAlternative ? "alternative" : "swallow";

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { createRef } from "react";
-import { AccessibilityInfo, Pressable } from "react-native";
+import { AccessibilityInfo, Platform, Pressable } from "react-native";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { LabelsProvider } from "../../hooks/use-labels";
 import type { SketchLabels } from "../../lib/labels";
@@ -601,5 +601,28 @@ describe("Sketch", () => {
 			expect(screen.getByLabelText("Breite")).toBeOnTheScreen();
 			expect(screen.getByRole("button", { name: "Zurück" })).toBeOnTheScreen();
 		});
+	});
+});
+
+describe("Sketch.Canvas and a screen reader's double-tap", () => {
+	const originalOS = Platform.OS;
+	const setPlatform = (os: typeof Platform.OS): void => {
+		Object.defineProperty(Platform, "OS", { configurable: true, get: () => os });
+	};
+	afterEach(() => setPlatform(originalOS));
+
+	test.each(["ios", "android"] as const)("%s: a double-tap is answered and changes nothing", async (os) => {
+		setPlatform(os);
+		const onChange = jest.fn();
+		await renderWithProviders(<Sketch colors={COLORS} onChange={onChange} />);
+		const control = screen.getByRole("image");
+		if (os === "ios") {
+			expect(control.props.onAccessibilityTap).toEqual(expect.any(Function));
+			await fireEvent(control, "accessibilityTap");
+		} else {
+			expect(control.props.accessibilityActions).toContainEqual({ name: "activate" });
+			await fireEvent(control, "accessibilityAction", { nativeEvent: { actionName: "activate" } });
+		}
+		expect(onChange).not.toHaveBeenCalled();
 	});
 });

@@ -376,6 +376,15 @@ describe("resolveSignaturePadAccessibility", () => {
 		expect(resolveSignaturePadAccessibility({ ...base, platform: "android" }).accessibilityTap).toBeNull();
 	});
 
+	test("on Android an interactive pad lists `activate` for the same reason, routed only where it opens something", () => {
+		const names = (pad: ReturnType<typeof resolveSignaturePadAccessibility>) =>
+			pad.accessibilityActions.map((action) => action.name);
+		const blank = resolveSignaturePadAccessibility({ ...base, platform: "android" });
+		expect(names(blank)).toEqual(["activate"]);
+		expect(blank.routesActivate).toBe(false);
+		expect(names(resolveSignaturePadAccessibility({ ...base, isInteractive: false, platform: "android" }))).toEqual([]);
+	});
+
 	test("named by the Field, the fallback, or the caller verbatim", () => {
 		expect(resolveSignaturePadAccessibility(base).accessibilityLabel).toBe("Signature pad, empty");
 		expect(

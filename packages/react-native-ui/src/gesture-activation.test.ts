@@ -19,15 +19,18 @@ const COMPONENTS = join(SRC, "components");
  *
  * So a component file that builds a tap or a long press in a `GestureDetector`
  * and exposes an element to assistive technology (`accessible`,
- * `accessibilityRole` or `role`) has to take one of the two activation paths:
+ * `accessibilityRole` or `role`) has to take one of these activation paths:
  *
  * - **`resolvePressableActivation`** — the shared wiring `Pressable` uses:
  *   `onAccessibilityTap` on iOS, an `activate` (and `longpress`) action on
  *   Android, both routed through `dispatchPressableAccessibilityAction`.
+ * - **`wireActivation`** — the same routes for a control whose gesture is its
+ *   own: a `ContextMenu.Trigger`, a `ProgressButton`, a `Rating`.
  * - **An `activate` action it owns** — listed in `accessibilityActions` (in the
- *   file, or by a resolver in its folder's `*.variants.ts`) and handled in its
- *   own `onAccessibilityAction`, as a `NumberInput` stepper, a `Flow.Node` or a
- *   `ContextMenu.Trigger` does.
+ *   file, or by a resolver in its folder's `*.variants.ts`), handled in its own
+ *   `onAccessibilityAction`, and answered in `onAccessibilityTap` too, as a
+ *   `Flow.Node` does. The list alone is Android's half: on iOS it is only a
+ *   rotor entry, and the double-tap itself goes unanswered.
  *
  * A file that takes neither is listed in {@link EXEMPT} with the reason its
  * gesture needs no activation path — an `adjustable` whose increment and
@@ -65,8 +68,15 @@ function componentFiles(dir: string): string[] {
 
 const TAP = /\buse(Tap|LongPress)Gesture\(/;
 const EXPOSED = /\baccessible\b(?!\s*=\s*\{\s*false\s*\})|\baccessibilityRole\b|\brole=/;
-const SHARED_PATH = /\bresolvePressableActivation\(/;
+const SHARED_PATH = /\b(resolvePressableActivation|wireActivation)\(/;
 const OWNED_ACTIVATE = /name:\s*"activate"/;
+
+/**
+ * Files that list `activate` and do not answer `onAccessibilityTap` yet. Unlike
+ * {@link EXEMPT} an entry may outlive its need, so a fix on another branch can
+ * land first; delete it when the file sets `onAccessibilityTap`.
+ */
+const TAP_UNANSWERED = new Set(["number-input/number-input-stepper.tsx"]);
 
 /** The folder's `*.variants.ts` files, where a resolver may declare the actions a part lists. */
 function variantsSource(dir: string): string {
@@ -77,10 +87,11 @@ function variantsSource(dir: string): string {
 }
 
 /** Whether a file's source wires a screen-reader activation for its tap. */
-function hasActivationPath({ source, variants }: { source: string; variants: string }): boolean {
+function hasActivationPath({ path, source, variants }: { path: string; source: string; variants: string }): boolean {
 	if (SHARED_PATH.test(source)) return true;
 	const listsActivate = OWNED_ACTIVATE.test(source) || OWNED_ACTIVATE.test(variants);
-	return listsActivate && source.includes("onAccessibilityAction");
+	const answersTap = source.includes("onAccessibilityTap") || TAP_UNANSWERED.has(path);
+	return listsActivate && source.includes("onAccessibilityAction") && answersTap;
 }
 
 const CANDIDATES = componentFiles(COMPONENTS)

@@ -350,4 +350,10 @@ describe("Swipe", () => {
 			).rejects.toThrow("Swipe.Action must be written inside <Swipe.Start> or <Swipe.End>.");
 		});
 	});
+
+	test("a caller's onAccessibilityTap lands on the row, the element a screen reader focuses", async () => {
+		const onAccessibilityTap = jest.fn();
+		await renderWithProviders(<Row onAccessibilityTap={onAccessibilityTap} />);
+		expect(screen.getByLabelText("Invoice").props.onAccessibilityTap).toBe(onAccessibilityTap);
+	});
 });

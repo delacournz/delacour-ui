@@ -14,6 +14,8 @@ and only `onPress` and `onLongPress` cross back to JS.
 | `pressable.tsx` | The gesture-hook primitive |
 | `pressable.variants.ts` | Shared feedback vocabulary and screen-reader activation routing, no RN imports |
 | `pressable.variants.test.ts` | Feedback, rest opacity, accessibility state, activation and action-dispatch matrices, minimum hit target and slop |
+| `wire-activation.ts` | `wireActivation` — a screen reader's double-tap for a control whose gesture is its own |
+| `wire-activation.render.test.tsx` | Under Jest for `Platform` — the route per platform, the swallowed double-tap, caller-owned `activate`, a stable array |
 | `pressable.render.test.tsx` | Mounted under Jest — role and name, disabled and busy state, iOS tap and Android `activate` / `longpress` routing, caller-owned actions, `asChild` and its errors |
 
 ## Design
@@ -76,6 +78,15 @@ and only `onPress` and `onLongPress` cross back to JS.
   `ProgressButton` — owns it on both platforms and the pressable wires nothing;
   a caller's own `onAccessibilityTap` wins the same way. A caller's other
   actions and its `onAccessibilityAction` are merged in, never replaced.
+- **A control with a gesture of its own takes the same routes through `wireActivation`.**
+  One held, slid, drawn on or pressed through a detector (`ProgressButton`, `Rating.Stars`,
+  `Sketch.Canvas`) never reaches this component, and an unanswered double-tap is not simply lost
+  there: both platforms send a touch to the element's centre instead, which set a rating to its
+  middle star and drew a dot on a canvas. `wire-activation.ts` returns the three accessibility
+  props for the platform. With no `onActivate` it answers the double-tap and drops it, which is what a
+  control that only slides or draws wants. A labelled `activate` ("Flip card") stays the
+  control's own entry; it then sets `onAccessibilityTap` too, because on iOS a listed action is
+  only a rotor item.
 - **`accessible={false}` makes it layout that takes a touch, not a control.**
   It drops the `button` role, the `accessibilityState`, the appended
   `activate` / `longpress` and the iOS `onAccessibilityTap`, and defaults

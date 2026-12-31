@@ -87,6 +87,9 @@ neighbours, so there is still a way to back out.
 <Pressable onPress={type} pressRetention="retain" pressRetentionDistance={80}>…</Pressable>
 ```
 
+Retention does not outrank another gesture: on iOS 26 a rightward drag can start the screen's swipe
+back, which cancels the press.
+
 A retained press also has no time limit, unless there is an `onLongPress` to take over at half a second.
 
 ## Firing on press-in

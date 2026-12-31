@@ -187,6 +187,10 @@ and only `onPress` and `onLongPress` cross back to JS.
   that slop also decides where a press may *start*, so neighbouring keys would steal
   each other's touches. Pass one on any key with neighbours: unbounded, a finger that
   lands on `1` and lifts over `9` still presses `1`, with no way to back out.
+- **Retention does not outrank a gesture that wins.** A stack screen on iOS 26 reads a
+  rightward drag from anywhere as its swipe back, and once that pan recognises, UIKit
+  cancels the tap under it, retained or not. A roll up, down or left is unaffected. A key
+  that must never lose a press to it fires on press-in.
 - **`fireOn="pressIn"` moves `onPress` to touch-down, and it is still one press.** The
   tap's `onBegin` fires it and `onDeactivate` then stays quiet. A screen reader's
   activation goes to `onPress` as it always did, so it presses once on either

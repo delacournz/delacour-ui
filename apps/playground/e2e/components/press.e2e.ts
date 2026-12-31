@@ -12,8 +12,19 @@ test.use({ launch: "none", systemAlerts: "dismiss" });
 
 const URL = "dlc-ui-playground://e2e/press";
 
+/**
+ * Opens the fixture, sending the link again if the first one was lost.
+ *
+ * On iOS a link sent in the same instant the app launches can arrive before it is listening, and the app then
+ * stays on its home screen. Only the navigation is repeated, never a check.
+ */
 async function open(app: Pick<App, "open">, screen: Screen): Promise<void> {
-	await app.open({ url: URL, wait: { timeout: 30_000, until: screen.getByTestId(PRESS_FIXTURE.clear) } });
+	const until = screen.getByTestId(PRESS_FIXTURE.clear);
+	try {
+		await app.open({ url: URL, wait: { timeout: 10_000, until } });
+	} catch {
+		await app.open({ url: URL, wait: { timeout: 20_000, until } });
+	}
 	await screen.getByTestId(PRESS_FIXTURE.clear).tap();
 	await expectLog(screen, PRESS_LOG_EMPTY);
 }
@@ -28,15 +39,20 @@ async function frame(screen: Screen, id: string) {
 	return { center: { x: box.x + box.width / 2, y: box.y + box.height / 2 }, scale: box.height / 48 };
 }
 
-/** Lands on the middle of a key, travels `points` to the right, and lifts there. */
+/**
+ * Lands on the middle of a key, travels `points` down, and lifts there.
+ *
+ * Down, because a stack screen on iOS 26 takes a rightward drag from anywhere as its swipe back, and that
+ * recogniser winning cancels every tap under it, retained or not.
+ */
 async function dragOff(screen: Screen, id: string, points: number, durationMs: number): Promise<void> {
 	const { center, scale } = await frame(screen, id);
-	const to = { x: center.x + points * scale, y: center.y };
+	const to = { x: center.x, y: center.y + points * scale };
 	await screen.gesture.path({ durationMs, paths: [[center, to]] });
 }
 
-/** Half a key is 56 points, so 80 is 24 past the edge. */
-const OFF_THE_EDGE = 80;
+/** Half a key is 24 points, so 50 is well past the edge and still short of the next key. */
+const OFF_THE_EDGE = 50;
 /** A thumb's roll: quick, and well inside half a second. */
 const ROLL_MS = 180;
 const HOLD_MS = 1200;
@@ -46,7 +62,7 @@ describe("press retention", () => {
 		await open(app, screen);
 		await dragOff(screen, PRESS_KEYS.cancel.id, OFF_THE_EDGE, ROLL_MS);
 		await expectLog(screen, PRESS_LOG_EMPTY);
-		await dragOff(screen, PRESS_KEYS.cancel.id, 20, ROLL_MS);
+		await dragOff(screen, PRESS_KEYS.cancel.id, 12, ROLL_MS);
 		await expectLog(screen, `${PRESS_KEYS.cancel.id} press`);
 	});
 
@@ -74,9 +90,9 @@ describe("press retention", () => {
 
 	test("a retained long press survives the drift, and is not also a press", async ({ app, screen }) => {
 		await open(app, screen);
-		await dragOff(screen, PRESS_KEYS.cancelHold.id, OFF_THE_EDGE * 2, HOLD_MS);
+		await dragOff(screen, PRESS_KEYS.cancelHold.id, OFF_THE_EDGE, HOLD_MS);
 		await expectLog(screen, PRESS_LOG_EMPTY);
-		await dragOff(screen, PRESS_KEYS.hold.id, OFF_THE_EDGE * 2, HOLD_MS);
+		await dragOff(screen, PRESS_KEYS.hold.id, OFF_THE_EDGE, HOLD_MS);
 		await expectLog(screen, `${PRESS_KEYS.hold.id} long`);
 	});
 });

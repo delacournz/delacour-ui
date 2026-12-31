@@ -175,7 +175,11 @@ describe("BottomSheet", () => {
 			</BottomSheet>,
 			{ wrapper: Providers }
 		);
-		expect(blocksTouches(screen.getByTestId("overlay", { includeHiddenElements: true }))).toBe(true);
+		const overlay = screen.getByTestId("overlay", { includeHiddenElements: true });
+		if (overlay.parent === null) throw new Error("no portal frame");
+		expect(blocksTouches(overlay.parent)).toBe(true);
+		// Beside the scrim, never in it: Gesture Handler skips a subtree that has faded out.
+		expect(blocksTouches(overlay)).toBe(false);
 	});
 
 	describe("outside its root", () => {

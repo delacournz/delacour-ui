@@ -9,6 +9,7 @@ export {
 	selectAnimation,
 } from "./animation/select-animation";
 export { backdropInteractive, backdropOpacity } from "./backdrop/backdrop-opacity";
+export { overlayFrame } from "./backdrop/overlay-frame";
 export { type BodyClipInput, bodyClip, bodyInset, scrollContentHeight } from "./footer/body-inset";
 export { bandNow, bottomBand, footerHeight } from "./footer/bottom-band";
 export { type FooterTopInput, footerTop } from "./footer/footer-top";

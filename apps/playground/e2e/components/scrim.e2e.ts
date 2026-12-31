@@ -46,15 +46,20 @@ describe("a clear scrim", () => {
 		});
 	}
 
-	test("sheet: pressBehavior none takes the tap and does nothing", async ({ app, device, screen }) => {
-		const row = await openOverlay({ app, screen }, "sheet-inert");
-		await device.settle();
-		await screen.tapAt(row);
-		await device.settle();
-		await expect(screen.getByTestId(ids.close)).toBeVisible();
-		await screen.getByTestId(ids.close).tap();
-		await expect(screen.getByTestId(ids.row)).toHaveText("pressed 1");
-	});
+	for (const [name, title] of [
+		["sheet-inert", "pressBehavior none takes the tap and does nothing"],
+		["sheet-faded", "an overlay at opacity 0 takes the tap too"],
+	] as const) {
+		test(`sheet: ${title}`, async ({ app, device, screen }) => {
+			const row = await openOverlay({ app, screen }, name);
+			await device.settle();
+			await screen.tapAt(row);
+			await device.settle();
+			await expect(screen.getByTestId(ids.close)).toBeVisible();
+			await screen.getByTestId(ids.close).tap();
+			await expect(screen.getByTestId(ids.row)).toHaveText("pressed 1");
+		});
+	}
 
 	test("sheet: enableTouchThrough lets the tap reach the row", async ({ app, device, screen }) => {
 		const row = await openOverlay({ app, screen }, "sheet-through");

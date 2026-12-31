@@ -19,7 +19,9 @@ function OpenButton(props: Omit<ButtonProps, "children">): ReactElement {
 	);
 }
 
-function SheetCase({ isInert = false, isThrough = false }: { isInert?: boolean; isThrough?: boolean }): ReactElement {
+type SheetCaseProps = { isInert?: boolean; isThrough?: boolean; opacity?: number };
+
+function SheetCase({ isInert = false, isThrough = false, opacity }: SheetCaseProps): ReactElement {
 	const [focuses, setFocuses] = useState(0);
 	return (
 		<BottomSheet>
@@ -30,6 +32,7 @@ function SheetCase({ isInert = false, isThrough = false }: { isInert?: boolean; 
 				<BottomSheet.Overlay
 					className="bg-transparent"
 					enableTouchThrough={isThrough}
+					opacity={opacity}
 					pressBehavior={isInert ? "none" : "close"}
 				/>
 				<BottomSheet.Container>
@@ -83,6 +86,7 @@ const CASES: Record<ScrimCase, () => ReactElement> = {
 	dialog: DialogCase,
 	popover: PopoverCase,
 	sheet: () => <SheetCase />,
+	"sheet-faded": () => <SheetCase isInert opacity={0} />,
 	"sheet-inert": () => <SheetCase isInert />,
 	"sheet-through": () => <SheetCase isThrough />,
 };

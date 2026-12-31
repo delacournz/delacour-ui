@@ -12,7 +12,7 @@ none takes a class; every `displayName` is `DelacourBottomSheet.BottomSheet.X`.
 | `bottom-sheet.context.tsx` | Three contexts: `BottomSheet` (open state and ref methods), `BottomSheetAnimated` (the shared values), `BottomSheetInternal` (what the parts share) |
 | `bottom-sheet-trigger.tsx` | Opens the sheet; `asChild` donates `onPress`; reports `expanded`; the node focus returns to |
 | `bottom-sheet-portal.tsx` | The frame the sheet measures itself against — inside a teleport `Portal` to the nearest host under a provider, in place with `inline` or without one; registers the sheet as presented |
-| `bottom-sheet-overlay.tsx` | The scrim: a React Native `Pressable` over a clear touch blocker, written before the panel |
+| `bottom-sheet-overlay.tsx` | The scrim: a React Native `Pressable` with a clear touch blocker before it, written before the panel |
 | `bottom-sheet-container.tsx` | The panel — the surface that moves; inset by `detachedFrame` and `box-none` when detached |
 | `bottom-sheet-background.tsx` | The panel's absolute-fill surface, `pointerEvents: none`; exactly the sheet's `height` tall when detached |
 | `bottom-sheet-handle.tsx` | The grabber's row: the handle pan and the adjustable accessibility element |
@@ -47,17 +47,20 @@ overlay and a touch beside it does — with no Gesture Handler tap anywhere to
 out-compete a `TextInput`. That was the first risk in the plan, and it holds
 on the simulator: a field inside the sheet focuses on the first tap.
 
-**A clear overlay still blocks.** Native hit-testing is not the only search on
-Android: Gesture Handler's orchestrator walks the views under a touch itself,
-and a `ViewGroup` with no handler stops it only when `getBackground()` is not
-null (`shouldHandlerlessViewBecomeTouchTarget`). React Native creates no
-drawable for `transparent`, so with a clear scrim a Gesture Handler row behind
-the sheet took the tap that closed it. The overlay's first child is a
-`collapsable={false}` view in `rgba(255, 255, 255, 0)`: not the exact `0` the
-setter skips, so it has a drawable, and alpha 0, so it paints nothing. It is a
-view of its own because `pressBehavior="none"` disables the `Pressable`, which
-makes that view `box-none` to the search. The root's `pointerEvents: none`
-still covers it, so a closed or `enableTouchThrough` overlay takes nothing.
+**A clear or faded overlay still blocks.** Native hit-testing is not the only
+search on Android: Gesture Handler's orchestrator walks the views under a touch
+itself. It skips a subtree whose alpha is under 0.1 (`canReceiveEvents`), and a
+`ViewGroup` with no handler stops it only when `getBackground()` is not null
+(`shouldHandlerlessViewBecomeTouchTarget`). React Native creates no drawable
+for `transparent`, so with a clear scrim, or one at `opacity={0}`, a Gesture
+Handler row behind the sheet took the tap too. The overlay writes a blocker
+before the scrim: a `collapsable={false}` view in `rgba(255, 255, 255, 0)`, not
+the exact `0` the setter skips, so it has a drawable, and alpha 0, so it paints
+nothing. It is a sibling so it does not fade, takes the scrim's frame from
+`overlayFrame` so an inset overlay blocks no more than it covers, and follows
+the same `pointerEvents`, so a closed or `enableTouchThrough` overlay takes
+nothing. It is not the `Pressable`, because `pressBehavior="none"` disables
+that, which makes it `box-none` to the search.
 `apps/playground/e2e/components/scrim.e2e.ts` holds all of it on a device.
 
 ## State opens, intents move

@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import type { ReactElement, ReactNode } from "react";
 import { AccessibilityInfo, Text } from "react-native";
+import { State } from "react-native-gesture-handler";
+import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { LabelsProvider } from "../../hooks/use-labels";
 import type { PlannerLabels } from "../../lib/labels";
 import { act, fireEvent, renderWithProviders, screen } from "../../test/render";
@@ -185,6 +187,44 @@ describe("Planner", () => {
 			await press("Previous month");
 			await press("Previous month");
 			expect(screen.getByRole("header", { name: "September 2026" })).toBeOnTheScreen();
+		});
+
+		async function swipeToNextMonth(end: State): Promise<void> {
+			await act(async () => {
+				fireGestureHandler(getByGestureTestId("planner-pan"), [
+					{ state: State.BEGAN, translationX: 0 },
+					{ state: State.ACTIVE, translationX: -20 },
+					{ state: State.ACTIVE, translationX: -200 },
+					{ state: end, translationX: -200, velocityX: -900 },
+				]);
+				// `scheduleOnRN` waits on a timer, and the suite's timers are fake.
+				jest.advanceTimersByTime(50);
+			});
+		}
+
+		async function mountGrid(): Promise<jest.Mock> {
+			const onMonthChange = jest.fn();
+			await renderWithProviders(
+				<Planner locale="en-US" onMonthChange={onMonthChange}>
+					<Planner.Grid testID="grid" />
+				</Planner>
+			);
+			await fireEvent(screen.getByTestId("grid"), "layout", {
+				nativeEvent: { layout: { height: 400, width: 300, x: 0, y: 0 } },
+			});
+			return onMonthChange;
+		}
+
+		test("a swipe pages the month", async () => {
+			const onMonthChange = await mountGrid();
+			await swipeToNextMonth(State.END);
+			expect(onMonthChange).toHaveBeenCalledTimes(1);
+		});
+
+		test("a cancelled swipe stays on the month", async () => {
+			const onMonthChange = await mountGrid();
+			await swipeToNextMonth(State.CANCELLED);
+			expect(onMonthChange).not.toHaveBeenCalled();
 		});
 
 		test("onMonthChange gets the 1st of the new month", async () => {

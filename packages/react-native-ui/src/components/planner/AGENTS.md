@@ -38,7 +38,7 @@ Compound root plus twelve parts: `Header`, `Title`, `Today`, `Nav`, `Action`,
 | `planner-dates.test.ts` | |
 | `planner.variants.ts` | The slotted `tv()` and every pure resolver — grouping, overflow, colour, counts, labels, swipe. No RN imports |
 | `planner.variants.test.ts` | |
-| `planner.render.test.tsx` | Mounted under Jest — day labels and selected state, `onDayPress`/`onSelectedChange`, controlled and uncontrolled month and selection, Nav/Today/announcements, Legend and Summary counts, variants and `renderDay`, `Details` sheet, parts outside a `Planner` throwing |
+| `planner.render.test.tsx` | Mounted under Jest — day labels and selected state, `onDayPress`/`onSelectedChange`, controlled and uncontrolled month and selection, Nav/Today/announcements, a swipe released and cancelled, Legend and Summary counts, variants and `renderDay`, `Details` sheet, parts outside a `Planner` throwing |
 
 ## Anatomy
 
@@ -108,7 +108,8 @@ Compound root plus twelve parts: `Header`, `Title`, `Today`, `Nav`, `Action`,
   swipe claimed a rightward drag first and popped the screen instead of paging
   back a month; a test pins it at or under the pager's. On release the grid always
   settles back; an accepted month replaces that with its own slide, and a
-  refused one leaves nothing half off-screen. `resolveSwipePage` decides —
+  refused one leaves nothing half off-screen. A cancelled drag settles back and
+  turns no page. `resolveSwipePage` decides —
   a quarter of the width, or a flick that is not flicking back — on the JS
   thread, because a helper called from a worklet is not captured into it (see
   [Pressable](../pressable/AGENTS.md)). `isSwipeEnabled={false}` for a grid

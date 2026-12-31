@@ -44,12 +44,20 @@ export function ScreenRoot({
 	const parentContext = useScreenContext();
 	const labels = useScreenLabels(labelsProp);
 
+	// **The root is `collapsable={false}`, and an empty view comes first in it, for a form sheet on iOS.**
+	// react-native-screens sizes the scroll view it finds in a sheet itself. It looks among the sheet's own
+	// views and then down the chain of first children, and takes a view ahead of the scroll view for a header.
+	// Without the first, React Native lifts the screen's parts out beside its background, the background passes
+	// for a header as tall as the sheet, and the scroll area is given no height. Without the second, the scroll
+	// area is stretched over the whole sheet, under a static navbar.
+	//
 	// The bridge republishes the scroll values as a `ScrollSource`, which is what
 	// lets the scroll family work inside a screen with no wiring.
 	return (
 		<ScreenProvider debug={debug} labels={labels} parentContext={parentContext}>
 			<ScreenScrollSourceBridge>
-				<View className={screenVariants().root({ className })} {...props}>
+				<View className={screenVariants().root({ className })} {...props} collapsable={false}>
+					<View className="absolute" collapsable={false} />
 					{children}
 				</View>
 			</ScreenScrollSourceBridge>

@@ -720,6 +720,10 @@ disabled one, that a list opens where it should. The render suites in `react-nat
 | `src/lib/layout-fixture.ts` | The case names and testIDs, shared by the route and the spec |
 | `e2e/components/layout.e2e.ts` | The spec. It compares frames, never screenshots |
 
+A second spec, `form-sheet`, presents the sheets of `/screen/form-sheet` and checks that a `Screen` fills each one. It
+opens the list and taps a row: a link straight to a sheet makes it the first route of its stack, which the navigator
+draws as a card.
+
 It runs the `simulator` build kind: a Release build with this worktree's JS repacked in, and no Metro.
 Signoff and CI do not run it, so run it by hand after a change to how a component measures itself or
 reads a drag. A repack can miss an edit under `packages/react-native-ui`; run

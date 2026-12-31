@@ -29,6 +29,22 @@ function Basic(): ReactElement {
 }
 
 describe("Screen", () => {
+	// A form sheet on iOS resizes a scroll view it finds beside the screen's root, or down the chain of
+	// first children. Jest has no native tree, so this holds the two props that keep it from being found.
+	test("keeps its parts inside a native root, behind an empty first child", async () => {
+		await renderWithProviders(
+			<Screen testID="root">
+				<Text>Body copy</Text>
+			</Screen>
+		);
+		const root = screen.getByTestId("root");
+		expect(root.props.collapsable).toBe(false);
+		const [first] = root.children;
+		if (!first || typeof first === "string") throw new Error("no view before the screen's parts");
+		expect(first.props.collapsable).toBe(false);
+		expect(first.children).toHaveLength(0);
+	});
+
 	test("renders its navbar and content", async () => {
 		await renderWithProviders(<Basic />);
 		expect(screen.getByRole("header", { name: "Inbox" })).toBeOnTheScreen();

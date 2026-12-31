@@ -372,6 +372,16 @@ the first row is still leaving.
   and `Screen.Error` are whole screens — they render the root — so putting it in
   the file that runs the `Object.assign` naming them would close a cycle. This is
   rule 3 applied inside a folder.
+- **The root is `collapsable={false}` and its first child is an empty view, for a form sheet on iOS.**
+  react-native-screens resizes the first scroll view it finds in a `formSheet` route: one beside the
+  screen's root (`RNSScreenContentWrapper`'s `coerceChildScrollViewComponentSizeToSize`, which takes the
+  sibling ahead of it for a header), else one down the chain of first subviews (`RNSScreen`'s
+  `tryFindDescendantScrollView`, which gives it the sheet's whole frame). A `View` with only a background
+  forms no stacking context, so Fabric mounts its children beside it: the background passed for a header
+  as tall as the sheet and the scroll area got a height of zero. The flag alone sends the search down the
+  chain, because the navbar's `z-50` mounts it after the scroll area, and rows start under a static
+  navbar. The empty view ends the chain. `onLayout` reports the right height throughout, so only the
+  drawn frame shows it — the playground's `form-sheet` spec holds it on a device.
 - **A nested `<Screen>` passes the outer context through** rather than shadowing
   it, so `Screen.Loading` returned from inside a screen does not start a second,
   unread set of measurements.

@@ -1,4 +1,5 @@
-import type { ReactElement } from "react";
+import { type ReactElement, useMemo } from "react";
+import { composeRefs } from "../../lib/compose-refs";
 import { Slot } from "../../lib/slot";
 import { Pressable, type PressableProps } from "../pressable";
 import { usePopoverContext } from "./popover.context";
@@ -17,6 +18,8 @@ export type PopoverTriggerProps = PressableProps;
  * of one the child already has, and the measuring ref is composed onto the
  * child's own — so the child has to be something built on `Pressable`.
  *
+ * A `ref` given to the trigger is filled as well as the measuring one.
+ *
  * Tells assistive technology whether the panel is expanded.
  *
  * @example
@@ -29,9 +32,11 @@ export function PopoverTrigger({
 	accessibilityState,
 	children,
 	onPress,
+	ref,
 	...props
 }: PopoverTriggerProps): ReactElement {
 	const { isOpen, setOpen, triggerRef } = usePopoverContext();
+	const composedRef = useMemo(() => composeRefs(ref, triggerRef), [ref, triggerRef]);
 
 	const toggle = () => {
 		setOpen(!isOpen);
@@ -41,14 +46,14 @@ export function PopoverTrigger({
 
 	if (asChild) {
 		return (
-			<Slot {...props} accessibilityState={state} onPress={toggle} ref={triggerRef}>
+			<Slot {...props} accessibilityState={state} onPress={toggle} ref={composedRef}>
 				{children}
 			</Slot>
 		);
 	}
 
 	return (
-		<Pressable {...props} accessibilityState={state} onPress={toggle} ref={triggerRef}>
+		<Pressable {...props} accessibilityState={state} onPress={toggle} ref={composedRef}>
 			{children}
 		</Pressable>
 	);

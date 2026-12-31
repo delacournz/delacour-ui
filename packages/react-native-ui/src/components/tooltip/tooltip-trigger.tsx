@@ -1,5 +1,6 @@
-import { isValidElement, type ReactElement } from "react";
+import { isValidElement, type ReactElement, useMemo } from "react";
 import type { GestureResponderEvent } from "react-native";
+import { composeRefs } from "../../lib/compose-refs";
 import { Slot } from "../../lib/slot";
 import { Pressable, type PressableProps } from "../pressable";
 import { useTooltipContext } from "./tooltip.context";
@@ -38,7 +39,7 @@ function triggerName(
  * child's handler still runs, and a long press never costs the child its tap:
  * a tap held past the long-press delay fails, so `onPress` does not fire for
  * it. The measuring ref is composed onto the child's own, so the child has to
- * be built on `Pressable`.
+ * be built on `Pressable`. A `ref` given to the trigger is filled as well.
  *
  * The tooltip's `label` becomes the trigger's accessibility label when it has
  * none, or its hint when it does — and visible text counts as a name, so a
@@ -56,9 +57,11 @@ export function TooltipTrigger({
 	onPress,
 	onLongPress,
 	onTouchStart,
+	ref,
 	...props
 }: TooltipTriggerProps): ReactElement {
 	const { openOn, label, activate, onTriggerTouchStart, triggerRef } = useTooltipContext();
+	const composedRef = useMemo(() => composeRefs(ref, triggerRef), [ref, triggerRef]);
 
 	const accessibility = resolveTooltipAccessibility({
 		label,
@@ -88,14 +91,14 @@ export function TooltipTrigger({
 
 	if (asChild) {
 		return (
-			<Slot {...props} accessibilityLabel={accessibilityLabel} {...accessibility} {...handlers} ref={triggerRef}>
+			<Slot {...props} accessibilityLabel={accessibilityLabel} {...accessibility} {...handlers} ref={composedRef}>
 				{children}
 			</Slot>
 		);
 	}
 
 	return (
-		<Pressable {...props} accessibilityLabel={accessibilityLabel} {...accessibility} {...handlers} ref={triggerRef}>
+		<Pressable {...props} accessibilityLabel={accessibilityLabel} {...accessibility} {...handlers} ref={composedRef}>
 			{children}
 		</Pressable>
 	);

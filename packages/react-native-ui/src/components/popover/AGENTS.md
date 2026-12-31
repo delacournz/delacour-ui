@@ -39,7 +39,7 @@ actually landed on, after any flip.
 | `popover.position.test.ts` | The placement matrix — every placement and align, flip and no-flip, shift at each edge, `maxHeight`, the arrow, RTL, `alignOffset`, widths, motion geometry |
 | `popover.variants.ts` | The slotted `tv()` — `scrim`, `dismissLayer`, `content`, `arrow`, `title`, `description`, `close` — and the numeric constants |
 | `popover.variants.test.ts` | Slots, `isUnstyled`, tokens in both themes, the arrow inset against `--radius` |
-| `popover.render.test.tsx` | Mounted under Jest — open/close and `onOpenChange`, controlled and uncontrolled, trigger `expanded` state, dialog label, Close parts, Anchor, outside-root errors. Placement is not reachable: Jest has no layout, `measureInWindow` never reports |
+| `popover.render.test.tsx` | Mounted under Jest — open/close and `onOpenChange`, controlled and uncontrolled, trigger `expanded` state, a caller's trigger `ref`, dialog label, Close parts, Anchor, outside-root errors. Placement is not reachable: Jest has no layout, `measureInWindow` never reports |
 | `use-anchor-measure.ts` | **Leaf.** `useAnchorMeasure` — `measureInWindow` on enable and on window-size change |
 | `use-anchored-content.ts` | **Leaf.** `useAnchoredContent` — the off-screen measure frame, the resolve, presence, the animated style |
 | `popover-arrow.tsx` | **Leaf.** `AnchoredArrow` (placement passed in) and `Popover.Arrow` (placement read from the panel) |
@@ -117,6 +117,7 @@ half-initialised.
 - **Triggers donate the press.** `Popover.Trigger asChild` hands the toggle to the child's
   `onPress` and composes the measuring ref onto the child's, for `BottomSheet.Trigger`'s reason —
   so the child must be built on `Pressable`. It reports `accessibilityState.expanded`.
+  A caller's `ref` is composed with the measuring one, so both are filled.
 - **`Popover.Anchor` takes the measuring from the trigger while it is mounted.** The root keeps one
   `useAnchorMeasure` per candidate and enables only the one in use; the trigger still opens the
   panel and still takes focus back.

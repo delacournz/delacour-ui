@@ -137,6 +137,8 @@ export type PressableProps = Omit<ViewProps, "style"> & {
 	 * Which end of the touch `onPress` fires on: `release`, the default, or
 	 * `pressIn`, the moment the finger lands. `pressIn` cannot be backed out of and
 	 * fires at the start of a scroll, so keep it for keys outside a scrollable.
+	 * With an `onLongPress`, a hold runs both: `onPress` as the finger lands, then
+	 * `onLongPress`.
 	 */
 	fireOn?: PressFirePoint;
 	/** Haptic played on press-in. Off by default. */

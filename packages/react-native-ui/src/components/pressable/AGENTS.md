@@ -196,7 +196,9 @@ and only `onPress` and `onLongPress` cross back to JS.
   activation goes to `onPress` as it always did, so it presses once on either
   setting — the reason this is a setting and not a separate `onPressIn` prop, which a
   double-tap would never reach. It cannot be backed out of, and it fires when a
-  finger lands to scroll, so it belongs on keys outside a scrollable.
+  finger lands to scroll, so it belongs on keys outside a scrollable. With an
+  `onLongPress`, a hold runs both handlers: nothing at touch-down can tell a hold from
+  a tap, so the long press has to undo or replace what the press did.
 - **A worklet crosses back to JS with `scheduleOnRN`**, imported from
   `react-native-worklets` — never Reanimated's `runOnJS`, which since Reanimated 4
   is a deprecated shim that forwards to exactly that call. `scheduleOnRN(fn, ...args)`

@@ -381,7 +381,7 @@ the first row is still leaving.
   as tall as the sheet and the scroll area got a height of zero. The flag alone sends the search down the
   chain, because the navbar's `z-50` mounts it after the scroll area, and rows start under a static
   navbar. The empty view ends the chain. `onLayout` reports the right height throughout, so only the
-  drawn frame shows it — the playground's `form-sheet` spec holds it on a device.
+  drawn frame shows it.<!-- registry:omit --> The playground's `form-sheet` spec holds it on a device.<!-- /registry:omit -->
 - **A nested `<Screen>` passes the outer context through** rather than shadowing
   it, so `Screen.Loading` returned from inside a screen does not start a second,
   unread set of measurements.

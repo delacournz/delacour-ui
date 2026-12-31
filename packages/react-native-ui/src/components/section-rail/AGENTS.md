@@ -22,7 +22,7 @@ and `onValueChange={sections.scrollTo}`.
 | `section-rail-scrim.tsx` | The transparent outside-tap layer — internal |
 | `section-rail.context.tsx` | The context (including the trigger, committed-row and first-row refs), `useSectionRail`, and the part guard |
 | `section-rail.variants.ts` | Pure `tv()` slots + every resolver, no RN imports |
-| `section-rail.render.test.tsx` | Mounted under Jest — the adjustable trigger (value, expanded, increment/decrement/activate), controlled and uncontrolled value and open, row picks and the `closeDelay` linger, `value={undefined}`, the escape gesture, focus in on open and back to the trigger on close, part guards. Touch, scrub and outside-tap run through Gesture Handler and are not reachable from Jest |
+| `section-rail.render.test.tsx` | Mounted under Jest — the adjustable trigger (value, expanded, increment/decrement/activate), controlled and uncontrolled value and open, row picks and the `closeDelay` linger, `value={undefined}`, the escape gesture, focus in on open and back to the trigger on close, part guards. The tap and the scrub, released and cancelled, are driven with `fireGestureHandler`; the outside tap is not driven |
 | `section-rail.variants.test.ts` | |
 
 ## Design
@@ -64,7 +64,10 @@ and `onValueChange={sections.scrollTo}`.
 - **A bar must be a direct child of the trigger.** Its `onLayout` box is relative to its parent,
   and the scrub's `event.y` is relative to the trigger; a wrapper between them shifts every box.
 - **Highlight is not value.** While scrubbing the row under the finger is drawn active
-  (`activeValue`); `value` moves only on release. A cancelled scrub hands the highlight back.
+  (`activeValue`); `value` moves only on release. A cancelled scrub commits nothing and
+  hands the highlight back; the panel it opened stays open, to pick from or dismiss. A cancelled
+  tap does not open it. Both read `event.canceled` in `onDeactivate`, which runs on every path out
+  of an active gesture.
 - **A pick lingers.** A row tap or a scrub release commits, then closes after `closeDelay` (300ms)
   so a mis-tap can be corrected; picking again restarts the timer. `shouldEmitSection` keeps a
   re-pick of the active section from calling `onValueChange`.

@@ -15,3 +15,5 @@ control. On a control that slides or draws, that touch changed something.
   `ContextMenu.Trigger` with no `onPress` and a swipe `FlipCard` did nothing on one before. The unnamed
   "activate" entry is gone from the VoiceOver actions of the first five.
 - `Swipe` passes `onAccessibilityTap` to the row, beside `accessibilityActions` and `onAccessibilityAction`.
+- TalkBack says "Double-tap to draw, keeping your finger down" on `Sketch.Canvas` and on a `Signature.Pad` with no
+  typed-name route. The words are the new `drawAction` label of `sketch` and `signature`.

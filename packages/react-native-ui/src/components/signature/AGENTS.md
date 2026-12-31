@@ -143,7 +143,9 @@ standalone SVG document, or as a PNG.
   centre, and the pan, which starts a stroke on touch-down, would leave a dot. An
   interactive pad therefore always answers the double tap — `onAccessibilityTap` on iOS, a
   listed `activate` on Android — doing nothing when there is no route. Double-tap-and-hold still passes
-  a held touch through, which is how a screen reader user draws.
+  a held touch through, which is how a screen reader user draws. The swallowed `activate` is labelled
+  (`drawAction`), so TalkBack says "Double-tap to draw, keeping your finger down" and not
+  "Double-tap to activate".
 - **A `Field`'s validity is spoken through the hint.** React Native 0.88 has no
   `aria-invalid`, so "Invalid: <error>" and the description lead the hint, through
   `useFieldControlAccessibility`, and "required" ends the name. A caller's

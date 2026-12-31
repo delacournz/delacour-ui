@@ -234,6 +234,7 @@ export function SketchCanvas({ children, className, onLayout, ...props }: Sketch
 				className={sketchVariants().canvas({ className })}
 				{...wireActivation({
 					actions: resolveSketchAccessibilityActions(items, isDisabled, labels),
+					activateLabel: labels.drawAction,
 					isWired: !isDisabled,
 					onAction: handleAccessibilityAction,
 				})}

@@ -380,7 +380,7 @@ describe("resolveSignaturePadAccessibility", () => {
 		const names = (pad: ReturnType<typeof resolveSignaturePadAccessibility>) =>
 			pad.accessibilityActions.map((action) => action.name);
 		const blank = resolveSignaturePadAccessibility({ ...base, platform: "android" });
-		expect(names(blank)).toEqual(["activate"]);
+		expect(blank.accessibilityActions).toEqual([{ label: "draw, keeping your finger down", name: "activate" }]);
 		expect(blank.routesActivate).toBe(false);
 		expect(names(resolveSignaturePadAccessibility({ ...base, isInteractive: false, platform: "android" }))).toEqual([]);
 	});

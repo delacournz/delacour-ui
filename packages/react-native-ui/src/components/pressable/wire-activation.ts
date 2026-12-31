@@ -6,6 +6,12 @@ type AccessibilityActions = ReadonlyArray<AccessibilityActionInfo>;
 type WireActivationInput = {
 	/** The control's other actions, without `activate`. A stable array keeps the prop stable. */
 	actions?: AccessibilityActions;
+	/**
+	 * Completes TalkBack's "Double-tap to …". Without it an `image` or `button`
+	 * says "Double-tap to activate", so name it where the double-tap is swallowed.
+	 * An `adjustable` says how to adjust instead, and needs none.
+	 */
+	activateLabel?: string;
 	/** `false` when the control takes no touch, so there is no double-tap to answer. Default `true`. */
 	isWired?: boolean;
 	/** What a double-tap does. Omit it to swallow the double-tap: a control that only slides or draws. */
@@ -33,6 +39,7 @@ type ActivationProps = Pick<ViewProps, "accessibilityActions" | "onAccessibility
  */
 export function wireActivation({
 	actions,
+	activateLabel,
 	isWired = true,
 	onAction,
 	onActivate,
@@ -46,7 +53,7 @@ export function wireActivation({
 	const isOwned = actions?.some((action) => action.name === "activate") === true;
 
 	return {
-		accessibilityActions: activation.routesActivate ? withActivate(actions) : actions,
+		accessibilityActions: activation.routesActivate ? withActivate(actions, activateLabel) : actions,
 		onAccessibilityAction: (event) => {
 			if (event.nativeEvent.actionName !== "activate" || isOwned) onAction?.(event);
 			else if (activation.routesActivate) onActivate?.();
@@ -56,13 +63,13 @@ export function wireActivation({
 }
 
 /** `actions` with `activate` after them: one array per input, so the prop does not change on every commit. */
-function withActivate(actions: AccessibilityActions = NO_ACTIONS): AccessibilityActions {
+function withActivate(actions: AccessibilityActions = NO_ACTIONS, label?: string): AccessibilityActions {
 	const known = listed.get(actions);
-	if (known) return known;
-	const next = [...actions, { name: "activate" }];
-	listed.set(actions, next);
+	if (known && known.label === label) return known.next;
+	const next = [...actions, label === undefined ? { name: "activate" } : { label, name: "activate" }];
+	listed.set(actions, { label, next });
 	return next;
 }
 
 const NO_ACTIONS: AccessibilityActions = [];
-const listed = new WeakMap<AccessibilityActions, AccessibilityActions>();
+const listed = new WeakMap<AccessibilityActions, { label?: string; next: AccessibilityActions }>();

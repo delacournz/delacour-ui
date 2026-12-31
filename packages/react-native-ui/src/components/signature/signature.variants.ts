@@ -288,7 +288,7 @@ export function resolveSignaturePadHint({
 }
 
 /** A pad custom action, or the `activate` Android's double tap performs. */
-export type SignaturePadAccessibilityAction = SignatureAccessibilityAction | { name: "activate"; label?: undefined };
+export type SignaturePadAccessibilityAction = SignatureAccessibilityAction | { name: "activate"; label?: string };
 
 /** What the pad hands its `View` for a screen reader, and how its double tap is routed. */
 export type SignaturePadAccessibility = {
@@ -320,8 +320,9 @@ export type SignaturePadAccessibility = {
  * element's centre — UIKit when nothing answers `accessibilityActivate`, Android
  * when `activate` is not listed — and the pan, which starts a stroke on
  * touch-down, would leave a dot in the middle of the pad. So an interactive pad
- * always answers it, and swallows it when there is nothing to open. Double-tap-and-hold still passes a held touch
- * through to the pan, which is how a screen reader user draws.
+ * always answers it, and swallows it when there is nothing to open. Double-tap-and-hold still passes
+ * a held touch through to the pan, which is how a screen reader user draws, and what the swallowed
+ * `activate` is labelled with: unlabelled, TalkBack promises "Double-tap to activate".
  *
  * **The name** is the caller's `accessibilityLabel` verbatim, else
  * {@link describeSignature} over the `Field`'s label.
@@ -365,7 +366,9 @@ export function resolveSignaturePadAccessibility({
 		isInteractive,
 		labels,
 	});
-	if (isInteractive && platform === "android") actions.push({ name: "activate" });
+	if (isInteractive && platform === "android") {
+		actions.push(opensAlternative ? { name: "activate" } : { label: labels.drawAction, name: "activate" });
+	}
 
 	let accessibilityTap: SignaturePadAccessibility["accessibilityTap"] = null;
 	if (platform === "ios" && isInteractive) accessibilityTap = opensAlternative ? "alternative" : "swallow";

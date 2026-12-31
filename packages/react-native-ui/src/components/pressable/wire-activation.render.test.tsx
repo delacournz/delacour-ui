@@ -32,6 +32,19 @@ describe("wireActivation", () => {
 		expect(onActivate).toHaveBeenCalledTimes(1);
 	});
 
+	test("Android: a label names what TalkBack says the double-tap does, and a new one replaces it", () => {
+		setPlatform("android");
+		const labelled = (activateLabel: string) => wireActivation({ actions: STEPS, activateLabel }).accessibilityActions;
+		expect(labelled("draw")).toEqual([...STEPS, { label: "draw", name: "activate" }]);
+		expect(labelled("draw")).toBe(labelled("draw"));
+		expect(labelled("zeichnen")).toEqual([...STEPS, { label: "zeichnen", name: "activate" }]);
+	});
+
+	test("iOS: a label lists nothing", () => {
+		setPlatform("ios");
+		expect(wireActivation({ actions: STEPS, activateLabel: "draw" }).accessibilityActions).toBe(STEPS);
+	});
+
 	test.each(["ios", "android"] as const)("%s: `activate` never reaches onAction, and every other action does", (os) => {
 		setPlatform(os);
 		const onAction = jest.fn();

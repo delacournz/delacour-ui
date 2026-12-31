@@ -74,8 +74,7 @@ and only `onPress` and `onLongPress` cross back to JS.
   busy control consumes the activation and does nothing. Returning `YES` from
   `accessibilityActivate` also stops UIKit synthesising the touch, so one
   double-tap is one `onPress`. A caller that lists `activate` itself — the
-  `NumberInput` stepper, `Message`, `FlipCard`, `SectionRail.Trigger`,
-  `ProgressButton` — owns it on both platforms and the pressable wires nothing;
+  `NumberInput` stepper, `FlipCard` — owns it on both platforms and the pressable wires nothing;
   a caller's own `onAccessibilityTap` wins the same way. A caller's other
   actions and its `onAccessibilityAction` are merged in, never replaced.
 - **A control with a gesture of its own takes the same routes through `wireActivation`.**
@@ -84,7 +83,9 @@ and only `onPress` and `onLongPress` cross back to JS.
   there: both platforms send a touch to the element's centre instead, which set a rating to its
   middle star and drew a dot on a canvas. `wire-activation.ts` returns the three accessibility
   props for the platform. With no `onActivate` it answers the double-tap and drops it, which is what a
-  control that only slides or draws wants. A labelled `activate` ("Flip card") stays the
+  control that only slides or draws wants. An `image` or a `button` then needs an `activateLabel`:
+  TalkBack says "Double-tap to activate" for any listed `activate` without one, and nothing
+  would happen. An `adjustable` says how to adjust instead. A labelled `activate` ("Flip card") stays the
   control's own entry; it then sets `onAccessibilityTap` too, because on iOS a listed action is
   only a rotor item.
 - **`accessible={false}` makes it layout that takes a touch, not a control.**

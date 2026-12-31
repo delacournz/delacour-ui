@@ -620,7 +620,10 @@ describe("Sketch.Canvas and a screen reader's double-tap", () => {
 			expect(control.props.onAccessibilityTap).toEqual(expect.any(Function));
 			await fireEvent(control, "accessibilityTap");
 		} else {
-			expect(control.props.accessibilityActions).toContainEqual({ name: "activate" });
+			expect(control.props.accessibilityActions).toContainEqual({
+				label: "draw, keeping your finger down",
+				name: "activate",
+			});
 			await fireEvent(control, "accessibilityAction", { nativeEvent: { actionName: "activate" } });
 		}
 		expect(onChange).not.toHaveBeenCalled();

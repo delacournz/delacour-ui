@@ -69,6 +69,7 @@ once, it draws the store) and `<Toast>` (the card, compound, also usable inside 
   (WCAG 2.2.1), so `resolveToastDuration` stretches any timed toast to ten seconds while VoiceOver or
   TalkBack runs; `0` stays `0`. One with an action and no `duration` of its own stays until it is
   answered or dismissed: a toast never takes focus, so its action can be a whole screen of swipes away.
+  The viewport cannot see an action inside a custom `render`, so that toast needs `duration: 0`.
 - **The clock is data and pauses exactly.** `toast.timer.ts` keeps `{ remaining, startedAt }` and
   every function takes `now`. Each new clock (a new `revision` or duration) adds what is left of the
   entrance stagger, so a toast late in a batch — or updated while it waits — is up for its full
@@ -132,8 +133,9 @@ once, it draws the store) and `<Toast>` (the card, compound, also usable inside 
   its descendants from VoiceOver and TalkBack, and the card used to be one: the action was only its
   `activate`, so no one could focus Undo, nothing said that activating the message would undo it, and
   a press aimed at the button in the tree hit the middle of the card. `Toast.Content` is the element
-  now, and the title and description are still one message. The root's accessibility props reach it
-  through `ToastContext` (`message`), with `escape` and a custom "Dismiss" added; it has no
+  now, and the title and description are still one message. A control composed inside it warns in
+  development (`warnInteractiveChildInAccessible`). The root's label, hint, role, state, value, live
+  region and actions reach it through `ToastContext` (`message`), their `aria-*` forms included, with `escape` and a custom "Dismiss" added; it has no
   `activate`. VoiceOver's two-finger escape (the "Z" scrub) calls `onAccessibilityEscape` and climbs
   from the focused element, so that one stays on the root and works from all three. `role="alert"` for a
   failure. **One announcement route per platform.** On show, and on every revision, the item speaks
@@ -146,8 +148,8 @@ once, it draws the store) and `<Toast>` (the card, compound, also usable inside 
   promise toast's "Saving" and "Saved" are two revisions and neither is dropped — one landing inside
   the 500 ms window is held until it closes — while pending speech dies with the toast. `announce:
   false` (on `toast()` or `toast.update`) is the opt-out and silences every platform. A custom
-  `render` toast is not announced by the item; its `<Toast>` keeps a polite live region (Android
-  only — iOS needs the caller to announce). A toast
+  `render` toast is not announced by the item; its `Toast.Content` keeps a polite live region (Android
+  only — iOS needs the caller to announce), and without a `Toast.Content` it has none. A toast
   never moves focus.
 - **Haptics follow the status.** Success, warning and destructive play their notification preset
   (`playHaptic`, on the UI thread); default and info are silent; `haptic` overrides, `false` silences.

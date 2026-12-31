@@ -11,8 +11,13 @@ export type ToastMessageProps = Pick<
 	| "accessibilityLabel"
 	| "accessibilityLiveRegion"
 	| "accessibilityRole"
+	| "accessibilityState"
+	| "accessibilityValue"
+	| "aria-label"
+	| "aria-live"
 	| "onAccessibilityAction"
 	| "onAccessibilityTap"
+	| "role"
 >;
 
 export type ToastContextValue = {

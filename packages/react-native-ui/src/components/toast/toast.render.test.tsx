@@ -291,6 +291,57 @@ describe("Toast", () => {
 		expect(onAccessibilityAction).toHaveBeenCalledTimes(1);
 	});
 
+	test("the card's role, state, value and aria props go to the message too", async () => {
+		await renderWithProviders(
+			<Toast
+				accessibilityState={{ busy: true }}
+				accessibilityValue={{ text: "Half done" }}
+				aria-label="Photo saved"
+				aria-live="assertive"
+				role="status"
+				testID="card"
+			>
+				<Toast.Content testID="message">
+					<Toast.Title>Saved</Toast.Title>
+				</Toast.Content>
+			</Toast>
+		);
+		expect(screen.getByLabelText("Photo saved")).toBe(screen.getByTestId("message"));
+		expect(screen.getByTestId("message").props).toMatchObject({
+			accessibilityState: { busy: true },
+			accessibilityValue: { text: "Half done" },
+			"aria-live": "assertive",
+			role: "status",
+		});
+		const card = screen.getByTestId("card").props;
+		for (const name of ["accessibilityState", "accessibilityValue", "aria-label", "aria-live", "role"]) {
+			expect(card[name]).toBeUndefined();
+		}
+	});
+
+	test("a control inside Toast.Content warns, and one beside it does not", async () => {
+		const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+		await renderWithProviders(
+			<Toast>
+				<Toast.Content>
+					<Toast.Title>Archived</Toast.Title>
+				</Toast.Content>
+				<Toast.Action onPress={() => {}}>Undo</Toast.Action>
+			</Toast>
+		);
+		expect(warn).not.toHaveBeenCalledWith(expect.stringContaining("[Toast.Content]"));
+		await renderWithProviders(
+			<Toast>
+				<Toast.Content>
+					<Toast.Title>Archived</Toast.Title>
+					<Toast.Action onPress={() => {}}>Undo</Toast.Action>
+				</Toast.Content>
+			</Toast>
+		);
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining("[Toast.Content]"));
+		warn.mockRestore();
+	});
+
 	test("a toast revived by show after a swipe comes back on screen", async () => {
 		const harness = makeHarness();
 		await mountViewport(harness);

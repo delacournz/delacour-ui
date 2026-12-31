@@ -212,8 +212,10 @@ to be read in full, and one with an action and no `duration` stays until it is a
 
 A toast never takes focus. A screen reader finds the title and description as one message, then the
 action, then the close button. The escape gesture hides the toast from any of them, and so does the
-message's "Dismiss" action. In a toast you compose yourself, keep the controls outside `Toast.Content`,
-and set accessibility props on `Toast`: they go to the message. The words it speaks ("Dismiss", "Action" and the title-then-description sentence) are `labels.toast`, set through `DelacourProvider`'s `labels` or a `Toast`'s own `labels` prop; toasts shown with `toast()` take them from the provider. A failure is announced as an alert.
+message's "Dismiss" action. In a toast you compose yourself, put the message in `Toast.Content`, which carries
+the live region, and keep the controls outside it. A label, hint, role, state, value, live region or
+action set on `Toast` goes to the message. Pass `duration: 0` if it has an action: the viewport cannot
+see one inside `render`, so with a screen reader on the toast would leave after ten seconds. The words it speaks ("Dismiss", "Action" and the title-then-description sentence) are `labels.toast`, set through `DelacourProvider`'s `labels` or a `Toast`'s own `labels` prop; toasts shown with `toast()` take them from the provider. A failure is announced as an alert.
 Under Reduce Motion it fades in without sliding. Android's back button is left to whatever is
 under the toasts.
 

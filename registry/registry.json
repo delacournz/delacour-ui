@@ -6016,6 +6016,7 @@
 				"announce",
 				"icon",
 				"icons",
+				"interactive-child",
 				"labels",
 				"overlay",
 				"pressable",

@@ -321,11 +321,11 @@ describe("Textarea threshold announcements", () => {
 describe("Textarea autoGrow without a value", () => {
 	afterEach(() => setPlatform(originalOS));
 
-	const field = () => screen.getByLabelText("Notes");
+	const field = () => screen.getByTestId("notes");
 
 	test.each(["ios", "android"] as const)("%s: the typed text is handed back as defaultValue", async (os) => {
 		setPlatform(os);
-		await renderWithProviders(<Textarea accessibilityLabel="Notes" autoGrow />);
+		await renderWithProviders(<Textarea accessibilityLabel="Notes" testID="notes" autoGrow />);
 		expect(field().props.defaultValue).toBeUndefined();
 		await fireEvent.changeText(field(), "one\ntwo");
 		expect(field().props.defaultValue).toBe("one\ntwo");
@@ -335,16 +335,25 @@ describe("Textarea autoGrow without a value", () => {
 	});
 
 	test("a new defaultValue replaces the typed text", async () => {
-		const view = await renderWithProviders(<Textarea accessibilityLabel="Notes" autoGrow defaultValue="a" />);
+		const view = await renderWithProviders(
+			<Textarea accessibilityLabel="Notes" testID="notes" autoGrow defaultValue="a" />
+		);
 		await fireEvent.changeText(field(), "ab");
 		expect(field().props.defaultValue).toBe("ab");
-		await view.rerender(<Textarea accessibilityLabel="Notes" autoGrow defaultValue="z" />);
+		await view.rerender(<Textarea accessibilityLabel="Notes" testID="notes" autoGrow defaultValue="z" />);
 		expect(field().props.defaultValue).toBe("z");
 	});
 
 	test("a defaultValue that comes back does not bring back what was typed over it", async () => {
 		const at = (defaultValue: string) => (
-			<Textarea accessibilityLabel="Notes" autoGrow defaultValue={defaultValue} maxLength={10} showCount />
+			<Textarea
+				accessibilityLabel="Notes"
+				testID="notes"
+				autoGrow
+				defaultValue={defaultValue}
+				maxLength={10}
+				showCount
+			/>
 		);
 		const view = await renderWithProviders(at("a"));
 		await fireEvent.changeText(field(), "abc");
@@ -356,7 +365,9 @@ describe("Textarea autoGrow without a value", () => {
 
 	test("clear() drops the typed text, so a later render cannot bring it back", async () => {
 		const ref = createRef<TextInputInstance>();
-		await renderWithProviders(<Textarea accessibilityLabel="Notes" autoGrow maxLength={10} ref={ref} showCount />);
+		await renderWithProviders(
+			<Textarea accessibilityLabel="Notes" testID="notes" autoGrow maxLength={10} ref={ref} showCount />
+		);
 		await fireEvent.changeText(field(), "one\ntwo");
 		expect(screen.getByText("7/10")).toBeOnTheScreen();
 		await act(async () => ref.current?.clear());

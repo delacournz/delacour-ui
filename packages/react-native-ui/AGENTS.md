@@ -615,6 +615,8 @@ named system family up as regular or bold only, so `"sans-serif"` drew every
 `font-medium` and `font-semibold` label at regular. They refer to
 `--font-platform-default`, which nothing may declare: Uniwind resolves that to no
 `fontFamily`, where `initial` or an empty value would arrive as a string.
+`apps/playground/src/font-resolution.test.ts` runs Uniwind's compiler and native store
+to hold it to that; it is the check to read when Uniwind is upgraded.
 `font-mono` and `font-serif` keep the limit on Android: 500 and 600 draw regular.
 Read a face in JavaScript with `useResolveClassNames("font-sans").fontFamily`, not
 `useCSSVariable("--font-sans")`, which warns in development when it finds none.

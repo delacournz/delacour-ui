@@ -48,7 +48,12 @@ export type NumberInputProps = {
 	value?: NumberInputValue;
 	/** Starting value while uncontrolled. Default `null`. */
 	defaultValue?: NumberInputValue;
-	/** Fires on a committed change only — a step, or a draft on blur or submit. Never per keystroke. */
+	/**
+	 * Fires on a committed change only — a step, or a draft on blur or submit. Never
+	 * per keystroke. A controlled parent sets `value` before this returns: one that
+	 * saves first and sets it later reads as refusing, and the next step starts from
+	 * the old value.
+	 */
 	onValueChange?: (value: NumberInputValue) => void;
 	/** Default `-Infinity`. */
 	min?: number;

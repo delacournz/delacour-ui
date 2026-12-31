@@ -97,6 +97,8 @@ Root plus `NumberInput.Field`, `.Decrement` and `.Increment`, and
   newest number resets the ref and an untyped draft to the rendered value. So a
   parent that refuses a change wins even when it does not render: the next step
   starts from the value it kept, and a focused field goes back to showing it.
+  The cost: a parent that accepts late, after a save, looks the same as one that
+  refuses, so quick steps are lost until its value arrives. Set it at once.
 - **Haptics: one per step, a different one at a limit.** `selection` per applied
   step, `light` when a step reaches or bumps a bound — once, since the hold stops
   there. From tick 15 a repeat lands every 45ms, which reads as a buzz, so every

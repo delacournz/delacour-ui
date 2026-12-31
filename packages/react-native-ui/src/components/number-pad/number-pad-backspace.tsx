@@ -1,5 +1,5 @@
 import { type ReactElement, type ReactNode, useCallback, useEffect, useMemo } from "react";
-import type { AccessibilityActionEvent } from "react-native";
+import { type AccessibilityActionEvent, Platform } from "react-native";
 import { GestureDetector, useLongPressGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
@@ -58,20 +58,20 @@ export function NumberPadBackspace({
 	const pad = useNumberPadPart("NumberPad.Backspace");
 	const { value } = useNumberPadValue();
 	const testID = testIDProp ?? (pad.testID ? `${pad.testID}-backspace` : undefined);
-	const { clear, deleteLast, haptic, hasValue, labels, shape, size } = pad;
+	const { clear, deleteLast, haptic, labels, readValue, shape, size } = pad;
 	const isDisabled = pad.isDisabled || isDisabledProp || value === "";
 
 	const tick = useCallback(
 		(count: number): "continue" | "stop" => {
-			if (!hasValue()) return "stop";
+			if (readValue() === "") return "stop";
 			const action = resolveBackspaceTick(count);
 			if (action === "clear") clear();
 			else deleteLast();
 			// The press and the clear are felt; eleven taps a second in between are noise.
 			if (haptic !== false && (count === 0 || action === "clear")) scheduleOnUI(playHaptic, haptic);
-			return action === "clear" || !hasValue() ? "stop" : "continue";
+			return action === "clear" || readValue() === "" ? "stop" : "continue";
 		},
-		[clear, deleteLast, haptic, hasValue]
+		[clear, deleteLast, haptic, readValue]
 	);
 	const { start, stop } = useKeyRepeat(tick);
 
@@ -105,6 +105,9 @@ export function NumberPadBackspace({
 		opacity: restOpacity * (1 - pressed.value * (1 - PRESSED_OPACITY)),
 	}));
 
+	const handleAccessibilityTap = useCallback(() => {
+		if (!isDisabled) deleteLast();
+	}, [deleteLast, isDisabled]);
 	const handleAccessibilityAction = useCallback(
 		(event: AccessibilityActionEvent) => {
 			if (isDisabled) return;
@@ -121,19 +124,21 @@ export function NumberPadBackspace({
 		[iconClass, variant]
 	);
 
-	// `activate` is what a screen reader's double-tap calls. Declaring it means the
-	// double-tap deletes one through this handler, not a synthesised touch the hold
-	// would read as a press-in with no press-out.
+	// A screen reader's double-tap deletes one through a handler, not a synthesised
+	// touch. iOS calls `onAccessibilityTap`, and would list `activate` in the rotor;
+	// Android ignores that prop and performs `activate`. See `resolvePressableActivation`.
+	const clearAction = { label: labels.clear, name: "clear" };
 	return (
 		<GestureDetector gesture={gesture}>
 			<Animated.View
-				accessibilityActions={[{ name: "activate" }, { label: labels.clear, name: "clear" }]}
+				accessibilityActions={Platform.OS === "android" ? [{ name: "activate" }, clearAction] : [clearAction]}
 				accessibilityLabel={accessibilityLabel ?? labels.backspace}
 				accessibilityRole="button"
 				accessibilityState={{ disabled: isDisabled }}
 				accessible
 				className={slots.key({ className })}
 				onAccessibilityAction={handleAccessibilityAction}
+				onAccessibilityTap={handleAccessibilityTap}
 				style={pressStyle}
 				testID={testID}
 			>

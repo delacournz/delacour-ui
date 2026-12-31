@@ -62,7 +62,7 @@ export function NumberPadKey({
 	testID: testIDProp,
 }: NumberPadKeyProps): ReactElement {
 	const pad = useNumberPadPart("NumberPad.Key");
-	const { fireOn, haptic, labels, pressKey, registerKeys, shape, size, swapKey } = pad;
+	const { fireOn, haptic, labels, pressKey, readValue, registerKeys, shape, size, swapKey } = pad;
 	const isDisabled = pad.isDisabled || isDisabledProp;
 	const variant = variantProp ?? pad.variant;
 	const testID = testIDProp ?? (pad.testID ? `${pad.testID}-${value}` : undefined);
@@ -72,19 +72,21 @@ export function NumberPadKey({
 		return registerKeys(alternate === undefined ? [value] : [value, alternate]);
 	}, [alternate, isDisabled, registerKeys, value]);
 
-	// Whether this touch typed the key, so a hold never swaps a digit that was
-	// refused by `maxLength` and left an older one at the end.
-	const typed = useRef(false);
+	// The value this touch typed onto, or null when `maxLength` refused it. A value
+	// still equal to it at the hold means a controlled parent refused the key, and
+	// the character at the end is an older one the hold must not swap.
+	const typedOnto = useRef<string | null>(null);
 	const handlePress = useCallback(() => {
-		typed.current = pressKey(value);
-	}, [pressKey, value]);
+		const before = readValue();
+		typedOnto.current = pressKey(value) ? before : null;
+	}, [pressKey, readValue, value]);
 
 	const handleLongPress = useCallback(() => {
 		if (alternate === undefined) return;
 		if (fireOn === "release") pressKey(alternate);
-		else if (typed.current) swapKey(value, alternate);
-		typed.current = false;
-	}, [alternate, fireOn, pressKey, swapKey, value]);
+		else if (typedOnto.current !== null && typedOnto.current !== readValue()) swapKey(value, alternate);
+		typedOnto.current = null;
+	}, [alternate, fireOn, pressKey, readValue, swapKey, value]);
 
 	const handleAccessibilityAction = useCallback(
 		(event: AccessibilityActionEvent) => {

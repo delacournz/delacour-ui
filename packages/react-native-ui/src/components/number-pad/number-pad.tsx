@@ -81,7 +81,8 @@ export type NumberPadProps = Omit<ViewProps, "children"> & {
 	announce?: boolean;
 	/**
 	 * `auto`, the default, lets a connected keyboard type into the pad: it takes
-	 * keyboard focus when it mounts and when it is pressed, unless a field has it.
+	 * keyboard focus when it mounts and when it is pressed, from another pad too,
+	 * unless a text field has it.
 	 */
 	hardwareKeyboard?: NumberPadHardwareKeyboard;
 	/** The strings the pad speaks, over the provider's and the English defaults. */
@@ -94,7 +95,7 @@ export type NumberPadProps = Omit<ViewProps, "children"> & {
 };
 
 /**
- * Every pad's keyboard field, so a pressed pad can tell another pad, which it
+ * Every pad's keyboard field, so a pad can tell another pad, which it
  * takes the keyboard from, from a field someone is typing in, which it never does.
  */
 const HARDWARE_FIELDS = new WeakSet<object>();
@@ -161,8 +162,8 @@ function NumberPadRoot({
 	}, [takesKeyboard]);
 	useEffect(() => {
 		if (field.current) HARDWARE_FIELDS.add(field.current);
-		if (takesKeyboard && TextInput.State.currentlyFocusedInput() == null) field.current?.focus();
-	}, [takesKeyboard]);
+		takeFocus();
+	}, [takeFocus]);
 
 	// Read through a ref so the callbacks below hold still, and a key does not
 	// render again because its parent passed a new arrow.
@@ -202,7 +203,7 @@ function NumberPadRoot({
 	const clear = useCallback(() => {
 		if (!current.current.isDisabled) commit("");
 	}, [commit]);
-	const hasValue = useCallback(() => latest.current !== "", []);
+	const readValue = useCallback(() => latest.current, []);
 
 	// Counted, not a set: a pad may hold two keys for one character, and
 	// unmounting one must not deafen the keyboard to the other.
@@ -231,7 +232,6 @@ function NumberPadRoot({
 			deleteLast,
 			fireOn,
 			haptic,
-			hasValue,
 			isDisabled,
 			isMasked,
 			labels,
@@ -239,6 +239,7 @@ function NumberPadRoot({
 			material,
 			maxLength,
 			pressKey,
+			readValue,
 			registerKeys,
 			shape,
 			size,
@@ -251,7 +252,6 @@ function NumberPadRoot({
 			deleteLast,
 			fireOn,
 			haptic,
-			hasValue,
 			isDisabled,
 			isMasked,
 			labels,
@@ -259,6 +259,7 @@ function NumberPadRoot({
 			material,
 			maxLength,
 			pressKey,
+			readValue,
 			registerKeys,
 			shape,
 			size,

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { type ReactElement, useState } from "react";
-import { AccessibilityInfo, Platform, Text } from "react-native";
+import { AccessibilityInfo, Platform, Text, TextInput } from "react-native";
 import { State } from "react-native-gesture-handler";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { resetAnnouncer } from "../../hooks/use-announce";
@@ -185,7 +185,8 @@ describe("NumberPad", () => {
 			await renderWithProviders(<Pad isDisabled onKeyPress={onKeyPress} value="12" />);
 			for (const button of screen.getAllByRole("button")) expect(button).toBeDisabled();
 			await fireEvent(screen.getByRole("button", { name: "5" }), "accessibilityTap");
-			await action("Delete", "activate");
+			await fireEvent(screen.getByRole("button", { name: "Delete" }), "accessibilityTap");
+			await action("Delete", "clear");
 			expect(onKeyPress).not.toHaveBeenCalled();
 			expect(readout()).toHaveTextContent("12");
 		});
@@ -213,6 +214,38 @@ describe("NumberPad", () => {
 			await touch("pad-0-press", State.BEGAN, State.FAILED);
 			await touch("pad-0-longpress", State.BEGAN, State.ACTIVE, State.END);
 			expect(readout()).toHaveTextContent("10");
+		});
+
+		test("press-in, refused by a controlled parent: the hold leaves the older 0 alone", async () => {
+			function Capped(): ReactElement {
+				const [number, setNumber] = useState("5550100");
+				return (
+					<Pad fireOn="pressIn" layout="phone" onValueChange={(next) => setNumber(next.slice(0, 7))} value={number} />
+				);
+			}
+			await renderWithProviders(<Capped />);
+			await touch("pad-0-press", State.BEGAN, State.FAILED);
+			await touch("pad-0-longpress", State.BEGAN, State.ACTIVE, State.END);
+			expect(readout()).toHaveTextContent("5550100");
+		});
+
+		test("press-in, reformatted by a controlled parent: the hold still swaps", async () => {
+			function Grouped(): ReactElement {
+				const [number, setNumber] = useState("555");
+				return (
+					<Pad
+						fireOn="pressIn"
+						layout="phone"
+						onValueChange={(next) => setNumber(next.length === 4 ? `${next.slice(0, 3)}#${next.slice(3)}` : next)}
+						value={number}
+					/>
+				);
+			}
+			await renderWithProviders(<Grouped />);
+			await touch("pad-0-press", State.BEGAN, State.FAILED);
+			expect(readout()).toHaveTextContent("555#0");
+			await touch("pad-0-longpress", State.BEGAN, State.ACTIVE, State.END);
+			expect(readout()).toHaveTextContent("555#+");
 		});
 
 		test.each(["release", "pressIn"] as const)("%s: a screen reader has a named action for it", async (fireOn) => {
@@ -244,16 +277,29 @@ describe("NumberPad", () => {
 			expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled();
 		});
 
-		test("a screen reader deletes one, or clears by name", async () => {
+		test("iOS: a double-tap deletes one, and the rotor lists only Clear", async () => {
 			await renderWithProviders(<Pad defaultValue="123" />);
-			await action("Delete", "activate");
+			const key = screen.getByRole("button", { name: "Delete" });
+			expect(key.props.accessibilityActions).toEqual([{ label: "Clear", name: "clear" }]);
+			await fireEvent(key, "accessibilityTap");
 			expect(readout()).toHaveTextContent("12");
-			expect(screen.getByRole("button", { name: "Delete" }).props.accessibilityActions).toContainEqual({
-				label: "Clear",
-				name: "clear",
-			});
 			await action("Delete", "clear");
 			expect(readout()).toHaveTextContent("");
+		});
+
+		test("Android: a double-tap arrives as the activate action", async () => {
+			const platform = jest.replaceProperty(Platform, "OS", "android");
+			try {
+				await renderWithProviders(<Pad defaultValue="123" />);
+				await action("Delete", "activate");
+				expect(readout()).toHaveTextContent("12");
+				expect(screen.getByRole("button", { name: "Delete" }).props.accessibilityActions).toEqual([
+					{ name: "activate" },
+					{ label: "Clear", name: "clear" },
+				]);
+			} finally {
+				platform.restore();
+			}
 		});
 	});
 
@@ -315,6 +361,29 @@ describe("NumberPad", () => {
 			const field = screen.getByTestId("pad-hardware", HIDDEN);
 			expect(field.props.showSoftInputOnFocus).toBe(false);
 			expect(screen.queryByTestId("pad-hardware", { includeHiddenElements: false })).toBeNull();
+		});
+
+		describe("focus on mount", () => {
+			const focused = jest.spyOn(TextInput.State, "currentlyFocusedInput");
+			const focus = jest.spyOn(TextInput.prototype as { focus: () => void }, "focus");
+			beforeEach(() => {
+				focused.mockReset();
+				focus.mockClear();
+			});
+
+			test("a pad takes the keyboard from another pad", async () => {
+				await renderWithProviders(<Pad />);
+				expect(focus).toHaveBeenCalledTimes(1);
+				focused.mockReturnValue(focus.mock.contexts[0] as ReturnType<typeof TextInput.State.currentlyFocusedInput>);
+				await renderWithProviders(<Pad />);
+				expect(focus).toHaveBeenCalledTimes(2);
+			});
+
+			test("but never from a field someone is typing in", async () => {
+				focused.mockReturnValue({} as ReturnType<typeof TextInput.State.currentlyFocusedInput>);
+				await renderWithProviders(<Pad />);
+				expect(focus).not.toHaveBeenCalled();
+			});
 		});
 
 		test("off draws no field", async () => {

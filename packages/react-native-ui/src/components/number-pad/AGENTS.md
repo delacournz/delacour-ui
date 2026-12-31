@@ -56,7 +56,8 @@ keyboard types, with autofill, use `OtpInput`.
   has to be something a person can back out of.
 - **On press-in, an alternate replaces.** The `0` is already in the value when
   the hold lands, so `+` swaps it, and only if this touch typed it: a `0` refused
-  by `maxLength` leaves an older one at the end, which is not the hold's to take.
+  by `maxLength` or by a controlled parent leaves an older one at the end, which is
+  not the hold's to take. A value unchanged since before the press is a refusal.
   On release nothing has been typed yet and the alternate is added.
   `onKeyPress` reports both keys on press-in, `0` then `+`, because both
   happened; a pad that sends tones leaves the alternate off.
@@ -73,15 +74,18 @@ keyboard types, with autofill, use `OtpInput`.
   stepper: the press deletes one, 400ms later it repeats every 90ms, and at
   about 1.3 seconds it clears. The press and the clear are felt; the repeats are
   not. Empty, it is disabled rather than hidden, so the grid never moves.
+- **Backspace wires its own screen reader activation**, as `Pressable` does and for
+  its reasons: `onAccessibilityTap` on iOS, a listed `activate` on Android only.
 - **A hardware keyboard types through a hidden `TextInput`.** React Native gives
   a view no key events. The field is a point across and transparent, out of reach
   of touch and of a screen reader, and `showSoftInputOnFocus={false}` keeps the
   on-screen keyboard down. It mirrors the value with its caret pinned to the end,
   and `resolveHardwareEdit` reads each change back as keys. Only characters the
   pad has a key for are taken: keys register theirs on mount.
-- **The pad takes keyboard focus only when nobody has it**, on mount and when it
-  is pressed; a press also takes it from another pad. It never takes it from a
-  field someone is typing in. `hardwareKeyboard="off"` draws no field at all.
+- **The pad takes keyboard focus when nobody or another pad has it**, on mount and
+  when it is pressed, so a "confirm PIN" screen pushed over a "create PIN" one
+  hears the keyboard at once. Popping back returns it on the next press, not
+  before. It never takes it from a field someone is typing in. `hardwareKeyboard="off"` draws no field at all.
 - **A masked value is never drawn, spoken or passed to `format`.** It is marks on
   screen and a count to a screen reader.
 - **Always left to right.** A row sets `direction: "ltr"`: 1 is top left in a

@@ -43,8 +43,8 @@ export type NumberPadConfig = Omit<NumberPadContextValue, "value" | "displayValu
 	labels: NumberPadLabels;
 	/** Swaps the `key` just typed for `alternate`, for a hold on a pad that fires on press-in. */
 	swapKey: (key: string, alternate: string) => boolean;
-	/** Whether there is anything to delete, read at the moment of the call. */
-	hasValue: () => boolean;
+	/** The value at the moment of the call, a digit typed since the last render included. */
+	readValue: () => string;
 	/** Tells the hardware keyboard which characters the pad has keys for. Returns the unregister. */
 	registerKeys: (characters: readonly string[]) => () => void;
 	/** The pad's own `testID`, which its keys derive theirs from. */

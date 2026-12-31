@@ -85,7 +85,8 @@ keyboard types, with autofill, use `OtpInput`.
 - **The pad takes keyboard focus when nobody or another pad has it**, on mount and
   when it is pressed, so a "confirm PIN" screen pushed over a "create PIN" one
   hears the keyboard at once. Popping back returns it on the next press, not
-  before. It never takes it from a field someone is typing in. `hardwareKeyboard="off"` draws no field at all.
+  before. A pad enabled again takes it only when nothing has it: it may be behind
+  the pad in use. It never takes it from a field someone is typing in. `hardwareKeyboard="off"` draws no field at all.
 - **A masked value is never drawn, spoken or passed to `format`.** It is marks on
   screen and a count to a screen reader.
 - **Always left to right.** A row sets `direction: "ltr"`: 1 is top left in a

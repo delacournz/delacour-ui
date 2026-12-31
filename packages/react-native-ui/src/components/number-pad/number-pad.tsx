@@ -160,9 +160,13 @@ function NumberPadRoot({
 		const focused = TextInput.State.currentlyFocusedInput();
 		if (takesKeyboard && (focused == null || HARDWARE_FIELDS.has(focused))) field.current?.focus();
 	}, [takesKeyboard]);
+	// Only a mount takes the keyboard from another pad. This runs again when the pad
+	// is enabled again, maybe behind the pad in use, and then it takes only a free one.
+	const hasMounted = useRef(false);
 	useEffect(() => {
 		if (field.current) HARDWARE_FIELDS.add(field.current);
-		takeFocus();
+		if (!hasMounted.current || TextInput.State.currentlyFocusedInput() == null) takeFocus();
+		hasMounted.current = true;
 	}, [takeFocus]);
 
 	// Read through a ref so the callbacks below hold still, and a key does not

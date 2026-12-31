@@ -379,6 +379,28 @@ describe("NumberPad", () => {
 				expect(focus).toHaveBeenCalledTimes(2);
 			});
 
+			test("enabling a pad again leaves the keyboard with the pad that has it", async () => {
+				const pads = (isDisabled: boolean) => (
+					<>
+						<Pad isDisabled={isDisabled} />
+						<NumberPad />
+					</>
+				);
+				const { rerender } = await renderWithProviders(pads(false));
+				await rerender(pads(true));
+				focused.mockReturnValue(focus.mock.contexts.at(-1) as ReturnType<typeof TextInput.State.currentlyFocusedInput>);
+				focus.mockClear();
+				await rerender(pads(false));
+				expect(focus).not.toHaveBeenCalled();
+			});
+
+			test("enabling a pad again takes the keyboard when nothing has it", async () => {
+				const { rerender } = await renderWithProviders(<Pad isDisabled />);
+				expect(focus).not.toHaveBeenCalled();
+				await rerender(<Pad />);
+				expect(focus).toHaveBeenCalledTimes(1);
+			});
+
 			test("but never from a field someone is typing in", async () => {
 				focused.mockReturnValue({} as ReturnType<typeof TextInput.State.currentlyFocusedInput>);
 				await renderWithProviders(<Pad />);

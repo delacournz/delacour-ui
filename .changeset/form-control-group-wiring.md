@@ -13,3 +13,5 @@ Fix Radio, Checkbox and ToggleButton wiring
 - A `detached` `ToggleButton.Group` passes `feedback` to its toggles. A toggle's own `feedback` wins.
 - A loading `ToggleButton` with `spinnerPlacement="only"` keeps the text of its `ToggleButton.Label` as its spoken
   name.
+- A loading `Button` or `ToggleButton` with `spinnerPlacement="only"` keeps its spoken name when its label mixes text
+  with variables or numbers, as in `Continue with {name}`. It had no name at all.

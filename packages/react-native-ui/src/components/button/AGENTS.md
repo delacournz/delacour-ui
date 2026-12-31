@@ -91,8 +91,11 @@ The reference implementation for the patterns in the package
   carrying the label onto `accessibilityLabel` so a screen reader still has a
   name to read. The text comes from a `Button.Label`, or from another component's
   part that draws one and carries a static `isButtonLabel`, as `ToggleButton.Label`
-  does; a new part that wraps `Button.Label` needs the same mark. `only` never changes the footprint — a square is a `size`, and
-  loading cannot reach one; use `size="icon-md"` when a square is what you want.
+  does; a new part that wraps `Button.Label` needs the same mark. Every string and
+  number directly inside the label is joined, so `Continue with {name}` is read
+  whole; an element among them is left out, and a label whose text is nested
+  deeper needs an `accessibilityLabel`. `only` never changes the footprint — a
+  square is a `size`, and loading cannot reach one; use `size="icon-md"` when a square is what you want.
 - **Loading is not disabled.** `isLoading` blocks the press and announces the
   button as *busy*, but keeps full contrast: the spinner already says the press
   landed, and dimming reads as "this control is unavailable". `isDimmedWhileLoading`

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
 import { type ReactElement, useState } from "react";
+import { Text } from "react-native";
 import { createGestureController } from "react-native-gesture-handler/jest-utils";
 import { getAnimatedStyle as getAnimatedStyleUntyped } from "react-native-reanimated";
 import { act, fireEvent, renderWithProviders, screen, waitFor } from "../../test/render";
@@ -146,6 +147,19 @@ describe("ToggleButton standalone", () => {
 		);
 		expect(screen.getByRole("togglebutton", { name: "Follow" })).toBeBusy();
 		expect(screen.queryByText("Follow")).not.toBeOnTheScreen();
+	});
+
+	test.each([
+		["text and a variable", ["Continue with ", "Sample"], "Continue with Sample"],
+		["text and a number", ["Send ", 3, " files"], "Send 3 files"],
+		["an element among the text", ["Save ", <Text key="mark">all </Text>, "changes"], "Save changes"],
+	])("a spinner in place of a ToggleButton.Label with %s keeps its text as the name", async (_, content, name) => {
+		await renderWithProviders(
+			<ToggleButton isLoading spinnerPlacement="only">
+				<ToggleButton.Label>{content}</ToggleButton.Label>
+			</ToggleButton>
+		);
+		expect(screen.getByRole("togglebutton", { name })).toBeBusy();
 	});
 
 	test("a render-function child receives the state and follows it", async () => {

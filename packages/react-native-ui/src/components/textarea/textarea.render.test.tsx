@@ -342,6 +342,18 @@ describe("Textarea autoGrow without a value", () => {
 		expect(field().props.defaultValue).toBe("z");
 	});
 
+	test("a defaultValue that comes back does not bring back what was typed over it", async () => {
+		const at = (defaultValue: string) => (
+			<Textarea accessibilityLabel="Notes" autoGrow defaultValue={defaultValue} maxLength={10} showCount />
+		);
+		const view = await renderWithProviders(at("a"));
+		await fireEvent.changeText(field(), "abc");
+		await view.rerender(at("z"));
+		await view.rerender(at("a"));
+		expect(field().props.defaultValue).toBe("a");
+		expect(screen.getByText("1/10")).toBeOnTheScreen();
+	});
+
 	test("clear() drops the typed text, so a later render cannot bring it back", async () => {
 		const ref = createRef<TextInputInstance>();
 		await renderWithProviders(<Textarea accessibilityLabel="Notes" autoGrow maxLength={10} ref={ref} showCount />);

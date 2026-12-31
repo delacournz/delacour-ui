@@ -162,24 +162,6 @@ export function resolveTextareaHeightStyle({
 	};
 }
 
-/** The text an uncontrolled field last reported, and the `defaultValue` it started from. */
-export type TextareaOwnText = { seed: string | undefined; text: string };
-
-/**
- * What an uncontrolled field holds now.
- *
- * A `defaultValue` other than the one the text was typed over wins, because
- * React Native puts a changed `defaultValue` in the field.
- *
- * Pure, so it is unit-testable. See AGENTS.md.
- */
-export function resolveTextareaOwnText(
-	own: TextareaOwnText | null,
-	defaultValue: string | undefined
-): string | undefined {
-	return own !== null && own.seed === defaultValue ? own.text : defaultValue;
-}
-
 /**
  * The `defaultValue` the native field is given.
  *

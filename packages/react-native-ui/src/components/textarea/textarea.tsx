@@ -13,9 +13,7 @@ import {
 	resolveTextareaFieldClass,
 	resolveTextareaHeightStyle,
 	resolveTextareaNativeDefault,
-	resolveTextareaOwnText,
 	resolveTextareaThresholdAnnouncement,
-	type TextareaOwnText,
 	textareaVariants,
 } from "./textarea.variants";
 
@@ -82,28 +80,33 @@ export type TextareaProps = Omit<InputProps, "multiline" | "numberOfLines" | "ma
  * `clear()` empties the native field without a change event, so nothing else
  * would say so. React Native assigns the method to the instance again each time
  * it attaches the ref, which is why it is wrapped there and not once.
+ *
+ * A changed `defaultValue` replaces the text, as it does in a `TextInput`. What
+ * was typed is dropped then, during the render, so going back to an earlier
+ * `defaultValue` cannot bring it back.
  */
 function useTextareaOwnText(defaultValue: string | undefined): {
 	text: string | undefined;
 	setText: (text: string) => void;
 	ref: (instance: TextInputInstance | null) => void;
 } {
-	const [own, setOwn] = useState<TextareaOwnText | null>(null);
-	const setText = useCallback((text: string) => setOwn({ seed: defaultValue, text }), [defaultValue]);
+	const [seed, setSeed] = useState(defaultValue);
+	const [text, setText] = useState(defaultValue);
+	if (seed !== defaultValue) {
+		setSeed(defaultValue);
+		setText(defaultValue);
+	}
 	const wrapped = useRef<TextInputInstance["clear"] | null>(null);
-	const ref = useCallback(
-		(instance: TextInputInstance | null) => {
-			if (!instance || instance.clear === wrapped.current) return;
-			const clear = instance.clear;
-			wrapped.current = () => {
-				clear?.();
-				setText("");
-			};
-			Object.assign(instance, { clear: wrapped.current });
-		},
-		[setText]
-	);
-	return { ref, setText, text: resolveTextareaOwnText(own, defaultValue) };
+	const ref = useCallback((instance: TextInputInstance | null) => {
+		if (!instance || instance.clear === wrapped.current) return;
+		const clear = instance.clear;
+		wrapped.current = () => {
+			clear?.();
+			setText("");
+		};
+		Object.assign(instance, { clear: wrapped.current });
+	}, []);
+	return { ref, setText, text };
 }
 
 /**

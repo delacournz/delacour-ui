@@ -8,7 +8,6 @@ import {
 	resolveTextareaFieldClass,
 	resolveTextareaHeightStyle,
 	resolveTextareaNativeDefault,
-	resolveTextareaOwnText,
 	resolveTextareaRows,
 	resolveTextareaRowsHeight,
 	resolveTextareaThresholdAnnouncement,
@@ -342,17 +341,6 @@ describe("textarea labels", () => {
 });
 
 describe("the text of a field with no value", () => {
-	test("is the defaultValue until something is typed over it", () => {
-		expect(resolveTextareaOwnText(null, undefined)).toBeUndefined();
-		expect(resolveTextareaOwnText(null, "a")).toBe("a");
-		expect(resolveTextareaOwnText({ seed: "a", text: "ab" }, "a")).toBe("ab");
-		expect(resolveTextareaOwnText({ seed: "a", text: "" }, "a")).toBe("");
-	});
-
-	test("is a new defaultValue once the caller changes it", () => {
-		expect(resolveTextareaOwnText({ seed: "a", text: "ab" }, "z")).toBe("z");
-	});
-
 	test("is handed to a growing field only when it is uncontrolled", () => {
 		const given = { defaultValue: "a", ownText: "ab" };
 		expect(resolveTextareaNativeDefault({ ...given, autoGrow: true, isControlled: false })).toBe("ab");

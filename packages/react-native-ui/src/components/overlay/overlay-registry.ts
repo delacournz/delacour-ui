@@ -1,6 +1,9 @@
 import { ROOT_OVERLAY_HOST } from "./overlay-host";
 
-/** The band of the z-order an overlay draws in. */
+/**
+ * What kind of overlay it is, and the band of the z-order that kind draws in.
+ * One opened over a higher band draws in that band and stays the kind it is.
+ */
 export type OverlayLayer = "modal" | "anchored" | "toast";
 
 export const OVERLAY_LAYERS = ["modal", "anchored", "toast"] as const satisfies readonly OverlayLayer[];
@@ -25,6 +28,10 @@ const BACK_CAPTURING_LAYERS: ReadonlySet<OverlayLayer> = new Set(["modal", "anch
 /** One overlay that is presented — open, or animating closed. */
 export type OverlayRegistryEntry = {
 	id: string;
+	/**
+	 * The kind of overlay: whether it holds the screen, takes back and hides what
+	 * is under it. For where it draws, read `band`.
+	 */
 	layer: OverlayLayer;
 	/** Open order across every layer; later is larger. */
 	seq: number;
@@ -44,8 +51,6 @@ export type OverlayRegistryEntry = {
 	hostName?: string;
 	/** The band it draws in, when that is higher than its own layer's. */
 	band?: OverlayLayer;
-	/** A sheet that joined the overlays by opening over one. A modal opened after it draws over it. */
-	isSheet?: boolean;
 };
 
 export type OverlayRegistryState = {
@@ -63,7 +68,8 @@ export type OverlayRegistryAction =
 			isInApp?: boolean;
 			isPassive?: boolean;
 			hostName?: string;
-			isSheet?: boolean;
+			/** The band to draw in when it is not the layer's own: what a sheet was opened over. */
+			band?: OverlayLayer;
 	  }
 	| { type: "exiting"; id: string; isExiting: boolean }
 	| { type: "close"; id: string };
@@ -73,8 +79,9 @@ export type OverlayRegistryAction =
  *
  * An `open` stamps the next sequence number; an overlay already open is
  * re-stamped rather than duplicated, which brings it forward and keeps its
- * `isExiting`. A modal opened while a sheet is over a popover joins that sheet's
- * band, or it would draw behind the sheet it was opened from. `isInApp` defaults to false and `hostName` to the root host. An `exiting` marks an overlay that is animating closed, and
+ * `isExiting` and its `band`. A modal opened while another modal is raised to the
+ * `anchored` band — a sheet over a popover, or a dialog opened from that sheet —
+ * joins that band, or it would draw behind the one it was opened from. `isInApp` defaults to false and `hostName` to the root host. An `exiting` marks an overlay that is animating closed, and
  * keeps its place in the z-order. A `close` of an overlay that is not open, or an `exiting` that
  * changes nothing, returns the same state object, so an unmount racing an exit
  * causes no render.
@@ -102,9 +109,10 @@ export function reduceOverlayRegistry(
 			const previous = state.open.find((entry) => entry.id === action.id);
 			const others = state.open.filter((entry) => entry !== previous);
 			const isExiting = previous?.isExiting ?? false;
-			const isOverSheet =
+			const isOverRaisedModal =
 				action.layer === "modal" &&
-				others.some((entry) => entry.isSheet && !entry.isExiting && bandOf(entry) === "anchored");
+				others.some((entry) => entry.layer === "modal" && !entry.isExiting && bandOf(entry) === "anchored");
+			const band = action.band ?? (isOverRaisedModal ? "anchored" : previous?.band);
 			return {
 				nextSeq: state.nextSeq + 1,
 				open: [
@@ -117,8 +125,7 @@ export function reduceOverlayRegistry(
 						isInApp: action.isInApp ?? false,
 						isPassive: action.isPassive ?? false,
 						hostName: action.hostName ?? ROOT_OVERLAY_HOST,
-						...(isOverSheet && { band: "anchored" as const }),
-						...(action.isSheet && { isSheet: true }),
+						...(band !== undefined && { band }),
 					},
 				],
 			};
@@ -254,17 +261,19 @@ export function isModalOnTop(state: OverlayRegistryState | null, id: string | un
 }
 
 /**
- * The layer of the overlay on top that is neither leaving nor read past, or
- * `null` when the app or a sheet is what the user is looking at.
+ * The band drawn in by the overlay on top that is neither leaving nor read past,
+ * or `null` when the app or a sheet is what the user is looking at.
  *
  * A bottom sheet's own band is under every overlay's, so one opened while a
  * dialog is up would draw behind it. It asks this as it opens and joins that
- * layer, where the later open is on top.
+ * band, where the later open is on top. The band, not the layer: a dialog opened
+ * from a sheet over a popover is a `modal` drawn in the `anchored` band.
  */
-export function liveTopLayer(state: OverlayRegistryState): OverlayLayer | null {
+export function liveTopBand(state: OverlayRegistryState): OverlayLayer | null {
 	const open = state.open.filter((entry) => !entry.isExiting && !entry.isPassive);
 	const top = topOverlay({ ...state, open });
-	return open.find((entry) => entry.id === top)?.layer ?? null;
+	const entry = open.find((candidate) => candidate.id === top);
+	return entry === undefined ? null : bandOf(entry);
 }
 
 /**

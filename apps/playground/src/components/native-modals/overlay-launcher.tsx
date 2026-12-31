@@ -13,6 +13,7 @@ import { useRouter } from "expo-router";
 import { type ReactElement, type ReactNode, useState } from "react";
 import { Modal, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { StackedOverlays } from "./stacked-overlays";
 
 const IMAGES = [{ alt: "The app icon", id: "icon", source: require("../../../assets/icon.png") }];
 
@@ -35,6 +36,8 @@ export type OverlayLauncherProps = {
  * when it does not know how its route is presented. React Native's `Modal` is the
  * exception: it is a separate Android window, which neither the app's gesture
  * root nor its root host reaches, so it holds one of each.
+ *
+ * Back is first, where a toast at the foot of the screen cannot cover it.
  *
  * Every `testID` starts with `name`, since the screen that presented this one is
  * still mounted under it. Every pressable reports into `<name>-last`, so a check can tell an overlay
@@ -62,6 +65,9 @@ export function OverlayLauncher({ name, hasScreen = true, children }: OverlayLau
 		<>
 			<Text.Title testID={`${name}-title`}>{name}</Text.Title>
 			<Text testID={`${name}-last`}>{last}</Text>
+			<Button onPress={() => router.back()} testID={`${name}-back`} variant="ghost">
+				Back
+			</Button>
 			{children}
 
 			<BottomSheet>
@@ -151,6 +157,8 @@ export function OverlayLauncher({ name, hasScreen = true, children }: OverlayLau
 				</Popover.Content>
 			</Popover>
 
+			<StackedOverlays name={name} onPress={() => setLast("stack")} />
+
 			<Select
 				onValueChange={setFruit}
 				placeholder="Choose a fruit"
@@ -190,10 +198,6 @@ export function OverlayLauncher({ name, hasScreen = true, children }: OverlayLau
 				Image viewer and a toast
 			</Button>
 			<ImageViewer images={IMAGES} onOpenChange={setViewerOpen} open={isViewerOpen} />
-
-			<Button onPress={() => router.back()} testID={`${name}-back`} variant="ghost">
-				Back
-			</Button>
 		</>
 	);
 

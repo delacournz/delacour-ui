@@ -217,6 +217,24 @@ for (const { name, hasHost } of PRESENTATIONS) {
 			await expect(screen.getByTestId(id("title"))).toBeVisible();
 		});
 
+		test("a sheet from a dialog that was itself opened over a popover's sheet", async ({ device, screen }) => {
+			await open(screen, device, id("open-stack"), screen.getByTestId(id("stack-sheet")));
+			await open(screen, device, id("stack-sheet"), screen.getByTestId(id("stack-dialog")));
+			await open(screen, device, id("stack-dialog"), screen.getByTestId(id("stack-second")));
+			await touch(screen, device, screen.getByTestId(id("stack-drop-sheet")));
+			await expect(screen.getByTestId(id("stack-dialog"))).toBeHidden();
+			await open(screen, device, id("stack-second"), screen.getByTestId(id("stack-second-action")));
+			await touch(screen, device, screen.getByTestId(id("stack-second-action")));
+			if (device.isAndroid) await device.back();
+			else await touch(screen, device, screen.getByTestId(id("stack-second-close")));
+			await expect(screen.getByTestId(id("stack-second-action"))).toBeHidden();
+			await touch(screen, device, screen.getByTestId(id("stack-dialog-close")));
+			await expect(screen.getByTestId(id("stack-dialog-close"))).toBeHidden();
+			await screen.tapAt((await screen.getByTestId(id("title")).boundingBox()) ?? { x: 0, y: 0 });
+			await expect(screen.getByTestId(id("stack-sheet"))).toBeHidden();
+			await pressed(screen, "stack");
+		});
+
 		// A `Menu` is a native modal of its own. In the window layer, which a form
 		// sheet with no host falls back to, iOS has nothing to present it from.
 		test.skipIf(!hasHost && !IS_ANDROID)("a menu opened from a dialog", async ({ device, screen }) => {

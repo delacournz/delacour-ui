@@ -13,7 +13,8 @@ export type OverlayContextValue = {
 	present: (id: string, layer: OverlayLayer, isInApp: boolean, isPassive: boolean, hostName?: string) => void;
 	/**
 	 * Presents something that is not an overlay — a bottom sheet — over the
-	 * overlay on top, in that overlay's layer. Does nothing when no overlay is up.
+	 * overlay on top, in the band that overlay draws in. It is a modal whatever it
+	 * is over, a popover included. Does nothing when no overlay is up.
 	 */
 	presentAbove: (id: string, isInApp: boolean, hostName: string) => void;
 	/** A portal reports that its overlay started, or stopped, animating closed. */

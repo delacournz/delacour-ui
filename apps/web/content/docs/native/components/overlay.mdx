@@ -41,7 +41,8 @@ and an app with no overlay never has to build it.
   provider only when the other has not, so either order works — and there is never a second host
   with the same name.
 - **One z-order.** An overlay draws above the sheets already open; a popover, or a sheet, draws above
-  the dialog that opened it; a toast draws above everything. Within a layer the latest open is on top.
+  the dialog that opened it; a toast draws above everything. Within a layer the latest open is on top, and
+  a sheet or dialog always draws above the one it was opened from.
 - **One back button.** On Android, back closes the topmost dialog, drawer or popover and nothing
   under it. A toast never takes it.
 

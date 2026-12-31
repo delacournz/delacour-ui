@@ -404,6 +404,26 @@ describe("a sheet and an overlay", () => {
 		expect(zIndexOf("menu")).toBeGreaterThan(zIndexOf("dialog"));
 	});
 
+	test("a sheet opened from a dialog that was raised over a popover draws over that dialog and hides it", async () => {
+		function App({ step }: { step: number }): ReactElement {
+			return (
+				<>
+					<Panel layer="anchored" name="popover" />
+					{step === 1 || step === 2 ? <Sheet name="first" /> : null}
+					{step > 1 ? <Panel name="dialog" /> : null}
+					{step > 3 ? <Sheet name="second" /> : null}
+				</>
+			);
+		}
+		const view = await renderWithProviders(<App step={0} />, { wrapper: Providers });
+		for (const step of [1, 2, 3, 4]) await view.rerender(<App step={step} />);
+		expect(zIndexOf("dialog")).toBeGreaterThan(zIndexOf("popover"));
+		expect(zIndexOf("second")).toBeGreaterThan(zIndexOf("dialog"));
+		expect(screen.queryByTestId("dialog")).toBeNull();
+		expect(screen.queryByTestId("popover")).toBeNull();
+		expect(screen.getByTestId("second")).toBeOnTheScreen();
+	});
+
 	test("Android back closes a sheet over a dialog first, then the dialog", async () => {
 		const live: Parameters<typeof BackHandler.addEventListener>[1][] = [];
 		const spy = jest.spyOn(BackHandler, "addEventListener").mockImplementation((_event, handler) => {

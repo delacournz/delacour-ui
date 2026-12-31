@@ -23,7 +23,7 @@ imports an overlay never resolves it. The consequence is the same one thing to d
 | `use-overlay-host.ts` | `useOverlayHost` — `resolveOverlayHost` fed from the provider, the nearest host and the native-modal probe |
 | `overlay-scrim.tsx` | `Overlay.Scrim` — `bg-overlay`, opacity follows presence, hidden from assistive technology |
 | `overlay.context.tsx` | **Leaf.** `OverlayContext`, `OverlayHostContext`, `TeleportProvidedContext` and their hooks. `bottom-sheet/` imports it |
-| `overlay-registry.ts` | **Pure.** The z-order reducer, `zIndexOfOverlay`, `topOverlay`, `isTopOverlay`, `hasModalOverlay`, `hidesAppContent`, `topModalOverlay`, `isBelowTopModal`, `isModalOnTop`, `liveTopLayer`, `modalHostNames`, `OVERLAY_LAYER_BASE` |
+| `overlay-registry.ts` | **Pure.** The z-order reducer, `zIndexOfOverlay`, `topOverlay`, `isTopOverlay`, `hasModalOverlay`, `hidesAppContent`, `topModalOverlay`, `isBelowTopModal`, `isModalOnTop`, `liveTopBand`, `modalHostNames`, `OVERLAY_LAYER_BASE` |
 | `overlay-presence.ts` | **Pure.** `reducePresence` — `closed → entering → open → exiting → closed`; `isCurrentFinish` |
 | `overlay-teleport.ts` | **Pure.** `TELEPORT_INLINE`, `isTeleportInline` — whether teleport draws an overlay in place, as its Jest mock does |
 | `overlay.variants.ts` | `overlayVariants` (`scrim`), `OVERLAY_MOTION`, `OVERLAY_SCRIM_TOKEN` |
@@ -49,7 +49,7 @@ imports an overlay never resolves it. The consequence is the same one thing to d
   band the later open is on top, and a re-open brings an overlay forward. The number is base plus
   **rank** in the band, never the raw open counter, so a long session cannot walk a dialog into
   the popover band — a test opens five thousand to prove it. A sheet opened while
-  a dialog or popover is up joins this registry in that overlay's band, so it draws
+  a dialog or popover is up joins this registry in the band that overlay draws in, so it is
   over the dialog it was opened from. A sheet opened with nothing over it stays in its own.
 - **The registry entry lives exactly as long as `Overlay.Portal` is mounted.** Mount the portal
   only while `useOverlayPresence().isPresent`, and the registry, the z-order and the back button
@@ -170,10 +170,14 @@ that applies:
 - **`Screen` and `ImageViewer` get the host by context** (`hooks/use-native-modal.tsx`), because an
   import of this folder would make every `Screen` install teleport. A `Screen` inside a host adds none;
   the viewer `startsModal`, so it adds one over whatever host is above it.
-- **A sheet opened over an overlay is in this registry.** It joins the top overlay's band through
-  `presentAbove`, under an id `BottomSheetRoot` makes, so the root can tell its own entry from one over
-  it and keep Android back while it is on top. A modal opened after a sheet that is over a popover joins
-  the popover band too (`band`), or it would draw behind the sheet it came from.
+- **`layer` is what an overlay is, `band` is where it draws.** They differ for a modal opened over a
+  higher band. Only `zIndexOfOverlay` and `liveTopBand` read the band; back, focus, what is hidden and
+  which host is held read `layer`, so a dialog raised to the popover band is still a modal.
+- **A sheet opened over an overlay is in this registry.** It is a `modal` in the band the top overlay
+  draws in, through `presentAbove`, under an id `BottomSheetRoot` makes, so the root can tell its own entry from one over
+  it and keep Android back while it is on top. A modal opened while another
+  modal is in the popover band joins that band too, or it would draw behind the one it came from: a dialog
+  from a sheet over a popover, and a sheet or dialog from that dialog once the sheet is gone.
 - **An open overlay keeps its host.** One written outside every modal takes the topmost host when it
   opens, and moves only if that host unmounts. A modal presented over an open dialog covers it.
 - **The window layer is mounted for as long as the provider is.** Mounting it posts a layout-changed

@@ -11,7 +11,8 @@ to write:
 - A `Screen` inside a native modal hosts the overlays opened from it, and so does an open `ImageViewer`.
 - On iOS toasts draw in the window layer `react-native-screens` provides, above every native modal, and stay up
   when the modal they were raised in closes.
-- A sheet opened from a dialog draws above that dialog.
+- A sheet opened from a dialog draws above that dialog, and so does a dialog opened from a sheet, however many
+  are stacked and whatever closed in between.
 
 `Overlay.Host` is new, for a native modal with no `Screen` in it, such as a React Native `Modal`:
 

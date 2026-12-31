@@ -14,7 +14,7 @@ import { OverlayPortal } from "./overlay-portal";
 import {
 	hidesAppContent,
 	INITIAL_OVERLAY_REGISTRY,
-	liveTopLayer,
+	liveTopBand,
 	modalHostNames,
 	type OverlayRegistryAction,
 	type OverlayRegistryState,
@@ -64,8 +64,8 @@ function OverlayRoot({ children }: OverlayProviderProps): ReactElement {
 	}, []);
 	const presentAbove = useCallback<OverlayContextValue["presentAbove"]>(
 		(id, isInApp, hostName) => {
-			const layer = liveTopLayer(current.current);
-			if (layer !== null) apply({ type: "open", id, layer, isInApp, hostName, isSheet: true });
+			const band = liveTopBand(current.current);
+			if (band !== null) apply({ type: "open", id, layer: "modal", band, isInApp, hostName });
 		},
 		[apply]
 	);

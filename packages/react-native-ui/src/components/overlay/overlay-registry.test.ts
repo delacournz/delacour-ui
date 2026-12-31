@@ -6,7 +6,7 @@ import {
 	isBelowTopModal,
 	isModalOnTop,
 	isTopOverlay,
-	liveTopLayer,
+	liveTopBand,
 	modalHostNames,
 	OVERLAY_LAYER_BASE,
 	type OverlayRegistryState,
@@ -310,32 +310,128 @@ describe("isModalOnTop", () => {
 	});
 });
 
-describe("liveTopLayer", () => {
+describe("liveTopBand", () => {
 	test("is null with nothing open, so a sheet keeps its own band", () => {
-		expect(liveTopLayer(INITIAL_OVERLAY_REGISTRY)).toBeNull();
-		expect(liveTopLayer(apply({ type: "open", id: "toast", layer: "toast" }))).toBeNull();
+		expect(liveTopBand(INITIAL_OVERLAY_REGISTRY)).toBeNull();
+		expect(liveTopBand(apply({ type: "open", id: "toast", layer: "toast" }))).toBeNull();
 	});
 
-	test("is the layer of the overlay on top, so a sheet opened from it draws over it", () => {
+	test("is the band the overlay on top draws in", () => {
 		const dialog = apply({ type: "open", id: "dialog", layer: "modal" });
-		expect(liveTopLayer(dialog)).toBe("modal");
-		expect(liveTopLayer(reduceOverlayRegistry(dialog, { type: "open", id: "menu", layer: "anchored" }))).toBe(
+		expect(liveTopBand(dialog)).toBe("modal");
+		expect(liveTopBand(reduceOverlayRegistry(dialog, { type: "open", id: "menu", layer: "anchored" }))).toBe(
 			"anchored"
 		);
 	});
 
-	test("ignores an overlay that is leaving and one that is read past", () => {
-		const dialog = apply({ type: "open", id: "dialog", layer: "modal" });
-		expect(liveTopLayer(reduceOverlayRegistry(dialog, { type: "exiting", id: "dialog", isExiting: true }))).toBeNull();
-		expect(liveTopLayer(apply({ type: "open", id: "tip", layer: "anchored", isPassive: true }))).toBeNull();
+	test("is the band of a raised dialog, not the kind of overlay it is", () => {
+		expect(liveTopBand(raisedDialog())).toBe("anchored");
 	});
 
-	test("a sheet opened over a dialog draws above it, below a later dialog, and takes the back button", () => {
-		const both = apply({ type: "open", id: "dialog", layer: "modal" }, { type: "open", id: "sheet", layer: "modal" });
+	test("ignores an overlay that is leaving and one that is read past", () => {
+		const dialog = apply({ type: "open", id: "dialog", layer: "modal" });
+		expect(liveTopBand(reduceOverlayRegistry(dialog, { type: "exiting", id: "dialog", isExiting: true }))).toBeNull();
+		expect(liveTopBand(apply({ type: "open", id: "tip", layer: "anchored", isPassive: true }))).toBeNull();
+	});
+});
+
+/** What `presentAbove` does: a sheet joins the band of the overlay on top, or stays out with none up. */
+function openSheet(state: OverlayRegistryState, id: string): OverlayRegistryState {
+	const band = liveTopBand(state);
+	return band === null ? state : reduceOverlayRegistry(state, { type: "open", id, layer: "modal", band });
+}
+
+/** A popover, a sheet over it, a dialog over that, and the sheet closed: the dialog keeps the popover band. */
+function raisedDialog(): OverlayRegistryState {
+	const sheet = openSheet(apply({ type: "open", id: "popover", layer: "anchored" }), "sheet");
+	const dialog = reduceOverlayRegistry(sheet, { type: "open", id: "dialog", layer: "modal" });
+	return reduceOverlayRegistry(dialog, { type: "close", id: "sheet" });
+}
+
+describe("a sheet over an overlay", () => {
+	test("over a dialog draws above it, below a later dialog, and takes the back button", () => {
+		const both = openSheet(apply({ type: "open", id: "dialog", layer: "modal" }), "sheet");
 		expect(zIndexOfOverlay(both, "sheet")).toBeGreaterThan(zIndexOfOverlay(both, "dialog"));
 		expect(topOverlay(both)).toBe("sheet");
 		const later = reduceOverlayRegistry(both, { type: "open", id: "confirm", layer: "modal" });
 		expect(zIndexOfOverlay(later, "confirm")).toBeGreaterThan(zIndexOfOverlay(later, "sheet"));
+	});
+
+	test("over a dialog raised to the popover band draws above it and holds back and the screen reader", () => {
+		const state = openSheet(raisedDialog(), "second");
+		expect(zIndexOfOverlay(state, "second")).toBeGreaterThan(zIndexOfOverlay(state, "dialog"));
+		expect(topOverlay(state)).toBe("second");
+		expect(topModalOverlay(state)).toBe("second");
+		expect(isBelowTopModal(state, "dialog")).toBe(true);
+		expect(isBelowTopModal(state, "popover")).toBe(true);
+		expect(isModalOnTop(state, "dialog")).toBe(false);
+	});
+
+	test("the same order without the popover stays in the modal band", () => {
+		const dialog = apply({ type: "open", id: "dialog", layer: "modal" });
+		const state = openSheet(dialog, "second");
+		expect(zIndexOfOverlay(state, "second")).toBeGreaterThan(zIndexOfOverlay(state, "dialog"));
+		expect(zIndexOfOverlay(state, "second")).toBeLessThan(OVERLAY_LAYER_BASE.anchored);
+	});
+
+	test("a toast and a tooltip on top are read past", () => {
+		const covered = [
+			{ type: "open", id: "toast", layer: "toast" } as const,
+			{ type: "open", id: "tip", layer: "anchored", isPassive: true } as const,
+		].reduce(reduceOverlayRegistry, raisedDialog());
+		const state = openSheet(covered, "second");
+		expect(zIndexOfOverlay(state, "second")).toBeGreaterThan(zIndexOfOverlay(state, "dialog"));
+		expect(zIndexOfOverlay(state, "second")).toBeLessThan(zIndexOfOverlay(state, "toast"));
+	});
+
+	test("opened while the raised dialog exits, it is over the popover left up and over the dialog", () => {
+		const exiting = reduceOverlayRegistry(raisedDialog(), { type: "exiting", id: "dialog", isExiting: true });
+		const state = openSheet(exiting, "second");
+		expect(zIndexOfOverlay(state, "second")).toBeGreaterThan(zIndexOfOverlay(state, "dialog"));
+		expect(zIndexOfOverlay(state, "second")).toBeGreaterThan(zIndexOfOverlay(state, "popover"));
+	});
+
+	test("a second dialog opened from the second sheet is over all of it", () => {
+		const state = reduceOverlayRegistry(openSheet(raisedDialog(), "second"), {
+			type: "open",
+			id: "confirm",
+			layer: "modal",
+		});
+		expect(zIndexOfOverlay(state, "confirm")).toBeGreaterThan(zIndexOfOverlay(state, "second"));
+		expect(topOverlay(state)).toBe("confirm");
+		expect(isBelowTopModal(state, "second")).toBe(true);
+	});
+
+	test("over a popover is still a modal: the popover and the app are out of a screen reader's reach", () => {
+		const state = openSheet(apply({ type: "open", id: "popover", layer: "anchored", hostName: "screen" }), "sheet");
+		expect(topModalOverlay(state)).toBe("sheet");
+		expect(isBelowTopModal(state, "popover")).toBe(true);
+		expect(hidesAppContent(state)).toBe(true);
+		expect(modalHostNames(state)).toEqual(["root"]);
+	});
+});
+
+describe("a dialog raised to the popover band", () => {
+	test("is still a modal: it holds back, focus, the app and its host", () => {
+		const state = raisedDialog();
+		expect(topOverlay(state)).toBe("dialog");
+		expect(isModalOnTop(state, "dialog")).toBe(true);
+		expect(hasModalOverlay(state)).toBe(true);
+		expect(hidesAppContent(state)).toBe(true);
+		expect(topModalOverlay(state)).toBe("dialog");
+		expect(isBelowTopModal(state, "popover")).toBe(true);
+		expect(modalHostNames(state)).toEqual(["root"]);
+	});
+
+	test("a dialog opened from it draws over it, with no sheet left", () => {
+		const state = reduceOverlayRegistry(raisedDialog(), { type: "open", id: "confirm", layer: "modal" });
+		expect(zIndexOfOverlay(state, "confirm")).toBeGreaterThan(zIndexOfOverlay(state, "dialog"));
+		expect(isBelowTopModal(state, "dialog")).toBe(true);
+	});
+
+	test("keeps its band when it is opened again", () => {
+		const state = reduceOverlayRegistry(raisedDialog(), { type: "open", id: "dialog", layer: "modal" });
+		expect(zIndexOfOverlay(state, "dialog")).toBeGreaterThan(zIndexOfOverlay(state, "popover"));
 	});
 });
 

@@ -253,6 +253,16 @@ describe("BottomSheetProvider and screen readers", () => {
 		});
 	});
 
+	// Flattening is native, so Jest cannot see a field lose the focus; the
+	// `overlays` device suite does. This holds the flag that prevents it.
+	test("the view that hides the app is native from the start, so showing the app does not move it", async () => {
+		await renderWithProviders(<Text testID="page">page</Text>, { wrapper: BottomSheetProvider });
+		expect(screen.getByTestId("page").parent?.props).toMatchObject({
+			collapsable: false,
+			importantForAccessibility: "auto",
+		});
+	});
+
 	test("a modal sheet with no scrim still hides the app", async () => {
 		await withTeleportOutOfTree(async () => {
 			await renderWithProviders(<App overlay={false} />, { wrapper: Providers });

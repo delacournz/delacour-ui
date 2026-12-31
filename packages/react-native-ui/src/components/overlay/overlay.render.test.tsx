@@ -200,6 +200,14 @@ describe("OverlayProvider and screen readers", () => {
 		expect(screen.getByText("open kit")).toBeOnTheScreen();
 	});
 
+	test("the view that hides the app is native from the start, so showing the app does not move it", async () => {
+		await renderWithProviders(<Text testID="page">page</Text>, { wrapper: OverlayProvider });
+		expect(screen.getByTestId("page").parent?.props).toMatchObject({
+			collapsable: false,
+			importantForAccessibility: "auto",
+		});
+	});
+
 	test("an open modal hides the app content when teleport moves it out of the app", async () => {
 		await withTeleportOutOfTree(async () => {
 			await renderWithProviders(<Demo name="device" />, { wrapper: Provider });

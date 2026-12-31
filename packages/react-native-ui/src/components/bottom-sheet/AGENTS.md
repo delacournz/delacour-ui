@@ -151,6 +151,10 @@ read those before touching behaviour, because behaviour is not here.
   than a class, so the padding is inside the box the snap point measures; the
   `stickyFooter` slot carries the gutter, the surface and the hairline, and
   the test asserts it carries no vertical padding.
+- **The view `BottomSheetProvider` puts around the app is `collapsable={false}`.** With only a layout
+  style it is no native view until it hides the app, so a closing sheet took it away again and moved the
+  whole app to another native parent. A field focused in `onOpenChange(false)` or by a pick then lost
+  the focus and its keyboard, on iOS and Android. `warden e2e overlays --specs focus` covers it.
 - **A modal sheet hides the app from screen readers, scrim or not.** The engine's
   panel `accessibilityViewIsModal` hides only its siblings in the teleport host,
   not the app, and a sheet is in `OverlayProvider`'s registry only when opened over an overlay. So while a

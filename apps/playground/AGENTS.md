@@ -266,6 +266,9 @@ that writes its own `Overlay.Host`. The `overlays` suite drives it: `warden e2e 
 then `--platform android`. One at a time, and with no edits meanwhile: a change Metro sees raises a
 "Refreshing…" window that swallows the next press.
 
+Its second spec, `focus`, runs on `/native-modals/focus` and the modal it presents: a field that takes
+the focus as a sheet, select, dialog, drawer or popover closes has to keep it. Run it alone with `--specs focus`.
+
 ### Adding a demo
 
 1. Write `src/demos/<component>/<name>.tsx` — the contract, the import

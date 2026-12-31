@@ -28,6 +28,11 @@ export type BottomSheetProviderProps = Omit<HeadlessProviderProps, "hasPortalPro
  * `OverlayProvider` does the same for dialogs; the two registries are
  * separate, so each hides for its own.
  *
+ * **`collapsable={false}` is load-bearing.** React Native draws a view that only
+ * lays out its children as no native view at all, and hiding it makes it one. So
+ * a sheet that closed took that view away and moved the whole app to another
+ * native parent, and a field focused as it closed lost the focus and its keyboard.
+ *
  * The overlay folder's context file is a leaf (rule 3): it imports nothing but
  * React, so this cross-folder import cannot close a cycle.
  *
@@ -66,6 +71,7 @@ export function BottomSheetProvider({ children }: BottomSheetProviderProps): Rea
 				<BottomSheetModalContext.Provider value={modal}>
 					<View
 						accessibilityElementsHidden={isAppHidden}
+						collapsable={false}
 						importantForAccessibility={isAppHidden ? "no-hide-descendants" : "auto"}
 						style={styles.fill}
 					>

@@ -134,6 +134,12 @@ export const COMPONENTS: readonly ComponentEntry[] = [
 		blurb: "A number between a minus and a plus \u2014 tap, hold to repeat, or type.",
 	},
 	{
+		slug: "number-pad",
+		name: "NumberPad",
+		group: "Forms",
+		blurb: "Digits on the screen \u2014 a dialler, a PIN entry or an amount, with a hardware keyboard too.",
+	},
+	{
 		slug: "markdown-editor",
 		name: "MarkdownEditor",
 		group: "Forms",

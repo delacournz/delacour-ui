@@ -3781,6 +3781,185 @@ export const install = {
 			},
 		],
 	},
+	"number-pad": {
+		name: "number-pad",
+		title: "NumberPad",
+		description: "A pad of digits: a dialler, a PIN entry or an amount, with letters, alternates and hold-to-delete.",
+		importPath: "@delacour/react-native-ui/number-pad",
+		exportName: "NumberPad",
+		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
+		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
+		dev: [],
+		fileCount: 47,
+		groups: [
+			{
+				name: "number-pad",
+				title: "Number Pad",
+				kind: "self",
+				files: [
+					{ source: "packages/react-native-ui/src/components/number-pad/AGENTS.md", target: "src/components/ui/number-pad/AGENTS.md" },
+					{ source: "packages/react-native-ui/src/components/number-pad/index.ts", target: "src/components/ui/number-pad/index.ts" },
+					{ source: "packages/react-native-ui/src/components/number-pad/number-pad-action.tsx", target: "src/components/ui/number-pad/number-pad-action.tsx" },
+					{ source: "packages/react-native-ui/src/components/number-pad/number-pad-backspace.tsx", target: "src/components/ui/number-pad/number-pad-backspace.tsx" },
+					{ source: "packages/react-native-ui/src/components/number-pad/number-pad-hardware-field.tsx", target: "src/components/ui/number-pad/number-pad-hardware-field.tsx" },
+					{ source: "packages/react-native-ui/src/components/number-pad/number-pad-key.tsx", target: "src/components/ui/number-pad/number-pad-key.tsx" },
+					{ source: "packages/react-native-ui/src/components/number-pad/number-pad-keys.tsx", target: "src/components/ui/number-pad/number-pad-keys.tsx" },
+					{ source: "packages/react-native-ui/src/components/number-pad/number-pad-row.tsx", target: "src/components/ui/number-pad/number-pad-row.tsx" },
+					{ source: "packages/react-native-ui/src/components/number-pad/number-pad-spacer.tsx", target: "src/components/ui/number-pad/number-pad-spacer.tsx" },
+					{ source: "packages/react-native-ui/src/components/number-pad/number-pad-value.tsx", target: "src/components/ui/number-pad/number-pad-value.tsx" },
+					{ source: "packages/react-native-ui/src/components/number-pad/number-pad.context.tsx", target: "src/components/ui/number-pad/number-pad.context.tsx" },
+					{ source: "packages/react-native-ui/src/components/number-pad/number-pad.editing.ts", target: "src/components/ui/number-pad/number-pad.editing.ts" },
+					{ source: "packages/react-native-ui/src/components/number-pad/number-pad.tsx", target: "src/components/ui/number-pad/number-pad.tsx" },
+					{ source: "packages/react-native-ui/src/components/number-pad/number-pad.variants.ts", target: "src/components/ui/number-pad/number-pad.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/number-pad/use-key-repeat.ts", target: "src/components/ui/number-pad/use-key-repeat.ts" },
+				],
+			},
+			{
+				name: "icon",
+				title: "Icon",
+				kind: "component",
+				files: [
+					{ source: "packages/react-native-ui/src/components/icon/AGENTS.md", target: "src/components/ui/icon/AGENTS.md" },
+					{ source: "packages/react-native-ui/src/components/icon/icon.context.tsx", target: "src/components/ui/icon/icon.context.tsx" },
+					{ source: "packages/react-native-ui/src/components/icon/icon.tsx", target: "src/components/ui/icon/icon.tsx" },
+					{ source: "packages/react-native-ui/src/components/icon/icon.variants.ts", target: "src/components/ui/icon/icon.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/icon/index.ts", target: "src/components/ui/icon/index.ts" },
+				],
+			},
+			{
+				name: "pressable",
+				title: "Pressable",
+				kind: "component",
+				files: [
+					{ source: "packages/react-native-ui/src/components/pressable/AGENTS.md", target: "src/components/ui/pressable/AGENTS.md" },
+					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
+					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+				],
+			},
+			{
+				name: "text",
+				title: "Text",
+				kind: "component",
+				files: [
+					{ source: "packages/react-native-ui/src/components/text/AGENTS.md", target: "src/components/ui/text/AGENTS.md" },
+					{ source: "packages/react-native-ui/src/components/text/index.ts", target: "src/components/ui/text/index.ts" },
+					{ source: "packages/react-native-ui/src/components/text/text.context.tsx", target: "src/components/ui/text/text.context.tsx" },
+					{ source: "packages/react-native-ui/src/components/text/text.tsx", target: "src/components/ui/text/text.tsx" },
+					{ source: "packages/react-native-ui/src/components/text/text.variants.ts", target: "src/components/ui/text/text.variants.ts" },
+				],
+			},
+			{
+				name: "styles",
+				title: "Styles",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/styles/base.css", target: "src/styles/base.css" },
+					{ source: "packages/react-native-ui/src/styles/index.css", target: "src/styles/index.css" },
+					{ source: "packages/react-native-ui/src/styles/theme.css", target: "src/styles/theme.css" },
+					{ source: "packages/react-native-ui/src/styles/tokens.css", target: "src/styles/tokens.css" },
+					{ source: "packages/react-native-ui/src/styles/tokens.ts", target: "src/styles/tokens.ts" },
+					{ source: "packages/react-native-ui/src/uniwind-env.d.ts", target: "src/styles/uniwind-env.d.ts" },
+				],
+			},
+			{
+				name: "cn",
+				title: "cn",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/cn.ts", target: "src/lib/cn.ts" },
+				],
+			},
+			{
+				name: "tv",
+				title: "tv",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/tv.ts", target: "src/lib/tv.ts" },
+				],
+			},
+			{
+				name: "color",
+				title: "isLiteralColor",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/color.ts", target: "src/lib/color.ts" },
+				],
+			},
+			{
+				name: "use-theme-color",
+				title: "useThemeColor",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-theme-color.ts", target: "src/hooks/use-theme-color.ts" },
+				],
+			},
+			{
+				name: "icons",
+				title: "Icons",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/icons/central.ts", target: "src/lib/icons/central.ts" },
+				],
+			},
+			{
+				name: "labels",
+				title: "labels",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/labels.ts", target: "src/lib/labels.ts" },
+				],
+			},
+			{
+				name: "compose-refs",
+				title: "composeRefs",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/compose-refs.ts", target: "src/lib/compose-refs.ts" },
+				],
+			},
+			{
+				name: "merge-props",
+				title: "mergeProps",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/merge-props.ts", target: "src/lib/merge-props.ts" },
+				],
+			},
+			{
+				name: "announce",
+				title: "announce",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/announce.ts", target: "src/lib/announce.ts" },
+				],
+			},
+			{
+				name: "use-announce",
+				title: "useAnnounce",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-announce.ts", target: "src/hooks/use-announce.ts" },
+				],
+			},
+			{
+				name: "use-controllable-state",
+				title: "useControllableState",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-controllable-state.ts", target: "src/hooks/use-controllable-state.ts" },
+				],
+			},
+			{
+				name: "use-labels",
+				title: "useLabels",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-labels.tsx", target: "src/hooks/use-labels.tsx" },
+				],
+			},
+		],
+	},
 	"markdown-editor": {
 		name: "markdown-editor",
 		title: "MarkdownEditor",

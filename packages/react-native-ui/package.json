@@ -89,6 +89,7 @@
 		"./message-scroller": "./src/components/message-scroller/index.ts",
 		"./meter": "./src/components/meter/index.ts",
 		"./number-input": "./src/components/number-input/index.ts",
+		"./number-pad": "./src/components/number-pad/index.ts",
 		"./otp-input": "./src/components/otp-input/index.ts",
 		"./overlay": "./src/components/overlay/index.ts",
 		"./page-header": "./src/components/page-header/index.ts",

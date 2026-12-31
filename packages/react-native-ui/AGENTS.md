@@ -225,6 +225,7 @@ a merged container still decides its own actions rather than relying on the warn
 | [PageHeader](src/components/page-header/AGENTS.md) | `@delacour/react-native-ui/page-header` | A cover, an overlapping avatar, a title block, actions and stats — the head of a profile |
 | [OtpInput](src/components/otp-input/AGENTS.md) | `@delacour/react-native-ui/otp-input` | A one-time code or PIN — cells drawn over one hidden field, with autofill and paste |
 | [NumberInput](src/components/number-input/AGENTS.md) | `@delacour/react-native-ui/number-input` | A number between a minus and a plus — tap, hold to repeat, or type |
+| [NumberPad](src/components/number-pad/AGENTS.md) | `@delacour/react-native-ui/number-pad` | A pad of digits — a dialler, a PIN entry or an amount, with alternates, hold to delete and a hardware keyboard |
 | [Planner](src/components/planner/AGENTS.md) | `@delacour/react-native-ui/planner` | A month of days, each showing what falls on it, with a details sheet |
 | [Menu](src/components/menu/AGENTS.md) | `@delacour/react-native-ui/menu` | A list of actions dropped from the control that opens it |
 | [Overlay](src/components/overlay/AGENTS.md) | `@delacour/react-native-ui/overlay` | The provider, portal, scrim, presence and back button every overlay is drawn with |
@@ -501,6 +502,8 @@ in Tailwind's own namespaces, so they compile to ordinary utilities:
 | `--spacing-navbar-row` | `h-navbar-row` | the navbar's control row, without its safe-area band |
 | `--spacing-screen-gutter` | `px-screen-gutter` | the gutter `Screen.Header`, `Screen.Navbar` and content share |
 | `--spacing-fab-*` | `size-fab-md`, `h-fab-md` | a floating action button's circle, and an extended one's height |
+| `--spacing-number-pad-*` | `size-number-pad-md`, `h-number-pad-md` | a number pad's circular key, and a filled one's height |
+| `--text-number-pad-*` | `text-number-pad-md` | the digit on it |
 
 **The generic corner scale is derived, not enumerated.** `rounded-xs` through
 `rounded-4xl` are multiples of one `--radius` — shadcn's own scale — declared

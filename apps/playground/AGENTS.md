@@ -720,6 +720,7 @@ disabled one, that a list opens where it should, and what a press does when the 
 | `src/lib/layout-fixture.ts` | The case names and testIDs, shared by the route and the spec |
 | `e2e/components/layout.e2e.ts` | The spec. It compares frames, never screenshots |
 | `src/app/e2e/press.tsx`, `src/lib/press-fixture.ts`, `e2e/components/press.e2e.ts` | The same three for `Pressable`: retention, its bound, and `fireOn`, each beside a default key given the same drag |
+| `src/app/e2e/number-pad.tsx`, `src/lib/number-pad-fixture.ts`, `e2e/components/number-pad.e2e.ts` | The same three for `NumberPad`: roll-off, press-in, the held `0`, and the backspace's repeat and clear |
 
 It runs the `simulator` build kind: a Release build with this worktree's JS repacked in, and no Metro.
 Signoff and CI do not run it, so run it by hand after a change to how a component measures itself or

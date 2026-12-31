@@ -719,6 +719,8 @@ disabled one, that a list opens where it should. The render suites in `react-nat
 | `src/app/e2e/layout.tsx` | The fixture route, one component per `?case=`. Reached by deep link only |
 | `src/lib/layout-fixture.ts` | The case names and testIDs, shared by the route and the spec |
 | `e2e/components/layout.e2e.ts` | The spec. It compares frames, never screenshots |
+| `src/app/e2e/scrim.tsx`, `src/lib/scrim-fixture.ts` | The scrim fixture: a row that counts its presses under a clear sheet overlay, a clear dialog scrim or a popover |
+| `e2e/components/scrim.e2e.ts` | A tap on a clear scrim never reaches the row behind. Run it on Android, where Gesture Handler does its own search for the view under a touch |
 
 It runs the `simulator` build kind: a Release build with this worktree's JS repacked in, and no Metro.
 Signoff and CI do not run it, so run it by hand after a change to how a component measures itself or

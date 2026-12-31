@@ -12,6 +12,7 @@ import {
 	resolveFieldLabelHidden,
 	resolveFieldLabelText,
 	resolveFieldTextColor,
+	resolveTextFieldAccessibility,
 } from "./field.variants";
 
 /**
@@ -401,5 +402,56 @@ describe("resolveFieldLabelHidden", () => {
 		expect(resolveFieldLabelHidden({ isClaimed: true, labelText: "Email" })).toBe(true);
 		expect(resolveFieldLabelHidden({ isClaimed: false, labelText: "Email" })).toBe(false);
 		expect(resolveFieldLabelHidden({ isClaimed: true, labelText: null })).toBe(false);
+	});
+});
+
+/** TalkBack reads a field's content description in place of its text, and React Native makes the label one. */
+describe("resolveTextFieldAccessibility", () => {
+	const android = (
+		given: Omit<Parameters<typeof resolveTextFieldAccessibility>[0], "platform" | "isEmpty"> & { isEmpty?: boolean }
+	) => resolveTextFieldAccessibility({ isEmpty: false, ...given, platform: "android" });
+
+	test("Android: the name leads the hint, which is read after the text, and the label is cleared", () => {
+		expect(android({ accessibilityLabel: "Email" })).toEqual({ accessibilityHint: "Email", accessibilityLabel: "" });
+		expect(android({ accessibilityHint: "Invalid: Too short", accessibilityLabel: "Email, required" })).toEqual({
+			accessibilityHint: "Email, required. Invalid: Too short",
+			accessibilityLabel: "",
+		});
+	});
+
+	test("Android: busy goes, being joined to the description too, and the other states stay", () => {
+		const given = { accessibilityLabel: "Search", accessibilityState: { busy: true, disabled: true } };
+		expect(android(given).accessibilityState).toEqual({ disabled: true });
+	});
+
+	test("Android: a name the empty field already shows as its placeholder is not said twice", () => {
+		const given = { accessibilityLabel: "Search", placeholder: "Search" };
+		expect(android({ ...given, isEmpty: true }).accessibilityHint).toBeUndefined();
+		expect(android(given).accessibilityHint).toBe("Search");
+		expect(android({ ...given, isEmpty: true, placeholder: "Orders" }).accessibilityHint).toBe("Search");
+	});
+
+	test("Android: an empty field with no placeholder keeps its label, there being nothing for it to hide", () => {
+		const given = { accessibilityHint: "Digits only", accessibilityLabel: "Phone" };
+		expect(android({ ...given, isEmpty: true })).toEqual(given);
+		expect(android({ ...given, isEmpty: true, placeholder: "" })).toEqual(given);
+	});
+
+	test("a field with no name, or one that speaks its own value, keeps what it was given", () => {
+		const unnamed = { accessibilityHint: "Digits only" };
+		expect(android(unnamed)).toEqual(unnamed);
+		const adjustable = { accessibilityLabel: "Guests", accessibilityValue: { text: "3" } };
+		expect(android(adjustable)).toEqual(adjustable);
+	});
+
+	test("iOS: nothing changes", () => {
+		const given = {
+			accessibilityHint: "Return sends",
+			accessibilityLabel: "Message",
+			accessibilityState: { busy: true },
+		};
+		expect(resolveTextFieldAccessibility({ ...given, isEmpty: true, placeholder: "Message", platform: "ios" })).toEqual(
+			given
+		);
 	});
 });

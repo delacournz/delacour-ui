@@ -11,6 +11,7 @@ import {
 } from "react";
 import {
 	AccessibilityInfo,
+	Platform,
 	TextInput,
 	type TextInputInstance,
 	type TextInputKeyPressEvent,
@@ -22,6 +23,7 @@ import { useLabels } from "../../hooks/use-labels";
 import type { TagInputLabels } from "../../lib/labels";
 import type { ChipVariant } from "../chip/chip.variants";
 import { useFieldContext } from "../field/field.context";
+import { resolveTextFieldAccessibility, type TextFieldAccessibilityProps } from "../field/field.variants";
 import { useFieldControlAccessibility } from "../field/field-control";
 import type { InputProps } from "../input";
 import {
@@ -213,6 +215,37 @@ export type TagInputProps = Omit<
 	ref?: Ref<TagInputHandle>;
 };
 
+/**
+ * What the field says about itself: its name, how many tags there are, and its hint.
+ *
+ * The count is the field's value on iOS. Android would read a value's text in
+ * place of what is being typed, so there it joins the name.
+ */
+function resolveTagInputSpoken({
+	accessibilityHint,
+	accessibilityLabel,
+	isEmpty,
+	placeholder,
+	tagCount,
+}: {
+	accessibilityHint: string | undefined;
+	accessibilityLabel: string | undefined;
+	isEmpty: boolean;
+	placeholder: string | undefined;
+	tagCount: string;
+}): TextFieldAccessibilityProps {
+	if (Platform.OS !== "android") {
+		return { accessibilityHint, accessibilityLabel, accessibilityValue: { text: tagCount } };
+	}
+	return resolveTextFieldAccessibility({
+		accessibilityHint,
+		accessibilityLabel: accessibilityLabel ? `${accessibilityLabel}, ${tagCount}` : tagCount,
+		isEmpty,
+		placeholder,
+		platform: Platform.OS,
+	});
+}
+
 function TagInputRoot({
 	value,
 	defaultValue,
@@ -296,6 +329,14 @@ function TagInputRoot({
 		accessibilityHint,
 		accessibilityLabel,
 		isInvalid: resolvedIsInvalid,
+	});
+
+	const spoken = resolveTagInputSpoken({
+		accessibilityHint: fieldA11y.accessibilityHint,
+		accessibilityLabel: fieldA11y.accessibilityLabel,
+		isEmpty: draft === "",
+		placeholder: tags.length === 0 ? placeholder : undefined,
+		tagCount: resolveTagsAccessibilityLabel(tags.length, labels),
 	});
 
 	const options: TagInputCommitOptions = {
@@ -462,10 +503,8 @@ function TagInputRoot({
 					))}
 					{isHidden ? null : (
 						<TextInput
-							accessibilityHint={fieldA11y.accessibilityHint}
-							accessibilityLabel={fieldA11y.accessibilityLabel}
+							{...spoken}
 							accessibilityLabelledBy={fieldA11y.accessibilityLabelledBy}
-							accessibilityValue={{ text: resolveTagsAccessibilityLabel(tags.length, labels) }}
 							autoCapitalize="none"
 							autoCorrect={false}
 							className={resolveTagInputFieldClass({ size })}

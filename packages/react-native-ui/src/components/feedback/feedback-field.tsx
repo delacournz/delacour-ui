@@ -1,5 +1,6 @@
 import { type ReactElement, useCallback } from "react";
-import { TextInput, type TextInputProps } from "react-native";
+import { Platform, TextInput, type TextInputProps } from "react-native";
+import { resolveTextFieldAccessibility } from "../field/field.variants";
 import { useFieldControlAccessibility } from "../field/field-control";
 import { resolvePlaceholderAccentClass, resolveSelectionAccentClass } from "../input/input.variants";
 import { useFeedbackPart } from "./feedback.context";
@@ -69,10 +70,15 @@ export function FeedbackField({
 
 	return (
 		<TextInput
-			accessibilityHint={a11y.accessibilityHint}
-			accessibilityLabel={a11y.accessibilityLabel}
+			{...resolveTextFieldAccessibility({
+				accessibilityHint: a11y.accessibilityHint,
+				accessibilityLabel: a11y.accessibilityLabel,
+				accessibilityState: { disabled: isReadOnly },
+				isEmpty: value === "",
+				placeholder,
+				platform: Platform.OS,
+			})}
 			accessibilityLabelledBy={a11y.accessibilityLabelledBy}
-			accessibilityState={{ disabled: isReadOnly }}
 			className={feedbackVariants().field({ className })}
 			cursorColorClassName={selectionAccent}
 			placeholderTextColorClassName={resolvePlaceholderAccentClass()}

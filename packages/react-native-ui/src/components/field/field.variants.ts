@@ -272,6 +272,69 @@ export function resolveFieldControlAccessibility({
 	};
 }
 
+/** The accessibility props of a text field that say something about it. */
+export type TextFieldAccessibilityProps = {
+	accessibilityHint?: string;
+	accessibilityLabel?: string;
+	accessibilityState?: {
+		busy?: boolean;
+		checked?: boolean | "mixed";
+		disabled?: boolean;
+		expanded?: boolean;
+		selected?: boolean;
+	};
+	accessibilityValue?: { max?: number; min?: number; now?: number; text?: string };
+};
+
+/**
+ * The same props, moved so that Android's screen reader still reads the text in the field.
+ *
+ * React Native turns a label, a busy state and a value's text into the view's
+ * content description, and TalkBack reads that **in place of** the text: a
+ * field named "Email" that held an address was read as "Email. Edit box". The
+ * hint is read after the text, so the name leads the hint instead:
+ * "robin@example.com. Edit box. Email".
+ *
+ * - The label is `""` and not left out. React Native never clears a description
+ *   it has set, unless it is given another.
+ * - An empty field with no placeholder keeps its label. There is no text to
+ *   hide, and TalkBack skips a hint that has nothing before it.
+ * - A name the empty field already shows as its placeholder is left out, or it
+ *   would be read twice.
+ * - A field with an `accessibilityValue` says its own value, as `NumberInput`
+ *   does, and keeps its props.
+ *
+ * iOS reads the label and the text both, and keeps its props.
+ *
+ * Pure, so every branch is unit-testable. See AGENTS.md.
+ */
+export function resolveTextFieldAccessibility({
+	isEmpty,
+	placeholder,
+	platform,
+	...given
+}: TextFieldAccessibilityProps & {
+	/** Whether the field holds no text. */
+	isEmpty: boolean;
+	placeholder?: string;
+	platform: string;
+}): TextFieldAccessibilityProps {
+	const { accessibilityHint, accessibilityLabel: name, accessibilityState, accessibilityValue } = given;
+	if (platform !== "android" || !name || accessibilityValue !== undefined) return given;
+	if (isEmpty && !placeholder) return given;
+
+	const isNameShown = isEmpty && name === placeholder;
+	const resolved: TextFieldAccessibilityProps = {
+		accessibilityHint: joinSentences([isNameShown ? null : name, accessibilityHint ?? null]),
+		accessibilityLabel: "",
+	};
+	if (accessibilityState) {
+		const { busy: _busy, ...state } = accessibilityState;
+		resolved.accessibilityState = state;
+	}
+	return resolved;
+}
+
 /** Joins hint parts into sentences, adding a full stop only where a part has no closing punctuation. */
 function joinSentences(parts: ReadonlyArray<string | null>): string | undefined {
 	const present = parts

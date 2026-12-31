@@ -136,6 +136,21 @@ describe("Feedback", () => {
 		expect(screen.getByLabelText("Your message")).toBeOnTheScreen();
 	});
 
+	test("Android: the field's name is read after its text, not in its place", async () => {
+		const originalOS = Platform.OS;
+		Object.defineProperty(Platform, "OS", { configurable: true, get: () => "android" });
+		try {
+			await renderWithProviders(<Harness defaultOpen defaultValue="Too slow" />, { wrapper: Overlays });
+			expect(field().props).toMatchObject({
+				accessibilityHint: "What should we fix first?",
+				accessibilityLabel: "",
+				accessibilityState: { disabled: false },
+			});
+		} finally {
+			Object.defineProperty(Platform, "OS", { configurable: true, get: () => originalOS });
+		}
+	});
+
 	test("the field falls back to the title, then the placeholder, outside a Field", async () => {
 		await renderWithProviders(<Harness defaultOpen />, { wrapper: Overlays });
 		expect(field()).toHaveProp("accessibilityLabel", "What should we fix first?");

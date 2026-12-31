@@ -103,6 +103,10 @@
 				{
 					"from": "../overlay",
 					"to": "@registry/ui/overlay"
+				},
+				{
+					"from": "../overlay/overlay-touch-blocker",
+					"to": "@registry/ui/overlay/overlay-touch-blocker"
 				}
 			]
 		},

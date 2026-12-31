@@ -18,6 +18,7 @@ imports an overlay never resolves it. The consequence is the same one thing to d
 | `overlay.tsx` | `Overlay` — the root is the provider: teleport's `PortalProvider` (skipped when one is already above), the registry and the touch-start fan-out; the `Object.assign` names `Portal` and `Scrim`. `OverlayProvider` is the same component, under the name a root layout reads best with |
 | `overlay-portal.tsx` | `Overlay.Portal` — registers while mounted, reports `isExiting`, takes `isPassive` for an overlay read past (a tooltip), teleports to `"root"` in a `box-none` absolute fill carrying the registry's `zIndex`; inline without a provider |
 | `overlay-scrim.tsx` | `Overlay.Scrim` — `bg-overlay`, opacity follows presence, hidden from assistive technology |
+| `overlay-touch-blocker.tsx` | `OverlayTouchBlocker` — internal. The clear view that makes a full-screen React Native `Pressable` block touches on Android whatever its colour; `Overlay.Scrim` and `Popover.Content` render it |
 | `overlay.context.tsx` | **Leaf.** `OverlayContext`, `TeleportProvidedContext` and their hooks. `bottom-sheet/` imports it |
 | `overlay-registry.ts` | **Pure.** The z-order reducer, `zIndexOfOverlay`, `topOverlay`, `isTopOverlay`, `hasModalOverlay`, `hidesAppContent`, `topModalOverlay`, `isBelowTopModal`, `isModalOnTop`, `OVERLAY_LAYER_BASE` |
 | `overlay-presence.ts` | **Pure.** `reducePresence` — `closed → entering → open → exiting → closed`; `isCurrentFinish` |
@@ -26,7 +27,7 @@ imports an overlay never resolves it. The consequence is the same one thing to d
 | `use-overlay-presence.ts` | `useOverlayPresence` — keeps an overlay mounted through its exit, drives `progress` 0 → 1 |
 | `use-overlay-modal-accessibility.ts` | `useOverlayModalAccessibility` — `hooks/use-modal-accessibility` with `isOnTop` read from the registry by `isModalOnTop` |
 | `use-overlay-back-handler.ts` | `useOverlayBackHandler` — Android back, only while the overlay is the top |
-| `overlay.render.test.tsx` | Mounted under Jest — provider and portal mounting, registry entry and z-order while mounted, scrim semantics and dismiss, app content hidden behind a modal only when teleport moves it out and reachable again while it exits, a dialog under another dialog hidden, presence unmount after exit and one timing per transition under owner re-renders, back handler (top-only, toast excluded), touch fan-out |
+| `overlay.render.test.tsx` | Mounted under Jest — provider and portal mounting, registry entry and z-order while mounted, scrim semantics, dismiss and touch blocker, app content hidden behind a modal only when teleport moves it out and reachable again while it exits, a dialog under another dialog hidden, presence unmount after exit and one timing per transition under owner re-renders, back handler (top-only, toast excluded), touch fan-out |
 | `*.test.ts` | The registry, the presence machine, the scrim token and the motion constants |
 
 ## Design
@@ -71,6 +72,12 @@ imports an overlay never resolves it. The consequence is the same one thing to d
   It always takes the touch, even with no `onDismiss`, because the app under a non-dismissible
   dialog must not be pressable. It is hidden from assistive technology; a screen reader user
   dismisses through the panel's `onAccessibilityEscape` or the back button.
+- **A clear scrim still blocks.** On Android, Gesture Handler searches the views under a touch by
+  itself, and one with no handler stops the search only when it has a background drawable. React
+  Native makes none for `transparent`, so a `Pressable` row behind a clear scrim took the tap that
+  closed the overlay. `OverlayTouchBlocker`, inside the scrim, is a `collapsable={false}` view in
+  white at zero alpha: it has the drawable and paints nothing. Any new full-screen catcher built on
+  React Native's `Pressable` needs it; one built on this library's has a handler and does not.
 - **A modal overlay hides the app from screen readers.** Teleport's `"root"` host is a sibling of
   the provider's content `View`, so a panel's `accessibilityViewIsModal` hides only its siblings in
   the host, and VoiceOver or TalkBack could still reach the app behind a dialog. While

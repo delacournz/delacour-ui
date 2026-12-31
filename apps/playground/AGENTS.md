@@ -551,7 +551,8 @@ them with the unchanged entries, renders `manifest.ts`, prunes and checks the bu
 fragment, or one whose hash no longer matches, fails the run by name and keeps its previous entry;
 the evidence is in warden's batch directory, which the script prints.
 
-**What the flow helper gives a body.** `f.tap(id)`, `f.tapText`, `f.tapAt(nx, ny)`,
+**What the flow helper gives a body.** `f.tap(id)`, `f.tapCentre(id)` (no check for
+what covers it), `f.tapText`, `f.tapAt(nx, ny)`,
 `f.longPress(id, ms)`, `f.swipe(from, by, { durationMs, momentum })`, `f.type(id, text)`,
 `f.press(id, key, times)`, `f.visible`, `f.hidden`, `f.containsText`, `f.gesture(events)` and
 `f.wait(ms)` — plus the raw `screen`, `device` and `app` fixtures and the window size for anything

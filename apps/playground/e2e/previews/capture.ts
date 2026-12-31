@@ -87,6 +87,11 @@ export type Flow = {
 	/** Holds still. A capture paces itself by the clock on purpose: the clip is the point. */
 	wait(ms: number): Promise<void>;
 	tap(id: string): Promise<void>;
+	/**
+	 * Taps the middle of the target without asking what covers it. For a control `tap` wrongly finds covered: iOS gives
+	 * a list's scroll bar a frame 30 points wide, over a pinned header's buttons, though a touch there is the button's.
+	 */
+	tapCentre(id: string): Promise<void>;
 	tapText(text: string): Promise<void>;
 	tapAt(nx: number, ny: number): Promise<void>;
 	longPress(id: string, durationMs?: number): Promise<void>;
@@ -249,7 +254,11 @@ async function openKeyboard(screen: Screen, id: string): Promise<Locator> {
  */
 async function pressKey(screen: Screen, key: Locator): Promise<void> {
 	await key.waitFor({ state: "visible", timeout: KEYBOARD_TIMEOUT_MS });
-	const box = await key.boundingBox();
+	await tapMiddle(screen, key);
+}
+
+async function tapMiddle(screen: Screen, target: Locator): Promise<void> {
+	const box = await target.boundingBox();
 	await screen.tapAt({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
 }
 
@@ -298,6 +307,7 @@ function makeFlow(fixtures: { screen: Screen; device: Device; app: App }, window
 		window,
 		wait: sleep,
 		tap: (id) => screen.getByTestId(id).tap(),
+		tapCentre: (id) => tapMiddle(screen, screen.getByTestId(id)),
 		tapText: (text) => screen.getByText(text, { exact: false }).tap(),
 		tapAt: (nx, ny) => screen.tapAt(toPoint(nx, ny, window)),
 		longPress: (id, durationMs) => screen.getByTestId(id).longPress(durationMs === undefined ? {} : { durationMs }),

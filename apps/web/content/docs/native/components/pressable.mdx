@@ -98,6 +98,9 @@ A retained press also has no time limit, unless there is an `onLongPress` to tak
 double-tap still presses once. A press fired this way cannot be backed out of and fires at the start
 of a scroll, so keep it for keys that sit outside a scrollable.
 
+With an `onLongPress` as well, a hold runs both: `onPress` as the finger lands, then `onLongPress`.
+Have the long press replace what the press did.
+
 ```tsx
 <Pressable fireOn="pressIn" onPress={type}>…</Pressable>
 ```

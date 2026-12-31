@@ -161,7 +161,7 @@ export type PressableActivation<A extends PressableAccessibilityAction> = {
  *   `onAccessibilityTap` on Android.
  *
  * A caller that lists `activate` itself owns it on both platforms — a
- * `NumberInput` stepper, a `Message`, a `FlipCard` — and the pressable wires
+ * `Message`, a `FlipCard` — and the pressable wires
  * nothing for it, so the press cannot fire twice. `longpress` is owned the same
  * way, by `SelectionMode.Item` and `Attachment`. A caller's own
  * `onAccessibilityTap` wins too. With no handler there is nothing to reach.

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globa
 import { ScrollView, Text, View } from "react-native";
 import { type PanGesture, usePanGesture } from "react-native-gesture-handler";
 import { getByGestureTestId } from "react-native-gesture-handler/jest-utils";
+import { getAnimatedStyle as getAnimatedStyleUntyped } from "react-native-reanimated";
 import { LabelsProvider } from "../../hooks/use-labels";
 import { fireEvent, renderHook, renderWithProviders, screen } from "../../test/render";
 import { Field } from "../field";
@@ -14,6 +15,11 @@ const day = (year: number, month: number, d: number): CalendarDate => ({ day: d,
 /** Opens on October 2026 through `defaultMonth`; the ids come from the root testID. */
 const OCT = day(2026, 10, 1);
 const press = (id: string) => fireEvent(screen.getByTestId(`cal-day-${id}`), "accessibilityTap");
+
+/** Reanimated's own `getAnimatedStyle`, typed: its published types resolve to a module Jest does not load. */
+const getAnimatedStyle = getAnimatedStyleUntyped as unknown as (
+	element: ReturnType<typeof screen.getByTestId>
+) => Record<string, unknown>;
 
 /** A calendar handed a Gesture Handler 3 pan to block, as `DatePicker` hands it its sheet's. */
 function CalendarInSheet({ onPan }: { onPan: (pan: PanGesture) => void }) {
@@ -504,6 +510,35 @@ describe("Calendar", () => {
 			}
 		});
 	});
+
+	test.each([
+		["with no onLayout", {}],
+		["with an undefined onLayout", { onLayout: undefined }],
+		["with a caller's onLayout, which hears every layout", { onLayout: jest.fn() }],
+	])(
+		"a new month slides in across the measured grid, %s",
+		async (_name, props: { onLayout?: ReturnType<typeof jest.fn> }) => {
+			// Only the test moves this clock, so a slow machine cannot finish the slide before it is read.
+			jest.useFakeTimers({ now: new Date(2026, 9, 14, 12, 0, 0) });
+			await renderWithProviders(
+				<Calendar defaultMonth={OCT} locale="en">
+					<Calendar.Header />
+					<Calendar.Grid testID="grid" {...props} />
+				</Calendar>
+			);
+			const first = { nativeEvent: { layout: { height: 80, width: 300, x: 0, y: 0 } } };
+			const second = { nativeEvent: { layout: { height: 120, width: 200, x: 0, y: 0 } } };
+			await fireEvent(screen.getByTestId("grid"), "layout", first);
+			await fireEvent(screen.getByTestId("grid"), "layout", second);
+			await fireEvent(screen.getByRole("button", { name: "Next month" }), "accessibilityTap");
+
+			await jest.advanceTimersByTimeAsync(50);
+			const grid = screen.getAllByLabelText("November 2026").find((node) => node.props.role === "grid");
+			if (!grid) throw new Error("no grid for the new month");
+			expect(getAnimatedStyle(grid).transform).not.toEqual([{ translateX: 0 }]);
+			if (props.onLayout) expect(props.onLayout.mock.calls).toEqual([[first], [second]]);
+		}
+	);
 });
 
 describe("useYearListGesture", () => {

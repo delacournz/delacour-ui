@@ -52,7 +52,7 @@ const SETTLE_SPRING = { damping: 20, stiffness: 260 } as const;
  * It also hosts `Calendar.Picker` over itself while a jump view is open, and hides its weeks
  * rather than unmounting them, so the calendar's height never moves.
  */
-export function CalendarGrid({ className, renderDay, ...props }: CalendarGridProps): ReactElement {
+export function CalendarGrid({ className, onLayout, renderDay, ...props }: CalendarGridProps): ReactElement {
 	const calendar = useCalendarPart("Calendar.Grid");
 	const {
 		canGoNext,
@@ -78,8 +78,9 @@ export function CalendarGrid({ className, renderDay, ...props }: CalendarGridPro
 	const handleLayout = useCallback(
 		(event: LayoutChangeEvent) => {
 			width.value = event.nativeEvent.layout.width;
+			onLayout?.(event);
 		},
-		[width]
+		[onLayout, width]
 	);
 
 	const page = useCallback((direction: -1 | 1) => (direction === 1 ? goNext() : goPrev()), [goNext, goPrev]);

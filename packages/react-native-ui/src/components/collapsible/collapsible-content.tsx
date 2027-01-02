@@ -26,9 +26,10 @@ export type CollapsibleContentProps = Omit<ViewProps, "style"> & {
  * owns the spring alone. See `onMeasured` on the context.
  *
  * `className` lands on the inner, measured layer, so padding set there is part of
- * what the panel measures.
+ * what the panel measures. A caller's `onLayout` runs beside the measuring handler,
+ * on every layout, and never replaces it.
  */
-export function CollapsibleContent({ className, children, ...props }: CollapsibleContentProps): ReactElement {
+export function CollapsibleContent({ className, children, onLayout, ...props }: CollapsibleContentProps): ReactElement {
 	const { contentHeight, isDisabled, isOpen, onMeasured, progress, size } = useCollapsiblePart("Collapsible.Content");
 	const slots = collapsibleVariants({ size });
 	const { content: a11y } = resolveCollapsibleAccessibility({ isDisabled, isOpen });
@@ -43,6 +44,7 @@ export function CollapsibleContent({ className, children, ...props }: Collapsibl
 	const handleLayout = useCallback(
 		(event: LayoutChangeEvent) => {
 			contentHeight.value = event.nativeEvent.layout.height;
+			onLayout?.(event);
 			// "First" is this component's own state, never `contentHeight.value`: the
 			// write above is queued onto the UI runtime, and a read straight after it
 			// can still see the old value.
@@ -50,7 +52,7 @@ export function CollapsibleContent({ className, children, ...props }: Collapsibl
 			setMeasured(true);
 			onMeasured();
 		},
-		[contentHeight, isMeasured, onMeasured]
+		[contentHeight, isMeasured, onLayout, onMeasured]
 	);
 
 	const clipStyle = useAnimatedStyle(() => ({

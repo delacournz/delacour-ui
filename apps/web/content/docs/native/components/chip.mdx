@@ -94,6 +94,9 @@ const [active, setActive] = useState(new Set(["pizza"]));
 </Chip>
 ```
 
+A chip that is pressable, or that you make `accessible`, is one stop for a screen reader. It offers removal as a
+`remove` action on the chip instead of a second button.
+
 ## Start and end content
 
 An `Icon` needs no wrapper; an avatar or a count goes in `Chip.StartContent` or `Chip.EndContent`.

@@ -32,24 +32,28 @@ const UNCLAMPED = 100_000;
  * A trailing spacer the height of the body's inset — the sticky footer, band
  * included, or the band alone — keeps the last line of content above either,
  * and `footerGap` adds to it above a footer.
+ *
+ * A caller's `onLayout` runs beside the measuring handler, never in its place:
+ * a sheet sized to content it never measured does not open.
  */
 export function BottomSheetContent({
 	children,
 	style,
 	ref,
 	footerGap = 0,
+	onLayout,
 	...props
 }: BottomSheetContentProps): ReactElement {
 	const { state, geometry, pans, detached, contentHeightSource } = useBottomSheetInternal();
 	const measure = useMeasureHeight(state.contentHeight);
 	// A `Steps` body drives `contentHeight` itself; its layout events here
 	// would be the stack mid-animation, a frame stale.
-	const onLayout = useCallback(
+	const handleLayout = useCallback(
 		(event: LayoutChangeEvent) => {
-			if (contentHeightSource.current === "steps") return;
-			measure(event);
+			if (contentHeightSource.current !== "steps") measure(event);
+			onLayout?.(event);
 		},
-		[contentHeightSource, measure]
+		[contentHeightSource, measure, onLayout]
 	);
 	const { contentArea, bodyInset, bodyClip, layoutReady, surfaceHeight } = geometry;
 	const isDetached = detached !== null;
@@ -86,7 +90,7 @@ export function BottomSheetContent({
 		<GestureDetector gesture={pans.content}>
 			<Animated.View style={[styles.clip, clip]}>
 				<Animated.View style={layout}>
-					<View onLayout={onLayout} ref={ref} style={style} {...props}>
+					<View onLayout={handleLayout} ref={ref} style={style} {...props}>
 						{children}
 					</View>
 					<Animated.View style={spacer} />

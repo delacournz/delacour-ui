@@ -173,6 +173,13 @@ compiled class, so anything else resolves to nothing: it warns once in developme
 prop undefined, which renders as the platform default rather than as an error.
 </Callout>
 
+## Screen readers
+
+`accessibilityLabel`, or the `Field.Label` around it, names the field. VoiceOver and TalkBack both read
+the text in it too. On Android the name is passed as the field's hint while it holds text or shows a
+placeholder, because TalkBack reads a label in place of the text. Find the field by `testID` in a test
+that runs on Android.
+
 ## API Reference
 
 ### Input

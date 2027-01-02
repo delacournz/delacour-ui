@@ -112,6 +112,7 @@ sheet permanently with nothing on screen to say why.
 | Export | What it does |
 | --- | --- |
 | `backdropOpacity(index, disappearsOn, appearsOn, opacity)`, `backdropInteractive(index, disappearsOn)` | What the overlay draws at, and whether it takes touches. Worklets |
+| `overlayFrame(style)` | What places an overlay style, without what it paints: the frame of the view that blocks touches |
 | `resolveIntent(state, intent)` | `{ action: "wait" \| "animate" \| "jump" }` or `null` — what a ref method does given where the sheet is. Worklet |
 | `isLayoutReady(input)` | Whether every measurement the configuration needs has landed. Worklet |
 | `crossedSnapPoint(lastIndex, height, snapPoints)`, `snapPointUnder(height, snapPoints)` | Whether a frame's travel crossed a snap point, and which is under a height. Worklets |

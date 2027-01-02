@@ -1,5 +1,4 @@
 import type { ReactElement, ReactNode } from "react";
-import type { AccessibilityActionEvent } from "react-native";
 import Animated, { FadeOut, LinearTransition, ZoomIn } from "react-native-reanimated";
 import { useCalmMotion } from "../../hooks/use-calm-motion";
 import { Chip } from "../chip";
@@ -11,8 +10,6 @@ const LAYOUT = LinearTransition.duration(150);
 const ENTERING = ZoomIn.duration(120);
 const EXITING = FadeOut.duration(120);
 
-const REMOVE_ACTION = "remove";
-
 export type TagInputChipProps = {
 	tag: string;
 	index: number;
@@ -23,8 +20,8 @@ export type TagInputChipProps = {
  * One tag in the box: a static `Chip` with a remove control, or whatever
  * `renderTag` draws for it.
  *
- * The chip is one accessibility element named by its text, with removal as a
- * `remove` action — VoiceOver's Actions rotor, TalkBack's actions menu — so a
+ * The chip is `accessible`: one element named by its text, with removal as the
+ * `remove` action `Chip` adds — VoiceOver's Actions rotor, TalkBack's actions menu — so a
  * list of tags reads as a list of tags rather than as text interleaved with
  * buttons. The visible close glyph still takes a tap.
  *
@@ -50,23 +47,17 @@ export function TagInputChip({ tag, index, renderTag }: TagInputChipProps): Reac
 	});
 	const testID = context.testID ? `${context.testID}-tag-${index}` : undefined;
 
-	const handleAccessibilityAction = (event: AccessibilityActionEvent) => {
-		if (event.nativeEvent.actionName === REMOVE_ACTION) remove();
-	};
-
 	// A custom tag still gets the wrapper, so it reflows with the rest.
 	const content = renderTag ? (
 		renderTag(tag, { index, isPendingRemove, isRemovable, remove })
 	) : (
 		<Chip
-			accessibilityActions={isRemovable ? [{ label: removeLabel, name: REMOVE_ACTION }] : undefined}
 			accessibilityLabel={tag}
 			accessible
 			closeAccessibilityLabel={removeLabel}
 			className={chip.className}
 			closeTestID={testID ? `${testID}-remove` : undefined}
 			color={chip.color}
-			onAccessibilityAction={handleAccessibilityAction}
 			onClose={isRemovable ? remove : undefined}
 			size={chip.size}
 			testID={testID}

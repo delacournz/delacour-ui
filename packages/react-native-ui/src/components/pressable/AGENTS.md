@@ -13,8 +13,8 @@ and only `onPress` and `onLongPress` cross back to JS.
 | `index.ts` | → `@delacour/react-native-ui/pressable` |
 | `pressable.tsx` | The gesture-hook primitive |
 | `pressable.variants.ts` | Shared feedback vocabulary and screen-reader activation routing, no RN imports |
-| `pressable.variants.test.ts` | Feedback, rest opacity, accessibility state, activation and action-dispatch matrices, minimum hit target and slop |
-| `pressable.render.test.tsx` | Mounted under Jest — role and name, disabled and busy state, iOS tap and Android `activate` / `longpress` routing, caller-owned actions, `asChild` and its errors |
+| `pressable.variants.test.ts` | Feedback, rest opacity, accessibility state, activation and action-dispatch matrices, minimum hit target and slop, press retention limits |
+| `pressable.render.test.tsx` | Mounted under Jest — role and name, disabled and busy state, iOS tap and Android `activate` / `longpress` routing, caller-owned actions, `asChild` and its errors, `fireOn` on both ends of a touch |
 
 ## Design
 
@@ -71,9 +71,8 @@ and only `onPress` and `onLongPress` cross back to JS.
   `isPressableInteractive`, the same guard the gesture uses, so a disabled or
   busy control consumes the activation and does nothing. Returning `YES` from
   `accessibilityActivate` also stops UIKit synthesising the touch, so one
-  double-tap is one `onPress`. A caller that lists `activate` itself — the
-  `NumberInput` stepper, `Message`, `FlipCard`, `SectionRail.Trigger`,
-  `ProgressButton` — owns it on both platforms and the pressable wires nothing;
+  double-tap is one `onPress`. A caller that lists `activate` itself —
+  `Message`, `FlipCard`, `SectionRail.Trigger`, `ProgressButton` — owns it on both platforms and the pressable wires nothing;
   a caller's own `onAccessibilityTap` wins the same way. A caller's other
   actions and its `onAccessibilityAction` are merged in, never replaced.
 - **`accessible={false}` makes it layout that takes a touch, not a control.**
@@ -167,6 +166,38 @@ and only `onPress` and `onLongPress` cross back to JS.
   where the finger slid off or another gesture won, and neither of those is a
   press. The long press fires from `onActivate`, the moment its duration elapses,
   which is when a native long press reports too.
+- **`pressRetention` decides what leaving the element does; `cancel` is the default.**
+  Sliding off a button is how someone backs out of it, so a press ends at the
+  edge unless a caller says otherwise. `retain` is for a small key a fast thumb
+  rolls off — a keypad, a stepper — where a dropped press is a lost digit. It is a
+  union rather than a flag, and `resolvePressTracking` turns it into gesture
+  config: `cancel` resolves to `shouldCancelWhenOutside: true` and nothing else,
+  exactly what every pressable had before the prop existed.
+- **A retained press answers three native limits, not one.** Turning
+  `shouldCancelWhenOutside` off is only the edge. Gesture Handler's long press also
+  fails after ten points of drift, so a rolling thumb lost the hold; `retain` lifts
+  that too. And a tap fails after half a second, which loses a slow press on a key
+  with nothing to take the hold, so a retained press with no `onLongPress` lasts
+  until the finger lifts. With an `onLongPress` the half second stays: it is what
+  keeps the hold from also being a press.
+- **`pressRetentionDistance` is measured from where the finger landed, not from the
+  edge.** That is `maxDistance`, the one bound both platforms check natively. A
+  distance past the edge would mean growing the gesture's `hitSlop`, and on Android
+  that slop also decides where a press may *start*, so neighbouring keys would steal
+  each other's touches. Pass one on any key with neighbours: unbounded, a finger that
+  lands on `1` and lifts over `9` still presses `1`, with no way to back out.
+- **Retention does not outrank a gesture that wins.** A stack screen on iOS 26 reads a
+  rightward drag from anywhere as its swipe back, and once that pan recognises, UIKit
+  cancels the tap under it, retained or not. A roll up, down or left is unaffected. A key
+  that must never lose a press to it fires on press-in.
+- **`fireOn="pressIn"` moves `onPress` to touch-down, and it is still one press.** The
+  tap's `onBegin` fires it and `onDeactivate` then stays quiet. A screen reader's
+  activation goes to `onPress` as it always did, so it presses once on either
+  setting — the reason this is a setting and not a separate `onPressIn` prop, which a
+  double-tap would never reach. It cannot be backed out of, and it fires when a
+  finger lands to scroll, so it belongs on keys outside a scrollable. With an
+  `onLongPress`, a hold runs both handlers: nothing at touch-down can tell a hold from
+  a tap, so the long press has to undo or replace what the press did.
 - **A worklet crosses back to JS with `scheduleOnRN`**, imported from
   `react-native-worklets` — never Reanimated's `runOnJS`, which since Reanimated 4
   is a deprecated shim that forwards to exactly that call. `scheduleOnRN(fn, ...args)`

@@ -147,6 +147,8 @@ sheets.
 - **Slide out, swap, slide in.** The old month slides off, the month changes on the JS thread, and
   the new one slides in from the opposite side — the same entrance the arrows give. The grid
   clips (`overflow-hidden`) so the swap frame is never seen.
+- **A caller's `onLayout` on `Calendar.Grid` is called from the measuring handler**, never spread over
+  it: without a width the new month does not slide in.
 - **Calm motion skips both slides.** The page change is behaviour and always happens.
 - **A drag toward a bound resists** (20% travel) and settles back with a `light` haptic — the edge
   is felt rather than the month silently refusing to turn.

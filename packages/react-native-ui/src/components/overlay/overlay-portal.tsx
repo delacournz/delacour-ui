@@ -2,7 +2,9 @@ import { type ReactElement, type ReactNode, useEffect, useId } from "react";
 import { StyleSheet, View } from "react-native";
 import { Portal } from "react-native-teleport";
 import { useOptionalOverlay } from "./overlay.context";
+import { isBesideApp } from "./overlay-host";
 import { isBelowTopModal, type OverlayLayer, topModalOverlay, zIndexOfOverlay } from "./overlay-registry";
+import { useOverlayHost } from "./use-overlay-host";
 
 export type OverlayPortalProps = {
 	/** Which band of the z-order this overlay draws in. */
@@ -23,7 +25,10 @@ export type OverlayPortalProps = {
 	isExiting?: boolean;
 	/** Render where it is written instead of teleporting. Default false. */
 	isInline?: boolean;
-	/** The teleport host. Default `"root"` — the one `OverlayProvider`'s teleport provider fills the app with. */
+	/**
+	 * The teleport host. By default the nearest `Overlay.Host`, else the one
+	 * over the topmost native modal, else `"root"`, which fills the app.
+	 */
 	hostName?: string;
 	/**
 	 * The overlay is read past, not held: a tooltip. It never becomes the
@@ -50,8 +55,13 @@ let hasWarnedMissingProvider = false;
  *
  * While a modal overlay is open above it, the frame is hidden from screen
  * readers, so VoiceOver and TalkBack cannot leave the top dialog for one under
- * it. A modal with `isInline` or a custom `hostName` still stacks this way, but
+ * it. A modal with `isInline` or a host of its own still stacks this way, but
  * does not make `OverlayProvider` hide the app content, which may hold it.
+ *
+ * **Inside a native modal it draws in that modal**, in the host `Screen` mounts
+ * there or an `Overlay.Host` of yours; with neither, in iOS's window layer. The
+ * `toast` layer always takes the window layer where there is one, so a toast
+ * stays above a modal that opens or closes under it.
  *
  * Without an `OverlayProvider` above, or with `isInline`, the children render
  * where they are written, in an absolute fill of the nearest positioned
@@ -63,24 +73,30 @@ export function OverlayPortal({
 	id,
 	isExiting = false,
 	isInline = false,
-	hostName = "root",
+	hostName: hostNameProp,
 	isPassive = false,
 }: OverlayPortalProps): ReactElement {
 	const ownId = useId();
 	const overlayId = id ?? ownId;
 	const registry = useOptionalOverlay();
 
-	// Only the `"root"` host sits beside the provider's app content. Inline, or
-	// in another host, the overlay may be inside that content, so its modal must
-	// not hide it.
-	const isInApp = isInline || hostName !== "root";
+	const { hostName, probeRef } = useOverlayHost({
+		hostName: hostNameProp,
+		isPresented: true,
+		isToast: layer === "toast",
+	});
+
+	// The root host and the window layer sit beside the provider's app content.
+	// Inline, or in another host, the overlay may be inside that content, so its
+	// modal must not hide it.
+	const isInApp = isInline || !isBesideApp(hostName);
 	const present = registry?.present;
 	const dismissed = registry?.dismissed;
 	useEffect(() => {
 		if (present === undefined || dismissed === undefined) return;
-		present(overlayId, layer, isInApp, isPassive);
+		present(overlayId, layer, isInApp, isPassive, hostName);
 		return () => dismissed(overlayId);
-	}, [present, dismissed, overlayId, layer, isInApp, isPassive]);
+	}, [present, dismissed, overlayId, layer, isInApp, isPassive, hostName]);
 
 	const exiting = registry?.exiting;
 	useEffect(() => {
@@ -107,6 +123,7 @@ export function OverlayPortal({
 			accessibilityViewIsModal={isTopModal}
 			importantForAccessibility={isHidden ? "no-hide-descendants" : "auto"}
 			pointerEvents="box-none"
+			ref={probeRef}
 			style={[StyleSheet.absoluteFill, { zIndex }]}
 		>
 			{children}

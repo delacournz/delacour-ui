@@ -30,7 +30,7 @@ rows run actions, they never become the trigger's value. Compound root plus
 | `menu.context.tsx` | The menu, panel, submenu and radio-group contexts; `useMenu`, `useMenuRootValue`, `MenuRootProvider`, `useMenuFocusable` (what rows and labels register as initial focus) |
 | `menu.types.ts` | `MenuItemProps`, shared by every row |
 | `menu.variants.ts` | The slotted `tv()`, the constants and the pure resolvers — no RN imports |
-| `menu.render.test.tsx` | Mounted under Jest — open/close, items, disabled rows, checkbox and radio state, submenus, outside-part errors, Android `activate`, modal containment, escape, focus in and out |
+| `menu.render.test.tsx` | Mounted under Jest — open/close, items, a tap released and cancelled, disabled rows, checkbox and radio state, submenus, outside-part errors, Android `activate`, modal containment, escape, focus in and out |
 | `menu.variants.test.ts` | Placement (flip, cap, clamp, RTL, the zero-size anchor), width, close rules, accessibility, tokens |
 
 ## The panel
@@ -95,6 +95,10 @@ rows run actions, they never become the trigger's value. Compound root plus
 - **A tap that travels is a scroll.** The tap fails past 10pt
   (`MENU_TAP_MAX_DISTANCE`), so a long menu scrolls without choosing the row the
   finger started on.
+- **A cancelled tap chooses nothing.** `onDeactivate` runs on every path out of an
+  active tap, so the row reads `event.canceled` before the haptic and the select, as
+  [Pressable](../pressable/AGENTS.md) does. The menu stays open, and `onFinalize` clears
+  the fill either way. `${testID}-press` names the tap for a render test.
 - **Rows take `ViewProps`, not `PressableProps`.** The spec sketched
   `Omit<PressableProps, …>`, but a row ignores `feedback`, `asChild`, `busy` and
   the rest; a type that accepts props it drops is a quiet bug. `isDisabled` is

@@ -681,6 +681,24 @@ export type NumberInputLabels = {
 	limit: (text: string, bound: "max" | "min") => string;
 };
 
+/** NumberPad's spoken strings. */
+export type NumberPadLabels = {
+	/** The backspace key's name. `NumberPad.Backspace`'s `accessibilityLabel` wins. */
+	backspace: string;
+	/** The backspace's second action, which empties the value. */
+	clear: string;
+	/** What `NumberPad.Value` is called, before what it holds: "Number, 5 5 5". */
+	value: string;
+	/** Announced when the value is emptied. */
+	empty: string;
+	/** A masked value, which is counted and never read out: "3 of 4 digits entered". */
+	entered: (count: number, maxLength?: number) => string;
+	/** One character as it is spoken: a symbol by name, a digit as itself. */
+	character: (char: string) => string;
+	/** The action that types a key's alternate, `name` as `character` speaks it: "Type plus". */
+	typeAlternate: (name: string) => string;
+};
+
 /** What an OtpInput cell takes, for the words around it: `digits` is "digit", any other pattern "character". */
 export type OtpInputUnit = "digit" | "character";
 
@@ -1375,6 +1393,7 @@ export type DelacourLabels = {
 	messageScroller: MessageScrollerLabels;
 	motion: MotionLabels;
 	numberInput: NumberInputLabels;
+	numberPad: NumberPadLabels;
 	otpInput: OtpInputLabels;
 	pageHeader: PageHeaderLabels;
 	pagination: PaginationLabels;
@@ -1451,6 +1470,16 @@ const MONTHS_LONG = [
 	"November",
 	"December",
 ] as const;
+
+/** The symbols a pad types that a screen reader skips or misreads. */
+const NUMBER_PAD_CHARACTER_NAMES: Readonly<Record<string, string>> = {
+	"#": "hash",
+	"*": "star",
+	"+": "plus",
+	",": "comma",
+	".": "point",
+	"-": "minus",
+};
 
 /** Today's English. */
 export const DELACOUR_DEFAULT_LABELS: DelacourLabels = {
@@ -1784,6 +1813,18 @@ export const DELACOUR_DEFAULT_LABELS: DelacourLabels = {
 		decrease: "Decrease",
 		increase: "Increase",
 		limit: (text, bound) => `${text}, ${bound === "max" ? "maximum" : "minimum"}`,
+	},
+	numberPad: {
+		backspace: "Delete",
+		clear: "Clear",
+		value: "Number",
+		empty: "Empty",
+		entered: (count, maxLength) =>
+			maxLength === undefined
+				? `${count} ${count === 1 ? "digit" : "digits"} entered`
+				: `${count} of ${maxLength} digits entered`,
+		character: (char) => NUMBER_PAD_CHARACTER_NAMES[char] ?? char,
+		typeAlternate: (name) => `Type ${name}`,
 	},
 	otpInput: {
 		defaultLabel: "Verification code",

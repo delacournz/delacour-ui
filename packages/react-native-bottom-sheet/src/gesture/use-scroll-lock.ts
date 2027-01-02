@@ -1,5 +1,11 @@
 import { useMemo } from "react";
-import type { Insets, NativeScrollEvent, NativeSyntheticEvent, ScrollViewProps } from "react-native";
+import {
+	type Insets,
+	type NativeScrollEvent,
+	type NativeSyntheticEvent,
+	Platform,
+	type ScrollViewProps,
+} from "react-native";
 import {
 	type AnimatedRef,
 	type SharedValue,
@@ -10,7 +16,7 @@ import {
 	useDerivedValue,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import { GESTURE_SOURCE, scrollLockTarget, shouldLockScroll } from "../core";
+import { GESTURE_SOURCE, resolveDecelerationRate, scrollLockTarget, shouldLockScroll } from "../core";
 import type { ScrollableHandle } from "../scrollable/scrollable.types";
 import type { SheetGeometry, SheetSharedState } from "../state/state.types";
 
@@ -146,8 +152,9 @@ export function useScrollLock(
 	);
 
 	const indicatorBottom = scrollIndicatorInsets?.bottom ?? 0;
+	const unlockedRate = resolveDecelerationRate(decelerationRate, Platform.OS === "android");
 	const animatedProps = useAnimatedProps<ScrollLockProps>(() => ({
-		decelerationRate: locked.value ? 0 : decelerationRate,
+		decelerationRate: locked.value ? 0 : unlockedRate,
 		showsVerticalScrollIndicator: showsVerticalScrollIndicator && !locked.value,
 		bounces: bounces && !locked.value,
 		scrollIndicatorInsets: {

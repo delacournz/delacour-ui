@@ -53,6 +53,12 @@ export type GeometryValues = {
 	"spacing-fab-sm": number;
 	"spacing-fab-md": number;
 	"spacing-fab-lg": number;
+	"spacing-number-pad-sm": number;
+	"spacing-number-pad-md": number;
+	"spacing-number-pad-lg": number;
+	"text-number-pad-sm": number;
+	"text-number-pad-md": number;
+	"text-number-pad-lg": number;
 };
 
 export type Style = {
@@ -123,6 +129,12 @@ function geometry({
 		"spacing-fab-sm": LIBRARY_FAB[0],
 		"spacing-fab-md": LIBRARY_FAB[1],
 		"spacing-fab-lg": LIBRARY_FAB[2],
+		"spacing-number-pad-sm": LIBRARY_NUMBER_PAD[0],
+		"spacing-number-pad-md": LIBRARY_NUMBER_PAD[1],
+		"spacing-number-pad-lg": LIBRARY_NUMBER_PAD[2],
+		"text-number-pad-sm": LIBRARY_NUMBER_PAD_TEXT[0],
+		"text-number-pad-md": LIBRARY_NUMBER_PAD_TEXT[1],
+		"text-number-pad-lg": LIBRARY_NUMBER_PAD_TEXT[2],
 	};
 }
 
@@ -139,6 +151,10 @@ const LIBRARY_CHART = [160, 220, 280] as const;
  * 44 is the floor a touch target cannot go under.
  */
 const LIBRARY_FAB = [44, 56, 64] as const;
+
+/** A number pad's keys and digits, the same under every style for the fab's reason: it is typed on, not lined up with. */
+const LIBRARY_NUMBER_PAD = [56, 64, 76] as const;
+const LIBRARY_NUMBER_PAD_TEXT = [24, 28, 34] as const;
 
 /**
  * A chart's height, scaled to a style's control density.
@@ -336,6 +352,12 @@ export const GEOMETRY_TOKENS: readonly (keyof GeometryValues)[] = [
 	"spacing-fab-sm",
 	"spacing-fab-md",
 	"spacing-fab-lg",
+	"spacing-number-pad-sm",
+	"spacing-number-pad-md",
+	"spacing-number-pad-lg",
+	"text-number-pad-sm",
+	"text-number-pad-md",
+	"text-number-pad-lg",
 ];
 
 export function styleByName(name: string): Style | undefined {

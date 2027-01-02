@@ -33,3 +33,20 @@ export function contentPanDrivesSheet(input: ContentPanInput): boolean {
 	if (input.locked) return true;
 	return input.contentOffsetY <= 0 && input.translationY > 0;
 }
+
+/** What `ScrollView` turns its two named rates into, per platform. */
+const DECELERATION_RATES = {
+	android: { fast: 0.9, normal: 0.985 },
+	ios: { fast: 0.99, normal: 0.998 },
+} as const;
+
+/**
+ * A scroll view's `decelerationRate` as the number its native view takes.
+ *
+ * React Native's `ScrollView` converts the names, but an animated prop goes to
+ * the native view directly and skips it: iOS ignores the string, and Android's
+ * setter throws a `ClassCastException` that takes the app down.
+ */
+export function resolveDecelerationRate(rate: "fast" | "normal" | number, isAndroid: boolean): number {
+	return typeof rate === "number" ? rate : DECELERATION_RATES[isAndroid ? "android" : "ios"][rate];
+}

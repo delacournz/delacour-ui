@@ -61,6 +61,7 @@ export const COMPONENTS: readonly SkillComponent[] = [
 	{ name: "message-scroller", title: "Message Scroller", description: "A bottom-anchored conversation list: sticks to the newest message, jumps to latest with an unread count, loads older history, rises with the keyboard." },
 	{ name: "meter", title: "Meter", description: "A measurement on a fixed scale, coloured by where it falls — by regions, thresholds or whole blocks." },
 	{ name: "number-input", title: "Number Input", description: "A number between a minus and a plus: tap to step, hold to repeat, or type and commit on blur." },
+	{ name: "number-pad", title: "Number Pad", description: "A pad of digits: a dialler, a PIN entry or an amount, with letters, alternates and hold-to-delete." },
 	{ name: "otp-input", title: "OTP Input", description: "A one-time code or PIN: cells drawn over one hidden field, with autofill and paste." },
 	{ name: "overlay", title: "Overlay", description: "The provider, teleported portal, scrim, presence lifecycle and back-button handling every dialog, drawer, popover, tooltip and toast is drawn with." },
 	{ name: "page-header", title: "Page Header", description: "A cover, an overlapping avatar, a title block, actions and stats — the head of a profile or place screen." },

@@ -69,6 +69,15 @@ export const CHART_SIZE_TOKENS = ["chart-sm", "chart-md", "chart-lg"] as const;
 export const FAB_SIZE_TOKENS = ["fab-sm", "fab-md", "fab-lg"] as const;
 
 /**
+ * Suffixes in the `--spacing-*` and `--text-*` namespaces: `size-number-pad-md`,
+ * `text-number-pad-md`.
+ *
+ * One list for both, because a key's edge and the digit on it are stepped
+ * together: a digit that outgrew its key would clip.
+ */
+export const NUMBER_PAD_TOKENS = ["number-pad-sm", "number-pad-md", "number-pad-lg"] as const;
+
+/**
  * The tailwind-merge extension both mergers in this package are built from.
  *
  * There are two, and they are easy to forget: `cn()` merges a caller's
@@ -101,10 +110,11 @@ export const TW_MERGE_CONFIG = {
 				...FAB_SIZE_TOKENS,
 				...ICON_SIZE_TOKENS,
 				...INPUT_SIZE_TOKENS,
+				...NUMBER_PAD_TOKENS,
 				...SCREEN_SIZE_TOKENS,
 			],
 			shadow: [...ETCHED_SHADOW_TOKENS],
-			text: [...BUTTON_TEXT_TOKENS, ...INPUT_TEXT_TOKENS, KICKER_TOKEN],
+			text: [...BUTTON_TEXT_TOKENS, ...INPUT_TEXT_TOKENS, ...NUMBER_PAD_TOKENS, KICKER_TOKEN],
 			tracking: [KICKER_TOKEN],
 		},
 	},

@@ -14,7 +14,7 @@ whole-screen states.
 | `index.ts` | → `@registry/ui/screen` |
 | `screen.tsx` | The `Object.assign` compound surface |
 | `screen.render.test.tsx` | Mounted under Jest — navbar, back button (veto, disabled, the app's own back), `hideOnScroll` and `hasBorder`, Loading/Error and retry, scroll bodies, parts outside a Screen throw |
-| `screen-root.tsx` | The root box and its provider — see below for why it is split out |
+| `screen-root.tsx` | The root box, its provider and the overlay host of a native modal — see below for why it is split out |
 | `screen-scroll-source.tsx` | The bridge publishing the screen's scroll values as a `ScrollSource` — internal |
 | `screen-navbar.tsx` | `Screen.Navbar`, plus its own nested surface |
 | `use-navbar-hide.ts` | `hideOnScroll` on the UI thread: reads the scroll, times the slide, publishes `navbar.offset` |
@@ -31,6 +31,7 @@ whole-screen states.
 | `screen-header.tsx` | `Screen.Header` |
 | `screen-footer.tsx` | `Screen.Footer` |
 | `screen-footer-background.tsx` | The footer's backing and its top hairline — internal |
+| `screen-footer-touch-band.tsx` | The strip `touchBandHeight` adds — internal |
 | `screen-scroll-shadow.tsx` | `Screen.ScrollShadow`, and its two axes — `SCROLL_SHADOW_EDGES` and `SCROLL_SHADOW_ANCHORS` |
 | `screen-scroll-area.tsx` | `Screen.ScrollArea` |
 | `screen-flat-list.tsx` | `Screen.FlatList` |
@@ -48,9 +49,17 @@ whole-screen states.
 | `screen.variants.ts` | Pure `tv()` slots + the footer maths, no RN imports |
 | `screen.variants.test.ts` | |
 | `use-screen-scroll-insets.ts` | The reserve every scrollable shares |
+| `hooks/use-screen-bottom-inset.tsx` | `Screen.BottomInsetProvider` and `useScreenBottomInset()` — outside the folder, so a list component can read it without pulling in `Screen` |
+| `hooks/use-screen-bottom-edge.ts` | `useScreenBottomEdge()` — the edge a keyboard-lifted list clears, held while the keyboard is up. Needs no `Screen`, so another component's chat list can call it |
+| `lib/bottom-inset.ts` | `resolveBottomEdge` and `resolveBottomObstruction`, the arithmetic every bottom reserve is built from |
 
 ## Design
 
+- **A screen in a native modal hosts the overlays opened from it.** `ScreenRoot` probes its own
+  box with `useNativeModalProbe` and, for the outermost `Screen` in a modal, turns on
+  `NativeModalHost`. The provider is mounted either way, so finding out does not remount the
+  screen. Both come from `hooks/use-native-modal.tsx`: importing `overlay/` would make every
+  `Screen` install `react-native-teleport`. See [Hosts](../overlay/AGENTS.md#hosts).
 - **The navbar and footer measure themselves into a Reanimated context**, and
   every scrollable reserves exactly that. This is the whole point of the
   component: no screen carries a hand-tuned padding number that is right on one
@@ -121,6 +130,28 @@ whole-screen states.
   rather than joining the tokens in `tokens.css` — one constant drives both the
   render and the reserve, so they cannot drift. Do not "tidy" them into
   utilities.
+- **An overlay footer takes touches only where its children are.** It spans the
+  screen, and its boxes paint nothing, so a touch in a margin belongs to the row
+  showing through it. All four — the positioned view, the sticky view, the
+  safe-area view and the content box — carry `pointerEvents="box-none"`
+  (`resolveFooterPointerEvents`); one left out takes the touch for the rest. It
+  needs a device to see: Android's `ReactViewGroup.onTouchEvent` consumes a touch
+  on any view that is not `box-none`, so a scroll could not start in a margin,
+  while Gesture Handler there already skips a view with no background and iOS
+  hit-tests both the same way. Tap and drag beside a raised pill on each platform
+  after touching any of them. A `static` footer
+  is opaque chrome and keeps its touches. A `View` the caller stretches across
+  the footer still takes them: the footer cannot know which of its children is a
+  margin, so a row that only positions its content needs its own `box-none` or
+  `self-center`.
+- **`touchBandHeight` is a `GestureDetector` around an empty view, not an empty
+  view.** Gesture Handler on Android ignores a view with no background unless it
+  is a detector's direct child, so a bare band would stop a scroll and still let a
+  `Pressable` row behind it fire. `resolveFooterTouchBand` measures it up from the
+  bottom of the footer's CONTENT and adds the floating gap and the safe-area
+  inset beneath, so one number means the same reach on every phone. It is mounted
+  behind the content, inside the sticky view so it rides the keyboard, and never
+  reaches above the footer's own box.
 - **Two occupancy numbers, differing by exactly the safe-area inset.**
   `footerOccupancy` is what the footer covers in list-content space and is the
   same in both keyboard states; `footerAboveKeyboard` is what it covers above an
@@ -130,7 +161,7 @@ whole-screen states.
 - **`keyboardOffset` stacks a sticky footer on a bar riding the keyboard.** A
   form's previous / next / done toolbar sits on top of the keyboard, and a
   sticky footer that only knew the keyboard's height parked its submit button
-  behind that bar. The footer's `offset.opened` becomes `bottom - keyboardOffset`,
+  behind that bar. `resolveFooterLift` adds it to the lift,
   and the footer publishes the value on the screen context
   (`footer.keyboardOffset`) — reset to 0 on unmount — so
   `useScreenFooterKeyboardClearance` adds the same distance and a keyboard-aware
@@ -145,10 +176,49 @@ whole-screen states.
   does not add it, so with the keyboard open and a list scrolled to its very end
   the last `keyboardOffset` points of content sit under the footer. And
   `Screen.ChatList` lifts its content by the keyboard minus its own `offset`
-  (the safe-area inset by default) and never reads the footer's, so a sticky
+  (the bottom edge by default) and never reads the footer's, so a sticky
   composer given a `keyboardOffset` covers the newest messages by that much —
   pass the chat list `offset={bottom - keyboardOffset}` until it reads the
   context.
+
+## A bar outside the screen
+
+- **`Screen.BottomInsetProvider` is for a bar no screen can measure.** A floating
+  tab bar belongs to a navigator's layout: it is drawn over every `Screen` and
+  is inside none, so the footer's trick of measuring itself into the screen
+  context cannot reach it. Whoever draws the bar publishes its height above them
+  all. The context is separate from `ScreenContext` for that reason, and because
+  a nested `<Screen>` passes its parent's context through.
+- **The height includes the safe area, so the bottom edge is
+  `max(inset, safeAreaBottom)`, never the sum.** That is `resolveBottomEdge`, and
+  it stands wherever `safeAreaBottom` alone used to: the scroll reserves,
+  `Screen.View`, the band under a footer's content, the touch band and the chat
+  spacer. It also makes a bar that hides leave content on the safe area.
+- **A keyboard covers the bar, it does not push it up.** `resolveBottomObstruction`
+  runs from the bottom edge to the keyboard's height, so the two are never added,
+  and it stays on the bar for a keyboard shorter than it (a hardware keyboard's
+  shortcut strip). The footer's lift (`resolveFooterLift`) and the scroll reserve
+  both come from it, which is what keeps the last row on the footer's top edge in
+  every state in between.
+- **The footer has its own sticky view, not `KeyboardStickyView`.** That one takes
+  its `offset` as a plain number, so following a hiding bar would be a re-render
+  per frame.
+- **A chat list holds the inset still while the keyboard is up.** It is lifted by
+  the keyboard less its `offset`, over a spacer that already holds `offset`, and
+  the lift is fixed when the keyboard starts to open. A bar that hides BECAUSE the
+  keyboard opened would shrink the spacer and drop the newest message behind the
+  composer. `useScreenBottomEdge` freezes the edge until the keyboard has closed;
+  behind it the bar changes nothing on screen.
+- **With no footer the scroll shadow uses the bar's height itself**, not the
+  larger of it and the safe area, so a bar sliding away takes the fade to the
+  screen edge, where it sits with no bar, and does not jump at the end.
+- **`insets` on `Screen.Content` and `Screen.Header` stay the device's safe area.**
+  They name physical edges. Do not combine `insets={["bottom"]}` with a bar: the
+  scrollable or view inside already clears it.
+- **Hiding the bar near the end of a list moves the offset.** The reserve shrinks,
+  the list gets shorter and the offset is clamped, which reads as a scroll up. A
+  hide-on-scroll handler has to ignore the last bar's height of the list, or the
+  bar hides and returns in a loop. The `floating-bar` demo does.
 
 ## Lists
 
@@ -219,7 +289,9 @@ whole-screen states.
   helper — itself marked `"worklet"` — crashed the UI thread with `undefined is
   not a function`: it was not captured into the worklet's closure. No unit test
   sees it, because on the JS thread the helper resolves perfectly. Keep a
-  worklet's body self-contained.
+  worklet's body self-contained, or call only a worklet imported from another
+  module or declared above it, as the footer maths does, and see it run on a
+  device.
   That default is the way round it is because a screen whose content starts
   flush against the chrome wants the line from the first frame — with the fade
   always on, screens re-added a border by hand, which is the signal the default
@@ -413,6 +485,16 @@ the first row is still leaving.
   and `Screen.Error` are whole screens — they render the root — so putting it in
   the file that runs the `Object.assign` naming them would close a cycle. This is
   rule 3 applied inside a folder.
+- **The root is `collapsable={false}` and its first child is an empty view, for a form sheet on iOS.**
+  react-native-screens resizes the first scroll view it finds in a `formSheet` route: one beside the
+  screen's root (`RNSScreenContentWrapper`'s `coerceChildScrollViewComponentSizeToSize`, which takes the
+  sibling ahead of it for a header), else one down the chain of first subviews (`RNSScreen`'s
+  `tryFindDescendantScrollView`, which gives it the sheet's whole frame). A `View` with only a background
+  forms no stacking context, so Fabric mounts its children beside it: the background passed for a header
+  as tall as the sheet and the scroll area got a height of zero. The flag alone sends the search down the
+  chain, because the navbar's `z-50` mounts it after the scroll area, and rows start under a static
+  navbar. The empty view ends the chain. `onLayout` reports the right height throughout, so only the
+  drawn frame shows it.<!-- registry:omit --> The playground's `form-sheet` spec holds it on a device.<!-- /registry:omit -->
 - **A nested `<Screen>` passes the outer context through** rather than shadowing
   it, so `Screen.Loading` returned from inside a screen does not start a second,
   unread set of measurements.

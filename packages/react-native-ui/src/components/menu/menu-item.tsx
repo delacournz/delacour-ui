@@ -72,6 +72,10 @@ function useRowActivation(isDisabled: boolean, select: () => void) {
  * **A tap that travels is a scroll**, so the tap fails past
  * `MENU_TAP_MAX_DISTANCE` and a long menu scrolls without choosing a row.
  *
+ * **A cancelled tap chooses nothing.** `onDeactivate` also runs when the system or
+ * another gesture takes an active tap away, so the haptic and the select wait on
+ * `event.canceled`; the fill clears in `onFinalize` either way.
+ *
  * Exported from this leaf, not from `index.ts`, so ContextMenu can build on it
  * with `import { MenuRow } from "../menu/menu-item"` without pulling the root.
  */
@@ -111,7 +115,9 @@ export function MenuRow({
 	const outMs = isReducedMotion ? 0 : MENU_PRESS.outMs;
 	const pressedScale = isReducedMotion ? 1 : MENU_PRESS.scale;
 
+	// `${testID}-press`, as `Pressable` names its own, lets a render test fire the tap.
 	const gesture = useTapGesture({
+		testID: props.testID ? `${props.testID}-press` : undefined,
 		enabled: !isDisabled,
 		maxDistance: MENU_TAP_MAX_DISTANCE,
 		shouldCancelWhenOutside: true,
@@ -119,8 +125,9 @@ export function MenuRow({
 			"worklet";
 			pressed.value = withTiming(1, { duration: inMs });
 		},
-		onDeactivate: () => {
+		onDeactivate: (event) => {
 			"worklet";
+			if (event.canceled) return;
 			if (haptic) playHaptic(haptic);
 			scheduleOnRN(handleSelect);
 		},

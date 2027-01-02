@@ -45,13 +45,17 @@ src/
 │                         use-scroll-source, use-reduce-transparency,
 │                         use-minimum-hit-target, use-announce,
 │                         use-labels, use-modal-accessibility,
-│                         use-looping-motion, use-navigation-back
+│                         use-looping-motion, use-native-modal,
+│                         use-navigation-back,
+│                         use-screen-bottom-inset,
+│                         use-screen-bottom-edge
 ├── icons/central.ts      Central Icons re-export
 ├── lib/                  cn, tv, merge-props, compose-refs, slot, color,
 │                         keyboard-animation, navigation-theme, calm-motion, labels,
 │                         paging, scroll-sections, scroll-maths, scroll-edges,
 │                         wrap-text-children, announce, modal-accessibility,
-│                         looping-motion, interactive-child
+│                         looping-motion, interactive-child, native-modal,
+│                         bottom-inset
 ├── styles/               index / base / tokens / theme CSS, plus tokens.ts
 ├── test/                 the render-test kit — Jest setup and renderWithProviders
 ├── display-name.test.ts  The package-wide displayName check — see rule 12
@@ -112,7 +116,7 @@ disagree and getting it wrong is either silence or double speech:
 | Module | What it holds |
 | --- | --- |
 | `lib/announce.ts` | The pure half: `resolveAnnounceRoute` (one route per platform — iOS announces, Android uses a live region **or** an announcement, the web a live region), `resolveLiveRegion`, and `createAnnouncer`, which throttles and coalesces per key |
-| `hooks/use-announce.ts` | The platform binding: `announce(message, options)`, `useAnnounce()` (keyed to the instance, pending speech dropped on unmount) and `useAnnouncement(message, options)`, which returns the `accessibilityLiveRegion` to spread and announces only where that live region does not |
+| `hooks/use-announce.ts` | The platform binding: `announce(message, options)`, `useAnnounce()` (keyed to the instance, pending speech dropped on unmount) and `useAnnouncement(message, options)`, which returns the `accessibilityLiveRegion` to spread and announces only where that live region does not. Clearing the message, `enabled` turning false or an unmount drops what that instance still had queued, never a message another one queued under a shared `key` |
 
 Four rules:
 
@@ -225,6 +229,7 @@ a merged container still decides its own actions rather than relying on the warn
 | [PageHeader](src/components/page-header/AGENTS.md) | `@delacour/react-native-ui/page-header` | A cover, an overlapping avatar, a title block, actions and stats — the head of a profile |
 | [OtpInput](src/components/otp-input/AGENTS.md) | `@delacour/react-native-ui/otp-input` | A one-time code or PIN — cells drawn over one hidden field, with autofill and paste |
 | [NumberInput](src/components/number-input/AGENTS.md) | `@delacour/react-native-ui/number-input` | A number between a minus and a plus — tap, hold to repeat, or type |
+| [NumberPad](src/components/number-pad/AGENTS.md) | `@delacour/react-native-ui/number-pad` | A pad of digits — a dialler, a PIN entry or an amount, with alternates, hold to delete and a hardware keyboard |
 | [Planner](src/components/planner/AGENTS.md) | `@delacour/react-native-ui/planner` | A month of days, each showing what falls on it, with a details sheet |
 | [Menu](src/components/menu/AGENTS.md) | `@delacour/react-native-ui/menu` | A list of actions dropped from the control that opens it |
 | [Overlay](src/components/overlay/AGENTS.md) | `@delacour/react-native-ui/overlay` | The provider, portal, scrim, presence and back button every overlay is drawn with |
@@ -501,6 +506,8 @@ in Tailwind's own namespaces, so they compile to ordinary utilities:
 | `--spacing-navbar-row` | `h-navbar-row` | the navbar's control row, without its safe-area band |
 | `--spacing-screen-gutter` | `px-screen-gutter` | the gutter `Screen.Header`, `Screen.Navbar` and content share |
 | `--spacing-fab-*` | `size-fab-md`, `h-fab-md` | a floating action button's circle, and an extended one's height |
+| `--spacing-number-pad-*` | `size-number-pad-md`, `h-number-pad-md` | a number pad's circular key, and a filled one's height |
+| `--text-number-pad-*` | `text-number-pad-md` | the digit on it |
 
 **The generic corner scale is derived, not enumerated.** `rounded-xs` through
 `rounded-4xl` are multiples of one `--radius` — shadcn's own scale — declared
@@ -609,6 +616,17 @@ that variable; `Text.Code`'s `font-mono` and `Text.Display`/`.Title`/`.Header`'s
 `--font-heading` defaults to the same family as `--font-sans`, so pairing a
 display face with body text is something an app opts into rather than something
 this package decides.
+
+On Android `--font-sans` and `--font-heading` name no family. React Native looks a
+named system family up as regular or bold only, so `"sans-serif"` drew every
+`font-medium` and `font-semibold` label at regular. They refer to
+`--font-platform-default`, which nothing may declare: Uniwind resolves that to no
+`fontFamily`, where `initial` or an empty value would arrive as a string.
+`apps/playground/src/font-resolution.test.ts` runs Uniwind's compiler and native store
+to hold it to that; it is the check to read when Uniwind is upgraded.
+`font-mono` and `font-serif` keep the limit on Android: 500 and 600 draw regular.
+Read a face in JavaScript with `useResolveClassNames("font-sans").fontFamily`, not
+`useCSSVariable("--font-sans")`, which warns in development when it finds none.
 
 Two rules the tooling enforces rather than suggests:
 

@@ -137,7 +137,6 @@ A radio is a `Pressable`, so `feedback`, `haptic` and the rest are inherited —
       description: "Identifies this radio to an enclosing `Radio.Group`. Required inside one.",
     },
     isSelected: { type: "boolean", description: "Controlled. Ignored inside a group, which owns the selection." },
-    defaultSelected: { type: "boolean" },
     onSelected: {
       type: "(isSelected: boolean) => void",
       description: "Only ever called with `true` — a radio does not deselect itself. Ignored inside a group.",

@@ -3949,6 +3949,7 @@
 			"expoDependencies": [
 				"@legendapp/list",
 				"expo-linear-gradient",
+				"react-native-gesture-handler",
 				"react-native-keyboard-controller",
 				"react-native-reanimated",
 				"react-native-safe-area-context",
@@ -3965,6 +3966,7 @@
 				"ui/screen/screen-error.tsx",
 				"ui/screen/screen-flat-list.tsx",
 				"ui/screen/screen-footer-background.tsx",
+				"ui/screen/screen-footer-touch-band.tsx",
 				"ui/screen/screen-footer.tsx",
 				"ui/screen/screen-header.tsx",
 				"ui/screen/screen-legend-list.tsx",

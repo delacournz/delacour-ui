@@ -130,6 +130,8 @@ export const screenVariants = tv({
 		 * untouched.
 		 */
 		footerContent: "gap-2 px-screen-gutter",
+		/** The strip that takes touches beside the content. Never taller than the footer itself. */
+		footerTouchBand: "absolute right-0 bottom-0 left-0 max-h-full",
 		loading: "flex-1 items-center justify-center",
 		errorContent: "flex-1 items-center justify-center gap-3 px-screen-gutter",
 		errorTitle: "text-center font-semibold text-foreground text-lg",
@@ -347,6 +349,37 @@ export const CHAT_COMPOSER_GAP = 16;
 export function footerOccupancy(measuredContentHeight: number, safeAreaBottom: number): number {
 	"worklet";
 	return measuredContentHeight + SCREEN_FOOTER_PADDING + SCREEN_FLOATING_BOTTOM_GAP + safeAreaBottom;
+}
+
+/**
+ * `pointerEvents` for each of the footer's own boxes.
+ *
+ * An `overlay` footer spans the screen and paints nothing itself, so a touch
+ * beside its children belongs to the content showing through. Every box between
+ * the screen and the children needs it: one that takes touches takes them for
+ * all. A `static` footer is opaque chrome and keeps the default.
+ */
+export function resolveFooterPointerEvents(placement: ScreenPlacement): "box-none" | undefined {
+	return placement === "overlay" ? "box-none" : undefined;
+}
+
+/**
+ * Height of the footer's touch band from its bottom edge, or 0 for no band.
+ *
+ * `height` is measured up from the bottom of the footer's CONTENT, so it can be
+ * written as the content's own height and mean the same on every phone; the gap
+ * and the safe-area band under the content are always part of the band. Only an
+ * `overlay` footer lets touches through, so only it has any use for one.
+ */
+export function resolveFooterTouchBand(state: {
+	/** The `touchBandHeight` prop. */
+	height: number;
+	placement: ScreenPlacement;
+	/** `useSafeAreaInsets().bottom`. */
+	safeAreaBottom: number;
+}): number {
+	if (state.placement !== "overlay" || state.height <= 0) return 0;
+	return state.height + SCREEN_FLOATING_BOTTOM_GAP + state.safeAreaBottom;
 }
 
 /**

@@ -87,6 +87,84 @@ describe("Screen", () => {
 		expect(screen.getByText("Footer note")).toBeOnTheScreen();
 	});
 
+	/** `pointerEvents` on every view from the footer's content out to the footer itself. */
+	const footerPointerEvents = (): unknown[] => {
+		const values: unknown[] = [];
+		let node = screen.getByText("Footer note").parent;
+		while (node) {
+			values.push(node.props.pointerEvents);
+			if (node.props.testID === "footer") return values;
+			node = node.parent;
+		}
+		throw new Error("the text is not inside the footer");
+	};
+
+	test("an overlay footer passes touches through each of its own boxes", async () => {
+		await renderWithProviders(
+			<Screen>
+				<Screen.Footer testID="footer">
+					<Text>Footer note</Text>
+				</Screen.Footer>
+			</Screen>
+		);
+		const values = footerPointerEvents();
+		expect(values.length).toBeGreaterThanOrEqual(4);
+		expect(values.every((value) => value === "box-none")).toBe(true);
+	});
+
+	test("a static footer keeps taking its own touches", async () => {
+		await renderWithProviders(
+			<Screen>
+				<Screen.Footer placement="static" testID="footer">
+					<Text>Footer note</Text>
+				</Screen.Footer>
+			</Screen>
+		);
+		expect(footerPointerEvents().every((value) => value === undefined)).toBe(true);
+	});
+
+	test("a caller's pointerEvents wins on the footer itself", async () => {
+		await renderWithProviders(
+			<Screen>
+				<Screen.Footer pointerEvents="none" testID="footer">
+					<Text>Footer note</Text>
+				</Screen.Footer>
+			</Screen>
+		);
+		expect(screen.getByTestId("footer", { includeHiddenElements: true }).props.pointerEvents).toBe("none");
+	});
+
+	test("touchBandHeight adds a band that takes touches, and only to an overlay footer", async () => {
+		const band = () => screen.queryByTestId("footer-touch-band", { includeHiddenElements: true });
+		const view = await renderWithProviders(
+			<Screen>
+				<Screen.Footer testID="footer">
+					<Text>Footer note</Text>
+				</Screen.Footer>
+			</Screen>
+		);
+		expect(band()).toBeNull();
+
+		await view.rerender(
+			<Screen>
+				<Screen.Footer testID="footer" touchBandHeight={44}>
+					<Text>Footer note</Text>
+				</Screen.Footer>
+			</Screen>
+		);
+		expect(band()?.props.pointerEvents).toBeUndefined();
+		expect(band()).toHaveStyle({ height: 44 + SCREEN_FLOATING_BOTTOM_GAP });
+
+		await view.rerender(
+			<Screen>
+				<Screen.Footer placement="static" testID="footer" touchBandHeight={44}>
+					<Text>Footer note</Text>
+				</Screen.Footer>
+			</Screen>
+		);
+		expect(band()).toBeNull();
+	});
+
 	test("a sticky footer's keyboardOffset lifts it that far above the open keyboard", async () => {
 		// The keyboard mock renders the sticky view as a plain View, so its offset is a prop on the
 		// nearest ancestor of the footer's content that carries one.

@@ -12807,7 +12807,7 @@ export const install = {
 		expo: ["@legendapp/list", "expo-linear-gradient", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 85,
+		fileCount: 86,
 		groups: [
 			{
 				name: "scroll-text",
@@ -12885,6 +12885,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/screen/screen-error.tsx", target: "src/components/ui/screen/screen-error.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-flat-list.tsx", target: "src/components/ui/screen/screen-flat-list.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-footer-background.tsx", target: "src/components/ui/screen/screen-footer-background.tsx" },
+					{ source: "packages/react-native-ui/src/components/screen/screen-footer-touch-band.tsx", target: "src/components/ui/screen/screen-footer-touch-band.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-footer.tsx", target: "src/components/ui/screen/screen-footer.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-header.tsx", target: "src/components/ui/screen/screen-header.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-legend-list.tsx", target: "src/components/ui/screen/screen-legend-list.tsx" },
@@ -19322,7 +19323,7 @@ export const install = {
 		expo: ["@legendapp/list", "expo-linear-gradient", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 76,
+		fileCount: 77,
 		groups: [
 			{
 				name: "screen",
@@ -19337,6 +19338,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/screen/screen-error.tsx", target: "src/components/ui/screen/screen-error.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-flat-list.tsx", target: "src/components/ui/screen/screen-flat-list.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-footer-background.tsx", target: "src/components/ui/screen/screen-footer-background.tsx" },
+					{ source: "packages/react-native-ui/src/components/screen/screen-footer-touch-band.tsx", target: "src/components/ui/screen/screen-footer-touch-band.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-footer.tsx", target: "src/components/ui/screen/screen-footer.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-header.tsx", target: "src/components/ui/screen/screen-header.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-legend-list.tsx", target: "src/components/ui/screen/screen-legend-list.tsx" },
@@ -20714,7 +20716,7 @@ export const install = {
 		expo: ["@legendapp/list", "expo-linear-gradient", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 105,
+		fileCount: 106,
 		groups: [
 			{
 				name: "page-header",
@@ -20816,6 +20818,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/screen/screen-error.tsx", target: "src/components/ui/screen/screen-error.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-flat-list.tsx", target: "src/components/ui/screen/screen-flat-list.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-footer-background.tsx", target: "src/components/ui/screen/screen-footer-background.tsx" },
+					{ source: "packages/react-native-ui/src/components/screen/screen-footer-touch-band.tsx", target: "src/components/ui/screen/screen-footer-touch-band.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-footer.tsx", target: "src/components/ui/screen/screen-footer.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-header.tsx", target: "src/components/ui/screen/screen-header.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-legend-list.tsx", target: "src/components/ui/screen/screen-legend-list.tsx" },

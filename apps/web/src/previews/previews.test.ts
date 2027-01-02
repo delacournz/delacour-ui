@@ -91,8 +91,7 @@ describe("preview media", () => {
 		expect(files.length).toBeGreaterThan(100);
 	});
 
-	// A capture records a raw clip beside the one it encodes. One left behind by a failed run is committed with the
-	// rest, ships with the site and stays in the history for good.
+	// Anything else in here is committed with the rest, ships with the site and stays in the history for good.
 	test("holds only what a capture publishes: a poster and a clip per theme", () => {
 		expect(files.filter((file) => !/[\\/](light|dark)\.(png|mp4)$/.test(file))).toEqual([]);
 	});

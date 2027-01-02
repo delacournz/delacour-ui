@@ -84,7 +84,9 @@ keyboard types, with autofill, use `OtpInput`.
   pad has a key for are taken: keys register theirs on mount.
 - **The pad takes keyboard focus when nobody or another pad has it**, on mount and
   when it is pressed, so a "confirm PIN" screen pushed over a "create PIN" one
-  hears the keyboard at once. Popping back returns it on the next press, not
+  hears the keyboard at once. Every press counts: a digit, Backspace, an action,
+  and a custom part's `pressKey`, `deleteLast` or `clear`. An action takes it before
+  its own `onPress`, so a handler that focuses a field wins. Popping back returns it on the next press, not
   before. One that mounted disabled takes it when it is first enabled. Enabled
   again, a pad takes it only when nothing has it: it may be behind the pad in use.
   It never takes it from a field someone is typing in. `hardwareKeyboard="off"`

@@ -23,11 +23,14 @@ export type NumberPadContextValue = {
 	shape: NumberPadShape;
 	isDisabled: boolean;
 	isMasked: boolean;
-	/** Types a key, as pressing it would. `false` when the pad is disabled or full. */
+	/**
+	 * Types a key, as pressing it would: the pad takes the hardware keyboard from
+	 * another pad. `false` when the pad is disabled or full.
+	 */
 	pressKey: (key: string) => boolean;
-	/** Deletes the last character. */
+	/** Deletes the last character, as pressing Backspace would. */
 	deleteLast: () => void;
-	/** Empties the value. */
+	/** Empties the value, as holding Backspace would. To reset a pad nobody is pressing, set its `value`. */
 	clear: () => void;
 };
 
@@ -43,6 +46,8 @@ export type NumberPadConfig = Omit<NumberPadContextValue, "value" | "displayValu
 	labels: NumberPadLabels;
 	/** Swaps the `key` just typed for `alternate`, for a hold on a pad that fires on press-in. */
 	swapKey: (key: string, alternate: string) => boolean;
+	/** Moves the hardware keyboard here, for a press that edits nothing. Never from a text field. */
+	takeKeyboard: () => void;
 	/** The value at the moment of the call, a digit typed since the last render included. */
 	readValue: () => string;
 	/** Tells the hardware keyboard which characters the pad has keys for. Returns the unregister. */

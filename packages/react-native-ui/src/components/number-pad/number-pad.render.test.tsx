@@ -435,6 +435,76 @@ describe("NumberPad", () => {
 			});
 		});
 
+		describe("focus on a press, with the keyboard in another pad", () => {
+			type Field = ReturnType<typeof TextInput.State.currentlyFocusedInput>;
+			const focused = jest.spyOn(TextInput.State, "currentlyFocusedInput");
+			const focus = jest.spyOn(TextInput.prototype as { focus: () => void }, "focus");
+
+			function HookKeys(): ReactElement {
+				const { clear, deleteLast } = useNumberPad();
+				return (
+					<>
+						<Text onPress={deleteLast}>hook delete</Text>
+						<Text onPress={clear}>hook clear</Text>
+					</>
+				);
+			}
+
+			/** Mounts two pads, puts the keyboard in the second, and returns the first one's field. */
+			async function renderTwoPads(onAction?: () => void): Promise<unknown> {
+				focused.mockReset();
+				focus.mockClear();
+				await renderWithProviders(
+					<>
+						<Pad defaultValue="123">
+							<NumberPad.Keys />
+							<NumberPad.Action accessibilityLabel="Call" onPress={onAction} testID="call" />
+							<HookKeys />
+						</Pad>
+						<NumberPad />
+					</>
+				);
+				const [first, second] = focus.mock.contexts;
+				focused.mockReturnValue(second as Field);
+				focus.mockClear();
+				return first;
+			}
+
+			const backspace = (event: string, payload?: object) =>
+				fireEvent(screen.getByTestId("pad-backspace"), event, payload);
+
+			const presses: [string, () => Promise<unknown>][] = [
+				["a digit", () => pressGesture("pad-5")],
+				["Backspace", () => touch("pad-backspace-press", State.BEGAN, State.ACTIVE, State.END)],
+				["a double-tap on Backspace", () => backspace("accessibilityTap")],
+				["Backspace's Clear action", () => backspace("accessibilityAction", { nativeEvent: { actionName: "clear" } })],
+				["a custom part's deleteLast", () => fireEvent.press(screen.getByText("hook delete"))],
+				["a custom part's clear", () => fireEvent.press(screen.getByText("hook clear"))],
+				["an Action", () => pressGesture("call")],
+			];
+
+			test.each(presses)("%s takes it", async (_, press) => {
+				const field = await renderTwoPads();
+				await press();
+				// Compared by identity: a failed diff of two host instances prints the whole tree.
+				expect(focus.mock.contexts.map((context) => context === field)).toEqual([true]);
+			});
+
+			test.each(presses)("%s leaves it with a field someone is typing in", async (_, press) => {
+				await renderTwoPads();
+				focused.mockReturnValue({} as Field);
+				await press();
+				expect(focus).not.toHaveBeenCalled();
+			});
+
+			test("an Action takes it before its own handler, which can then focus something else", async () => {
+				const order: string[] = [];
+				await renderTwoPads(() => order.push(`handler after ${focus.mock.calls.length}`));
+				await pressGesture("call");
+				expect(order).toEqual(["handler after 1"]);
+			});
+		});
+
 		test("off draws no field", async () => {
 			await renderWithProviders(<Pad hardwareKeyboard="off" />);
 			expect(screen.queryByTestId("pad-hardware", HIDDEN)).toBeNull();

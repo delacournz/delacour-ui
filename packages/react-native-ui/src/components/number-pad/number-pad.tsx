@@ -202,12 +202,17 @@ function NumberPadRoot({
 		(key: string, alternate: string) => type(alternate, (text, max) => replaceLast(text, key, alternate, max)),
 		[type]
 	);
-	const deleteLast = useCallback(() => {
-		if (!current.current.isDisabled) commit(deleteLastCharacter(latest.current));
-	}, [commit]);
-	const clear = useCallback(() => {
-		if (!current.current.isDisabled) commit("");
-	}, [commit]);
+	const takeKeyboard = useCallback(() => current.current.takeFocus(), []);
+	const erase = useCallback(
+		(next: string) => {
+			if (current.current.isDisabled) return;
+			commit(next);
+			takeKeyboard();
+		},
+		[commit, takeKeyboard]
+	);
+	const deleteLast = useCallback(() => erase(deleteLastCharacter(latest.current)), [erase]);
+	const clear = useCallback(() => erase(""), [erase]);
 	const readValue = useCallback(() => latest.current, []);
 
 	// Counted, not a set: a pad may hold two keys for one character, and
@@ -249,6 +254,7 @@ function NumberPadRoot({
 			shape,
 			size,
 			swapKey,
+			takeKeyboard,
 			testID,
 			variant,
 		}),
@@ -269,6 +275,7 @@ function NumberPadRoot({
 			shape,
 			size,
 			swapKey,
+			takeKeyboard,
 			testID,
 			variant,
 		]

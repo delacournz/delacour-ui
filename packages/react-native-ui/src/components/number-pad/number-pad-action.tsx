@@ -1,4 +1,4 @@
-import { type ReactElement, type ReactNode, useMemo } from "react";
+import { type ReactElement, type ReactNode, useCallback, useMemo } from "react";
 import { IconDefaultsProvider } from "../icon";
 import { Pressable, type PressableProps } from "../pressable";
 import { Text } from "../text";
@@ -30,7 +30,8 @@ export type NumberPadActionProps = Omit<
  *
  * It types nothing, so unlike a key it always fires on release and drops the
  * press when the finger leaves: placing a call has to be something a person can
- * back out of, whatever the digits beside it do.
+ * back out of, whatever the digits beside it do. Like a key it takes the hardware
+ * keyboard from another pad, before `onPress`, which may focus something else.
  */
 export function NumberPadAction({
 	variant: variantProp,
@@ -38,9 +39,11 @@ export function NumberPadAction({
 	haptic: hapticProp,
 	className,
 	children,
+	onPress,
 	...props
 }: NumberPadActionProps): ReactElement {
 	const pad = useNumberPadPart("NumberPad.Action");
+	const { takeKeyboard } = pad;
 	const isDisabled = pad.isDisabled || isDisabledProp;
 	const variant = variantProp ?? pad.variant;
 	const slots = numberPadVariants({ isDisabled, material: pad.material, shape: pad.shape, size: pad.size, variant });
@@ -49,6 +52,10 @@ export function NumberPadAction({
 		() => ({ className: iconClass, color: NUMBER_PAD_FOREGROUND_TOKEN[variant] }),
 		[iconClass, variant]
 	);
+	const handlePress = useCallback(() => {
+		takeKeyboard();
+		onPress?.();
+	}, [onPress, takeKeyboard]);
 
 	return (
 		<Pressable
@@ -56,6 +63,7 @@ export function NumberPadAction({
 			disabled={isDisabled}
 			feedback={resolveKeyFeedback(pad.shape)}
 			haptic={hapticProp ?? pad.haptic}
+			onPress={handlePress}
 			{...props}
 		>
 			<IconDefaultsProvider value={iconDefaults}>

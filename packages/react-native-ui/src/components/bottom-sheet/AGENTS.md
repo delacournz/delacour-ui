@@ -23,6 +23,7 @@ navigator. `DelacourProvider` cannot mount it without importing the engine. See
 | `bottom-sheet.variants.ts` | The slotted `tv()` — `overlay`, `background` (with a `detached` variant), `handle`, `handleIndicator`, `content`, `scrollContent`, `steps`, `step`, `footer`, `stickyFooter`, `close`, `title` — and the numeric constants the engine's props take |
 | `bottom-sheet.variants.test.ts` | Every token the slots name exists in both themes; the rules below, pinned |
 | `bottom-sheet.render.test.tsx` | Mounted under Jest — trigger and Close open/shut it, defaultOpen, controlled isOpen, handle's adjustable role and escape, title, scrim semantics, parts outside the root throw, a fragment-wrapped handle, the app hidden under a modal sheet (scrim or not), panel modal and escape, trigger expanded, back left to an open overlay |
+| `bottom-sheet-resize.render.test.tsx` | The engine's own animation under Jest, with the measured heights written by hand — content that grows, more than doubles or shrinks while the sheet moves |
 | `bottom-sheet-trigger.tsx` | `BottomSheet.Trigger` — this library's `Pressable`, or `asChild` to donate the press |
 | `bottom-sheet-portal.tsx` | `BottomSheet.Portal` — the engine's portal, in the host the overlay layer resolves; joins the overlay registry when opened over a dialog |
 | `bottom-sheet-overlay.tsx` | `BottomSheet.Overlay` — the engine's scrim in `bg-overlay`, opacity 1; the scrim: visual and touch only |

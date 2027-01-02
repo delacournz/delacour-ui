@@ -53,7 +53,7 @@ const SETTLE_SPRING = { damping: 20, stiffness: 260, mass: 0.6 } as const;
 const DEPTH_MS = 220;
 const SWIPE_OUT_MS = 180;
 /**
- * The showings that have shaken. It outlives the drawn toast, which unmounts while newer ones cover
+ * The showings that have shaken to the end. It outlives the drawn toast, which unmounts while newer ones cover
  * it: the store keeps the same item until an update replaces it, and then that is a new showing.
  */
 const SHAKEN = new WeakSet<ToastItem>();
@@ -193,11 +193,21 @@ export function ToastViewportItem({
 			shakeX.value = withTiming(0, { duration: TOAST_SHAKE.stepMs });
 			return;
 		}
-		SHAKEN.add(item);
+		// Only a shake that ran to its end counts: StrictMode throws the first mount's animation away.
+		const markShaken = () => {
+			SHAKEN.add(item);
+		};
+		const last = TOAST_SHAKE.offsets.length - 1;
 		const now = Date.now();
 		shakeX.value = withDelay(
 			resolveToastShakeDelay({ enteredAt: enteredAt.current ?? now, now }),
-			withSequence(...TOAST_SHAKE.offsets.map((offset) => withTiming(offset, { duration: TOAST_SHAKE.stepMs })))
+			withSequence(
+				...TOAST_SHAKE.offsets.map((offset, index) =>
+					withTiming(offset, { duration: TOAST_SHAKE.stepMs }, (finished) => {
+						if (finished && index === last) scheduleOnRN(markShaken);
+					})
+				)
+			)
 		);
 	}, [revision]);
 

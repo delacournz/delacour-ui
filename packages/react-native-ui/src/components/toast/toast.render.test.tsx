@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
-import type { ReactElement, ReactNode } from "react";
+import { type ReactElement, type ReactNode, StrictMode } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
 import { State } from "react-native-gesture-handler";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
@@ -1164,6 +1164,20 @@ describe("Toast options", () => {
 		await advance(OVERLAY_MOTION.exitMs + 20);
 		expect(screen.getByTestId("toast-pin-motion", { includeHiddenElements: true })).toBeTruthy();
 		expect(await furthestX("pin", 1000)).toBe(0);
+	});
+
+	test("the shake runs in StrictMode, where the first mount effect is thrown away", async () => {
+		const harness = makeHarness();
+		await renderWithProviders(
+			<StrictMode>
+				<ToastViewport store={harness.store} />
+			</StrictMode>,
+			{ wrapper: Overlays }
+		);
+		await act(async () => {
+			harness.toast.error("Wrong code", { id: "pin", entrance: "shake", duration: 0 });
+		});
+		expect(await furthestX("pin", 1000)).toBeGreaterThan(3);
 	});
 
 	test("the shake rests under calm motion", async () => {

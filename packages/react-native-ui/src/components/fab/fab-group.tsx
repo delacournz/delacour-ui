@@ -167,6 +167,8 @@ export function FabGroup({
 	const labelSide = resolveLabelSide(placement);
 
 	const toggle = () => setIsOpen(!isOpen);
+	// Read from the view around the trigger: a `Pressable`'s own `onLayout` always
+	// reports `y: 0`, which put the trigger above the actions that grow out of it.
 	const handleTriggerLayout = (event: LayoutChangeEvent) => {
 		const { y, height } = event.nativeEvent.layout;
 		triggerCenterY.value = y + height / 2;
@@ -234,28 +236,29 @@ export function FabGroup({
 				) : null}
 				<View className={slots.dial({ className })} pointerEvents="box-none" style={anchorStyle} {...props}>
 					{dial}
-					<Pressable
-						accessibilityLabel={accessibilityLabel}
-						accessibilityRole="button"
-						accessibilityState={{ expanded: isOpen }}
-						className={slots.root()}
-						disabled={isDisabled}
-						feedback="scale"
-						haptic={haptic}
-						onLayout={handleTriggerLayout}
-						onPress={toggle}
-						ref={triggerRef}
-						testID={testID}
-					>
-						<Animated.View style={glyphStyle}>
-							<Icon className={slots.icon()} color={FAB_FOREGROUND_TOKEN[variant]} icon={icon} />
-						</Animated.View>
-						{isExtended ? (
-							<Text className={slots.label()} numberOfLines={1}>
-								{label}
-							</Text>
-						) : null}
-					</Pressable>
+					<View onLayout={handleTriggerLayout}>
+						<Pressable
+							accessibilityLabel={accessibilityLabel}
+							accessibilityRole="button"
+							accessibilityState={{ expanded: isOpen }}
+							className={slots.root()}
+							disabled={isDisabled}
+							feedback="scale"
+							haptic={haptic}
+							onPress={toggle}
+							ref={triggerRef}
+							testID={testID}
+						>
+							<Animated.View style={glyphStyle}>
+								<Icon className={slots.icon()} color={FAB_FOREGROUND_TOKEN[variant]} icon={icon} />
+							</Animated.View>
+							{isExtended ? (
+								<Text className={slots.label()} numberOfLines={1}>
+									{label}
+								</Text>
+							) : null}
+						</Pressable>
+					</View>
 				</View>
 			</View>
 		</FabGroupProvider>

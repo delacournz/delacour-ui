@@ -4,6 +4,7 @@ import { LabelsProvider } from "../../hooks/use-labels";
 import { act, fireEvent, renderWithProviders, screen } from "../../test/render";
 import { Icon, type IconComponent } from "../icon";
 import { Fab } from "./fab";
+import { type FabGroupContextValue, useFabGroup } from "./fab.context";
 
 const TestGlyph: IconComponent = () => null;
 
@@ -308,6 +309,26 @@ describe("Fab.Group", () => {
 				spy.mockRestore();
 			}
 		});
+	});
+
+	// Gesture Handler's detector takes its child's origin, so on a device the trigger's own `onLayout` says
+	// `y: 0`. Only the view around the detector knows where the trigger sits in the dial.
+	test("the dial's actions head for the trigger's place in the dial", async () => {
+		let dial: FabGroupContextValue | undefined;
+		function Probe(): null {
+			dial = useFabGroup();
+			return null;
+		}
+		await renderWithProviders(
+			<Fab.Group accessibilityLabel="Add" defaultOpen icon={TestGlyph} testID="trigger">
+				<Probe />
+			</Fab.Group>
+		);
+		const detector = screen.getByTestId("trigger").parent;
+		const around = detector?.parent;
+		if (!around) throw new Error("the trigger's detector has no parent");
+		await fireEvent(around, "layout", { nativeEvent: { layout: { height: 56, width: 56, x: 0, y: 200 } } });
+		expect(dial?.triggerCenterY.value).toBe(228);
 	});
 
 	test("Fab.Action outside a Fab.Group throws its documented error", async () => {

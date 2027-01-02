@@ -1,6 +1,6 @@
 ---
 title: OverlayProvider
-description: The one teleport host every dialog, drawer, popover, tooltip, toast and sheet draws into, and the z-order between them.
+description: Where every dialog, drawer, popover, tooltip, toast and sheet draws, above native modals included, and the z-order between them.
 icon: Layers2
 ---
 
@@ -36,12 +36,13 @@ and an app with no overlay never has to build it.
 
 ## What it does
 
-- **One teleport host for everything.** Overlays and bottom sheets all draw into the same `"root"`
-  host over the navigator. `OverlayProvider` and `BottomSheetProvider` each mount teleport's
+- **One layer for everything.** Overlays and bottom sheets draw over the navigator, and over a
+  native modal when they are opened from one — see [Hosts](#hosts). `OverlayProvider` and `BottomSheetProvider` each mount teleport's
   provider only when the other has not, so either order works — and there is never a second host
   with the same name.
-- **One z-order.** Every overlay draws above every sheet; a popover draws above the dialog that
-  opened it; a toast draws above everything. Within a layer the latest open is on top.
+- **One z-order.** An overlay draws above the sheets already open; a popover, or a sheet, draws above
+  the dialog that opened it; a toast draws above everything. Within a layer the latest open is on top, and
+  a sheet or dialog always draws above the one it was opened from.
 - **One back button.** On Android, back closes the topmost dialog, drawer or popover and nothing
   under it. A toast never takes it.
 
@@ -50,6 +51,54 @@ Without the provider an overlay still renders, inline where it is written, and w
 development — but it can be clipped by any ancestor with `overflow: hidden`, and it draws under
 the navigator's header.
 </Callout>
+
+## Hosts
+
+An iOS route presented as `modal`, `fullScreenModal` or `formSheet` is a separate layer over your
+app, and so is React Native's `Modal`. Overlays pick a place to draw that is above it:
+
+| Opened from | Draws |
+| --- | --- |
+| A screen in your app | Over the navigator |
+| A [`Screen`](/docs/native/components/screen) in a native modal | Over that modal |
+| An open [`ImageViewer`](/docs/native/components/image-viewer) | Over the viewer |
+| Beside the navigator, with a native modal up | Over the topmost modal with a `Screen` or a host in it |
+| A toast, from anywhere, on iOS | Over every native modal, one opened later included |
+
+There is nothing to write for any of these. The one exception is a React Native `Modal` inside a screen
+that is itself in a native modal: a `Screen` there keeps the outer one's host, so write
+[`Overlay.Host`](#a-native-modal-with-no-screen) in the `Modal`. On Android a modal route is part of your app's own
+window, so overlays already draw above it.
+
+### A native modal with no Screen
+
+Wrap the content in `Overlay.Host`. React Native's `Modal` is the usual case:
+
+```tsx
+import { Overlay } from "@/components/ui/overlay";
+import { Modal } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+
+<Modal visible={isOpen} onRequestClose={onClose}>
+  <GestureHandlerRootView style={{ flex: 1 }}>
+    <Overlay.Host>
+      <Editor />
+    </Overlay.Host>
+  </GestureHandlerRootView>
+</Modal>
+```
+
+Without a host, an overlay in a React Native `Modal` draws behind it on Android. On iOS it is
+visible, with two faults: a [`Menu`](/docs/native/components/menu) or system picker opened from a
+dialog does not appear, and in a form sheet a popover sits away from its trigger. `GestureHandlerRootView` is
+for Android, where a `Modal` is its own window and no `Pressable` in it responds without one.
+
+A host draws inside the view it is written in. In a modal *route* on Android, which is part of your
+app's own window, that means its overlays fill the route rather than the screen, and anything you
+float at the app's root stays above them. Without a host they draw over everything there.
+
+The window layer toasts use on iOS comes from `react-native-screens`, which Expo Router and React
+Navigation already install. Without it a toast draws in the topmost host.
 
 ## Building your own overlay
 
@@ -78,10 +127,33 @@ function Sheetlet({ isOpen, onClose, children }) {
 `progress` from 0 to 1 and back; under reduce motion it still fades, and `isReduced` tells you to
 drop your transforms.
 
+## Troubleshooting
+
+### My dialog, sheet or toast is hidden behind a modal screen
+
+Check these in order:
+
+1. `OverlayProvider` is mounted in the root layout, around the navigator. `BottomSheetProvider`
+   alone does not place sheets above a native modal.
+2. The modal's content is in a `Screen`, or in an [`Overlay.Host`](#a-native-modal-with-no-screen).
+3. The overlay has no `hostName` that names a host outside the modal, `"root"` included.
+
 ## API Reference
+
+### OverlayProvider
 
 <TypeTable
   type={{
     children: { type: "ReactNode" },
+  }}
+/>
+
+### Overlay.Host
+
+<TypeTable
+  type={{
+    name: { type: "string", description: "What a portal's hostName can name. Unique across the mounted hosts. Default: generated." },
+    style: { type: "ViewStyle", description: "On the view the overlays draw in. An absolute fill by default." },
+    children: { type: "ReactNode", description: "The content the host serves. An overlay written inside it draws in this host." },
   }}
 />

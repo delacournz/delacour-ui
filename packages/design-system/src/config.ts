@@ -13,7 +13,7 @@ export type PaletteName = ThemeName | BaseColorName;
  * A sentinel rather than a `FONTS` entry because there is no file to load and
  * nothing for Google Fonts to serve — `resolveFonts` returns no family for it,
  * the web emitter writes no `--font-sans`, and the converter fills in `System`
- * on iOS and `sans-serif` on Android. It is the default because it is what a
+ * on iOS and no family at all on Android. It is the default because it is what a
  * fresh `delacour init` ships: a preset naming Geist reads as Geist only in an
  * app that has loaded Geist, and silently as the system font everywhere else.
  */

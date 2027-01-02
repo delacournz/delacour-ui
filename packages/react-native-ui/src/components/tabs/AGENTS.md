@@ -15,7 +15,7 @@ A row of tabs and the panels they switch between. Compound root plus `Tabs.List`
 | `tabs-list.tsx` | `Tabs.List` — the track, and the measurement registry |
 | `tabs-scroll-view.tsx` | `Tabs.ScrollView` — the scroller and its UI-thread auto-scroll |
 | `tabs-indicator.tsx` | `Tabs.Indicator`, the one sliding layer |
-| `tabs-trigger.tsx` | `Tabs.Trigger` — a `Pressable`, and the frame the indicator reads |
+| `tabs-trigger.tsx` | `Tabs.Trigger` — a `Pressable`, and the view the list measures |
 | `tabs-label.tsx` | `Tabs.Label` |
 | `tabs-separator.tsx` | `Tabs.Separator`, a `Separator` behind an animated opacity |
 | `tabs-content.tsx` | `Tabs.Content`, one panel |
@@ -59,9 +59,9 @@ A row of tabs and the panels they switch between. Compound root plus `Tabs.List`
 - **The one mistake source cannot catch is caught in the measurements.** Triggers
   written in a different order from the panels put the indicator on the wrong
   tab, with nothing in the source to point at; `isTriggerOrderConsistent` checks
-  the measured `x` values ascend and the list warns by name in development. Every
-  trigger reporting an `x` of 0 catches the other shape — a trigger wrapped in a
-  `View`, measuring itself against the wrapper rather than the row.
+  the measured `x` values ascend and the list warns by name in development. A
+  trigger wrapped in a `View` of its own is fine: it is measured against the row
+  whatever sits between them.
 - **`isSwipeable={false}` is one `enabled: false` on the pan and nothing else.**
   Every panel mounts either way. Gating mounting on it would make one boolean
   change both the gesture and the mounting model, and the two are not the same
@@ -70,7 +70,7 @@ A row of tabs and the panels they switch between. Compound root plus `Tabs.List`
   `isLazy`, because "lazy" is not one thing: a form wants to stay mounted, a
   video wants to stop, and a report wants never to have been built.
 - **The value flow has exactly three writers and one repair.** The pan's
-  `onUpdate`, the pan's `onFinalize`, and a reconcile effect; a JS-side ref records
+  `onUpdate`, the pan's `onDeactivate`, and a reconcile effect; a JS-side ref records
   where the last of them aimed. `resolveReconcileMode` decides between `none`,
   `spring` and `jump` — and `jump` is the case a float index alone cannot see: a
   tab inserted before the active one moves its index without changing the
@@ -92,7 +92,17 @@ A row of tabs and the panels they switch between. Compound root plus `Tabs.List`
   Before copying a `cancelAnimation` cleanup into a new component, check that
   every path through the effect starts an animation. An in-flight spring on an
   unmounted component is harmless — the shared value goes with it.
-- **`onValueChange` fires once, from `onFinalize`, before the spring finishes.** The
+- **Every release is compared with the selection, not with where the drag began**
+  (`shouldCommitSwipe`). A pager grabbed mid-spring begins away from the selected
+  tab, and releasing it there must select it: otherwise the panel on screen is the
+  unselected one, which takes no touches.
+- **A swipe never settles on a disabled tab; it steps over it.** A disabled trigger
+  registers its value with the root, which publishes `resolveEnabledTabs` as a
+  shared value — not a dependency of the pan, whose identity is published. The
+  selected tab always counts as enabled, or a drag released where it began would
+  move the selection. The whole direction of travel is searched before any of the
+  way back, or two disabled tabs in a row would be a wall.
+- **`onValueChange` fires once, from `onDeactivate`, before the spring finishes.** The
   trigger highlights the moment the finger lifts rather than 300ms later.
   Driving it off `position` crossing a midpoint would fire it several times per
   drag and re-render every panel while the finger was still down.
@@ -103,13 +113,24 @@ A row of tabs and the panels they switch between. Compound root plus `Tabs.List`
 
 ## The measured indicator
 
+- **The list measures the triggers, with `measureLayout` against the row.** A
+  trigger's own `onLayout` cannot say where it is: a `Pressable` sits in a gesture
+  detector, which takes its child's origin, so the event reports `x: 0` for every
+  tab and the indicator never left the first one. The size in that event is right,
+  so it still says *when* to measure — see [`Pressable`](../pressable/AGENTS.md).
+- **Any layout in the row re-measures every trigger.** For the same reason a
+  trigger that only moved fires no event at all: its frame inside its detector did
+  not change. So one tab growing, the row or the scroller's content changing size
+  and a change of order each re-measure the lot, and `isSameTracks` drops a pass
+  that found nothing new. `Tabs.ScrollView` hands the list its content view
+  (`scrollRow`), because that, not the scroller, is the row the indicator is in.
 - **The measurement registry is a JS map published as one shared value, coalesced
   to one write per tick.** One value holding three pre-built arrays, not three
   values holding one each: `interpolate` throws when its ranges differ in length.
   Without the `queueMicrotask` coalescing an eight-tab bar writes eight times in
   one layout pass and the UI thread can render between two of them, showing an
-  indicator built from four new positions and four old ones. A re-layout
-  reporting identical numbers is dropped, because reassigning a shared value
+  indicator built from four new positions and four old ones. A pass measuring
+  identical numbers is dropped, because reassigning a shared value
   invalidates every worklet reading it. `resolveMeasurementTracks` is
   all-or-nothing — a half-measured bar would collapse the indicator to nothing
   every time `position` crossed the missing tab.
@@ -175,6 +196,18 @@ A row of tabs and the panels they switch between. Compound root plus `Tabs.List`
   a tug-of-war the user feels as the bar snapping backwards mid-flick.
   `resolveScrollOffset` clamps at both ends, and `none` returns the current
   offset rather than 0 — "leave the bar alone", not "send it home".
+- **The auto-scroll follows the measurements as well as the position.** A tab
+  selected from the first render is placed only a layout later, and one before it
+  changing width moves it without a tab change, so watching the position alone
+  left it past the edge. The row
+  republishes only when a frame really changed and `onScroll` writes the two
+  widths only when they differ, so a hand-scroll is left where the hand put it
+  until a tab changes or the row's layout does.
+- **A scroll is sent again until the scroller reports it landed**, for up to
+  `SCROLL_RETRY_FRAMES`. Measurements come from the layout pass, which can finish
+  before the platform has mounted the row; a scroll sent then is clamped to an
+  empty content and lost, and nothing else would ever ask for it again. A drag
+  cancels it.
 
 ## Separators
 

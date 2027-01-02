@@ -122,7 +122,8 @@ once, it draws the store) and `<Toast>` (the card, compound, also usable inside 
   not a release: the toast springs back to rest, however far it was dragged. Under reduce motion the entrance is a fade; the
   drag still follows the finger, which is direct manipulation, not decoration.
 - **The viewport is `box-none` all the way down.** Two absolute stacks in `Overlay.Portal
-  layer="toast"` — above every sheet, dialog and popover — and only a card takes a touch, so the app
+  layer="toast"` — above every sheet, dialog and popover, and on iOS in the window layer, above every
+  native modal ([Hosts](../overlay/AGENTS.md#hosts)) — and only a card takes a touch, so the app
   under the viewport stays tappable. It renders nothing while the store is empty, which keeps it out
   of the overlay registry. The top stack sits `insets.top + 8` down; the bottom one `insets.bottom +
   8` up and lifts with the keyboard by the part of the keyboard above the home-indicator inset.

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { useState } from "react";
-import { TextInput } from "react-native";
-import { fireEvent, pressGesture, renderWithProviders, screen, userEvent } from "../../test/render";
+import { createRef, useState } from "react";
+import { Platform, TextInput, type TextInputInstance } from "react-native";
+import { act, fireEvent, pressGesture, renderWithProviders, screen, userEvent } from "../../test/render";
 import { Field } from "../field";
 import { Input } from "./input";
 
@@ -355,5 +355,81 @@ describe("Input", () => {
 				).rejects.toThrow("Input.Group.Button must be rendered inside an <Input.Group>.");
 			});
 		});
+	});
+});
+
+describe("Input on Android", () => {
+	const originalOS = Platform.OS;
+	const setPlatform = (os: typeof Platform.OS): void => {
+		Object.defineProperty(Platform, "OS", { configurable: true, get: () => os });
+	};
+	beforeEach(() => setPlatform("android"));
+	afterEach(() => setPlatform(originalOS));
+
+	test("a label does not take the place of the text a screen reader reads", async () => {
+		await renderWithProviders(<Input accessibilityLabel="Nickname" defaultValue="Robin" testID="field" />);
+		expect(screen.getByTestId("field").props).toMatchObject({ accessibilityHint: "Nickname", accessibilityLabel: "" });
+	});
+
+	test("nor does the label of the Field around it", async () => {
+		await renderWithProviders(
+			<Field isRequired>
+				<Field.Label>Email</Field.Label>
+				<Input placeholder="you@example.com" testID="field" />
+				<Field.Description>We never share it.</Field.Description>
+			</Field>
+		);
+		expect(screen.getByTestId("field").props).toMatchObject({
+			accessibilityHint: "Email, required. We never share it.",
+			accessibilityLabel: "",
+		});
+	});
+
+	test("with no placeholder, the label is the name while the field is empty and the hint is once it is not", async () => {
+		const ref = createRef<TextInputInstance>();
+		await renderWithProviders(<Input accessibilityLabel="Nickname" ref={ref} testID="field" />);
+		const field = () => screen.getByTestId("field");
+		const spoken = () => [field().props.accessibilityLabel, field().props.accessibilityHint];
+		const named = ["Nickname", undefined];
+		const read = ["", "Nickname"];
+		expect(spoken()).toEqual(named);
+		await fireEvent.changeText(field(), "Robin");
+		expect(spoken()).toEqual(read);
+		await fireEvent.changeText(field(), "");
+		expect(spoken()).toEqual(named);
+		await fireEvent.changeText(field(), "Robin");
+		await act(async () => ref.current?.clear());
+		expect(spoken()).toEqual(named);
+	});
+
+	test("a controlled field goes by its value", async () => {
+		const at = (value: string) => <Input accessibilityLabel="Nickname" testID="field" value={value} />;
+		const view = await renderWithProviders(at(""));
+		expect(screen.getByTestId("field").props.accessibilityLabel).toBe("Nickname");
+		await view.rerender(at("Robin"));
+		expect(screen.getByTestId("field").props.accessibilityLabel).toBe("");
+	});
+
+	test("an `aria-label` is moved too, over the Field's label, and iOS keeps it", async () => {
+		const labelled = (
+			<Field>
+				<Field.Label>Email</Field.Label>
+				<Input aria-busy aria-label="Work email" defaultValue="robin@example.com" testID="field" />
+			</Field>
+		);
+		const view = await renderWithProviders(labelled);
+		const android = screen.getByTestId("field").props;
+		expect(android).toMatchObject({ accessibilityHint: "Work email", accessibilityLabel: "" });
+		expect(android["aria-label"]).toBeUndefined();
+		expect(android["aria-busy"]).toBeUndefined();
+		await view.unmount();
+		setPlatform("ios");
+		await renderWithProviders(labelled);
+		expect(screen.getByTestId("field").props).toMatchObject({ "aria-busy": true, "aria-label": "Work email" });
+	});
+
+	test("a field with no name is left unnamed", async () => {
+		await renderWithProviders(<Input testID="field" />);
+		expect(screen.getByTestId("field").props.accessibilityLabel).toBeUndefined();
 	});
 });

@@ -6,8 +6,9 @@ import { detectThemeShape } from "@delacour/design-system/convert";
 import { x } from "tinyexec";
 import { loadConfig, type ResolvedConfig } from "../config/resolve";
 import { CONFIG_FILENAME, CONFIG_VERSION } from "../config/schema";
-import { lockPath } from "../lock/lock";
+import { lockPath, readLock } from "../lock/lock";
 import { LOCK_FILENAME } from "../lock/schema";
+import { type BiomeResult, readBiome } from "../project/biome";
 import { isCovered, parseSources } from "../project/css";
 import { detectProject, majorOf, type ProjectInfo } from "../project/detect";
 import { compilesMjs, MJS_TRANSFORM_PATTERN, MJS_TRANSFORMER } from "../project/jest-config";
@@ -84,7 +85,51 @@ export async function runChecks(options: DoctorOptions): Promise<Check[]> {
 		...testChecks(await readTestSetup(config, project)),
 		checkLock(existsSync(lockPath(config.root)), await hasEntries(config.directories.ui)),
 		checkConfigVersion(config.version),
+		await runBiomeCheck(config),
 	];
+}
+
+const BIOME_DOCS_URL = "https://ui.delacour.co.nz/docs/native/cli/init#if-the-project-lints-with-biome";
+
+export async function runBiomeCheck(config: ResolvedConfig): Promise<Check> {
+	return checkBiome(await readBiome(config.root, await readLock(config.root), config.directories));
+}
+
+/**
+ * Whether the project's Biome accepts the files that were copied in.
+ *
+ * A warning: the app works either way, and only the project's lint step fails.
+ * The library is not written to every rule a project can turn on, so the fix is
+ * a setting in the project's config rather than an edit to a copied file, which
+ * every later `update` would then have to merge around.
+ */
+export function checkBiome(result: BiomeResult): Check {
+	const name = "Biome";
+	if (result.kind === "absent") return { name, status: "pass", detail: "not linting the copied files" };
+	if (result.kind === "unreadable") {
+		return { name, status: "skip", detail: "`biome lint` gave no report — run it yourself to see why" };
+	}
+
+	const settings = [
+		...(result.tailwindDirectives ? ["set css.parser.tailwindDirectives to true"] : []),
+		...result.rules.map(({ rule, includes }) => `turn ${rule} off for ${includes.join(", ")}`),
+	];
+	if (settings.length === 0 && result.otherErrors > 0) {
+		return {
+			name,
+			status: "warn",
+			detail: `\`biome lint\` reports ${result.otherErrors} error${result.otherErrors === 1 ? "" : "s"} on the copied files`,
+			fix: `Run it to see them. A Biome older than 2.3 cannot parse Tailwind's directives at all. ${BIOME_DOCS_URL}`,
+		};
+	}
+	if (settings.length === 0) return { name, status: "pass", detail: "the copied files lint clean" };
+
+	return {
+		name,
+		status: "warn",
+		detail: "`biome lint` fails on the copied files",
+		fix: `In the Biome config, ${settings.join("; ")}. ${BIOME_DOCS_URL}`,
+	};
 }
 
 /**

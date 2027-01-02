@@ -150,6 +150,15 @@ android` rather than `light` / `dark`, because no one name works on both — iOS
 Georgia and not `monospace`, Android the reverse.
 </Callout>
 
+On Android `--font-sans` and `--font-heading` name no family, which is what lets the system font draw
+medium and semibold: React Native looks a named system family such as `"sans-serif"` up as regular or
+bold only. `--font-mono` and `--font-serif` have to be named, so on Android 500 and 600 draw at
+regular in those two.
+
+A font of your own needs one file per weight on Android, all registered under one family name. With
+the `expo-font` config plugin that is one `fontDefinitions` entry per file; a weight with no file is
+drawn from the nearest one that has.
+
 ## Reading a token from JavaScript
 
 A class cannot express a literal (`#EC4899`) and cannot reach an SVG paint prop like a gradient's

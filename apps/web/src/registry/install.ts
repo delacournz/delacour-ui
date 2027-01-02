@@ -4599,10 +4599,10 @@ export const install = {
 		description: "A long or remote list behind a field-shaped trigger, filtered as you type in a bottom sheet — chips, server results, custom values.",
 		importPath: "@delacour/react-native-ui/combobox",
 		exportName: "Combobox",
-		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "@delacour/react-native-bottom-sheet", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 184,
+		fileCount: 190,
 		groups: [
 			{
 				name: "combobox",
@@ -4763,15 +4763,19 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -4988,6 +4992,22 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-modal-accessibility.ts", target: "src/hooks/use-modal-accessibility.ts" },
+				],
+			},
+			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
 				],
 			},
 			{
@@ -6623,10 +6643,10 @@ export const install = {
 		description: "A colour picked by dragging a saturation and brightness area and a hue track, with optional opacity, a hex field and swatches, inline or in a bottom sheet.",
 		importPath: "@delacour/react-native-ui/color-picker",
 		exportName: "ColorPicker",
-		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "@delacour/react-native-bottom-sheet", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 153,
+		fileCount: 159,
 		groups: [
 			{
 				name: "color-picker",
@@ -6794,15 +6814,19 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -6954,6 +6978,22 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-modal-accessibility.ts", target: "src/hooks/use-modal-accessibility.ts" },
+				],
+			},
+			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
 				],
 			},
 			{
@@ -7202,10 +7242,10 @@ export const install = {
 		description: "A month of days, each showing what falls on it — category dots, icons, tiles or named blocks — with swipe paging, a week scroller and a sheet of the selected day.",
 		importPath: "@delacour/react-native-ui/planner",
 		exportName: "Planner",
-		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "@delacour/react-native-bottom-sheet", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 168,
+		fileCount: 174,
 		groups: [
 			{
 				name: "planner",
@@ -7373,15 +7413,19 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -7564,6 +7608,22 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-modal-accessibility.ts", target: "src/hooks/use-modal-accessibility.ts" },
+				],
+			},
+			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
 				],
 			},
 			{
@@ -8097,10 +8157,10 @@ export const install = {
 		description: "An Input-shaped trigger that opens a Calendar in a bottom sheet for a day, a range or several days, closing when the pick is finished.",
 		importPath: "@delacour/react-native-ui/date-picker",
 		exportName: "DatePicker",
-		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "@delacour/react-native-bottom-sheet", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 169,
+		fileCount: 175,
 		groups: [
 			{
 				name: "date-picker",
@@ -8260,15 +8320,19 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -8468,6 +8532,22 @@ export const install = {
 				],
 			},
 			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
+			{
 				name: "slot",
 				title: "Slot",
 				kind: "shared",
@@ -8531,10 +8611,10 @@ export const install = {
 		description: "An Input-shaped trigger that opens a Calendar and a time wheel in one bottom sheet — tabs or stacked, filled in either order, bounded by one date-time window.",
 		importPath: "@delacour/react-native-ui/date-time-picker",
 		exportName: "DateTimePicker",
-		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "@delacour/react-native-bottom-sheet", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 214,
+		fileCount: 220,
 		groups: [
 			{
 				name: "date-time-picker",
@@ -8696,15 +8776,19 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -8965,6 +9049,22 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-modal-accessibility.ts", target: "src/hooks/use-modal-accessibility.ts" },
+				],
+			},
+			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
 				],
 			},
 			{
@@ -9499,10 +9599,10 @@ export const install = {
 		description: "A closed set of choices behind a field-shaped trigger, picked from a bottom sheet — single or multiple, grouped, searchable.",
 		importPath: "@delacour/react-native-ui/select",
 		exportName: "Select",
-		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "@delacour/react-native-bottom-sheet", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 143,
+		fileCount: 149,
 		groups: [
 			{
 				name: "select",
@@ -9660,15 +9760,19 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -9820,6 +9924,22 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-modal-accessibility.ts", target: "src/hooks/use-modal-accessibility.ts" },
+				],
+			},
+			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
 				],
 			},
 			{
@@ -10418,10 +10538,10 @@ export const install = {
 		description: "A time of day on snapping wheels — hour, minute, optional second and AM/PM — in a bottom sheet or inline.",
 		importPath: "@delacour/react-native-ui/time-picker",
 		exportName: "TimePicker",
-		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "@delacour/react-native-bottom-sheet", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 148,
+		fileCount: 154,
 		groups: [
 			{
 				name: "time-picker",
@@ -10584,15 +10704,19 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -10744,6 +10868,22 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-modal-accessibility.ts", target: "src/hooks/use-modal-accessibility.ts" },
+				],
+			},
+			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
 				],
 			},
 			{
@@ -12667,7 +12807,7 @@ export const install = {
 		expo: ["@legendapp/list", "expo-linear-gradient", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 84,
+		fileCount: 86,
 		groups: [
 			{
 				name: "scroll-text",
@@ -12894,6 +13034,22 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-minimum-hit-target.tsx", target: "src/hooks/use-minimum-hit-target.tsx" },
+				],
+			},
+			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
 				],
 			},
 			{
@@ -15685,10 +15841,10 @@ export const install = {
 		description: "A draggable sheet over the screen: snap points, keyboard, sticky footer, scrollables, steps and a teleported portal, on @delacour/react-native-bottom-sheet.",
 		importPath: "@delacour/react-native-ui/bottom-sheet",
 		exportName: "BottomSheet",
-		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "@delacour/react-native-bottom-sheet", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 129,
+		fileCount: 135,
 		groups: [
 			{
 				name: "bottom-sheet",
@@ -15860,15 +16016,19 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -15988,6 +16148,22 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-modal-accessibility.ts", target: "src/hooks/use-modal-accessibility.ts" },
+				],
+			},
+			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
 				],
 			},
 			{
@@ -16821,10 +16997,10 @@ export const install = {
 		description: "A brief message shown from anywhere, even outside React: stacked at an edge, swiped away, paused while touched, with a promise form and Alert's statuses.",
 		importPath: "@delacour/react-native-ui/toast",
 		exportName: "Toast",
-		expo: ["react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 90,
+		fileCount: 96,
 		groups: [
 			{
 				name: "toast",
@@ -16925,15 +17101,19 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -17077,6 +17257,22 @@ export const install = {
 					{ source: "packages/react-native-ui/src/hooks/use-modal-accessibility.ts", target: "src/hooks/use-modal-accessibility.ts" },
 				],
 			},
+			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
 		],
 	},
 	"dialog": {
@@ -17085,10 +17281,10 @@ export const install = {
 		description: "A centred card over a dimmed app that asks for a decision or a short input: confirm, alert dialog, form, with keyboard lift and focus handling.",
 		importPath: "@delacour/react-native-ui/dialog",
 		exportName: "Dialog",
-		expo: ["react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 60,
+		fileCount: 66,
 		groups: [
 			{
 				name: "dialog",
@@ -17129,15 +17325,19 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -17251,6 +17451,22 @@ export const install = {
 				],
 			},
 			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
+			{
 				name: "merge-props",
 				title: "mergeProps",
 				kind: "shared",
@@ -17298,10 +17514,10 @@ export const install = {
 		description: "A small panel anchored to its trigger that flips and shifts to stay on screen, with an arrow, a title, a close control and an optional scrim.",
 		importPath: "@delacour/react-native-ui/popover",
 		exportName: "Popover",
-		expo: ["react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 62,
+		fileCount: 68,
 		groups: [
 			{
 				name: "popover",
@@ -17344,15 +17560,19 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -17455,6 +17675,22 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-modal-accessibility.ts", target: "src/hooks/use-modal-accessibility.ts" },
+				],
+			},
+			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
 				],
 			},
 			{
@@ -17513,10 +17749,10 @@ export const install = {
 		description: "A short label on a long press, anchored to its control: hides itself, lets an outside tap through, and reads to a screen reader on the trigger.",
 		importPath: "@delacour/react-native-ui/tooltip",
 		exportName: "Tooltip",
-		expo: ["react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 73,
+		fileCount: 79,
 		groups: [
 			{
 				name: "tooltip",
@@ -17543,15 +17779,19 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -17648,6 +17888,22 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-modal-accessibility.ts", target: "src/hooks/use-modal-accessibility.ts" },
+				],
+			},
+			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
 				],
 			},
 			{
@@ -17746,10 +18002,10 @@ export const install = {
 		description: "A panel that slides in from an edge and covers the app until dismissed: a navigation menu, a filter panel, a notifications tray, with swipe-to-dismiss and RTL-aware sides.",
 		importPath: "@delacour/react-native-ui/drawer",
 		exportName: "Drawer",
-		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 61,
+		fileCount: 67,
 		groups: [
 			{
 				name: "drawer",
@@ -17791,15 +18047,19 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -17913,6 +18173,22 @@ export const install = {
 				],
 			},
 			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
+			{
 				name: "merge-props",
 				title: "mergeProps",
 				kind: "shared",
@@ -17960,10 +18236,10 @@ export const install = {
 		description: "A dialog for writing: the field in a recessed well, a send that waits on a promise, a draft kept across close, and steps that ease between heights.",
 		importPath: "@delacour/react-native-ui/feedback",
 		exportName: "Feedback",
-		expo: ["react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 131,
+		fileCount: 137,
 		groups: [
 			{
 				name: "feedback",
@@ -18072,15 +18348,19 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -18257,6 +18537,22 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-modal-accessibility.ts", target: "src/hooks/use-modal-accessibility.ts" },
+				],
+			},
+			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
 				],
 			},
 			{
@@ -18574,6 +18870,14 @@ export const install = {
 				],
 			},
 			{
+				name: "compose-refs",
+				title: "composeRefs",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/compose-refs.ts", target: "src/lib/compose-refs.ts" },
+				],
+			},
+			{
 				name: "tv",
 				title: "tv",
 				kind: "shared",
@@ -18595,14 +18899,6 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-theme-color.ts", target: "src/hooks/use-theme-color.ts" },
-				],
-			},
-			{
-				name: "compose-refs",
-				title: "composeRefs",
-				kind: "shared",
-				files: [
-					{ source: "packages/react-native-ui/src/lib/compose-refs.ts", target: "src/lib/compose-refs.ts" },
 				],
 			},
 			{
@@ -19027,7 +19323,7 @@ export const install = {
 		expo: ["@legendapp/list", "expo-linear-gradient", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 75,
+		fileCount: 77,
 		groups: [
 			{
 				name: "screen",
@@ -19240,6 +19536,22 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-minimum-hit-target.tsx", target: "src/hooks/use-minimum-hit-target.tsx" },
+				],
+			},
+			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
 				],
 			},
 			{
@@ -20404,7 +20716,7 @@ export const install = {
 		expo: ["@legendapp/list", "expo-linear-gradient", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 104,
+		fileCount: 106,
 		groups: [
 			{
 				name: "page-header",
@@ -20667,6 +20979,22 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-keyboard-state-sync.tsx", target: "src/hooks/use-keyboard-state-sync.tsx" },
+				],
+			},
+			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
 				],
 			},
 			{
@@ -21324,7 +21652,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 70,
+		fileCount: 72,
 		groups: [
 			{
 				name: "image-viewer",
@@ -21564,6 +21892,22 @@ export const install = {
 					{ source: "packages/react-native-ui/src/hooks/use-modal-accessibility.ts", target: "src/hooks/use-modal-accessibility.ts" },
 				],
 			},
+			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
 		],
 	},
 	"provider": {
@@ -21699,10 +22043,10 @@ export const install = {
 		description: "The provider, teleported portal, scrim, presence lifecycle and back-button handling every dialog, drawer, popover, tooltip and toast is drawn with.",
 		importPath: "@delacour/react-native-ui/overlay",
 		exportName: "Overlay",
-		expo: ["react-native-reanimated", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["react-native-reanimated", "react-native-screens", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 22,
+		fileCount: 28,
 		groups: [
 			{
 				name: "overlay",
@@ -21711,15 +22055,19 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -21761,6 +22109,22 @@ export const install = {
 					{ source: "packages/react-native-ui/src/hooks/use-modal-accessibility.ts", target: "src/hooks/use-modal-accessibility.ts" },
 				],
 			},
+			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
 		],
 	},} as const satisfies Record<string, InstallEntry>;
 
@@ -21773,7 +22137,7 @@ export type InstallName = keyof typeof install;
  * package's declared peers — see `peerNames` in the generator.
  */
 export const peers = {
-	expo: ["@legendapp/list", "@maplibre/maplibre-react-native", "expo-linear-gradient", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-skia", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+	expo: ["@legendapp/list", "@maplibre/maplibre-react-native", "expo-linear-gradient", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-skia", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 	npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "tailwindcss"],
 	dev: [],
 } as const;

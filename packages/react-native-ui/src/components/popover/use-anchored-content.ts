@@ -4,6 +4,7 @@ import { KeyboardEvents } from "react-native-keyboard-controller";
 import { type AnimatedStyle, useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { type OverlayPresence, useOverlayPresence } from "../overlay";
+import { type OverlayHostFrame, useNearestOverlayHost } from "../overlay/overlay.context";
 import {
 	type AnchoredPosition,
 	type AnchoredSize,
@@ -85,6 +86,32 @@ function useKeyboardHeight(): number {
 }
 
 /**
+ * The frame of the `Overlay.Host` the panel draws in, asked for on each open and
+ * after a window-size change.
+ *
+ * The anchor is measured in window coordinates and the panel is placed in its
+ * host's. They are the same in the root host; a host inside a native modal can
+ * start lower and be shorter. `null` with no host: the panel fills the window.
+ */
+function useHostFrame(isOpen: boolean): { frame: OverlayHostFrame | null; isReady: boolean } {
+	const measure = useNearestOverlayHost()?.measure;
+	const { width, height } = useWindowDimensions();
+	const [frame, setFrame] = useState<OverlayHostFrame | null>(null);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a window-size change measures again
+	useEffect(() => {
+		if (!isOpen || measure === undefined) return;
+		let isCurrent = true;
+		measure((next) => {
+			if (isCurrent) setFrame(next);
+		});
+		return () => {
+			isCurrent = false;
+		};
+	}, [isOpen, measure, width, height]);
+	return measure === undefined ? { frame: null, isReady: true } : { frame, isReady: frame !== null };
+}
+
+/**
  * Everything an anchored panel needs between its trigger and its first frame.
  *
  * 1. **Measure off-screen.** The panel mounts at the window's origin, inside
@@ -127,9 +154,10 @@ export function useAnchoredContent({
 	const keyboardHeight = useKeyboardHeight();
 	const [size, setSize] = useState<AnchoredSize | null>(null);
 
+	const host = useHostFrame(isOpen);
 	const bounds = {
-		width: window.width,
-		height: window.height,
+		width: host.frame?.width ?? window.width,
+		height: host.frame?.height ?? window.height,
 		insets: {
 			top: safeArea.top,
 			right: safeArea.right,
@@ -139,10 +167,10 @@ export function useAnchoredContent({
 	};
 
 	const position =
-		anchor === null || size === null
+		anchor === null || size === null || !host.isReady
 			? null
 			: resolveAnchoredPosition({
-					anchor,
+					anchor: { ...anchor, x: anchor.x - (host.frame?.x ?? 0), y: anchor.y - (host.frame?.y ?? 0) },
 					content: size,
 					bounds,
 					placement,

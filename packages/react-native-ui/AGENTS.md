@@ -45,13 +45,13 @@ src/
 │                         use-scroll-source, use-reduce-transparency,
 │                         use-minimum-hit-target, use-announce,
 │                         use-labels, use-modal-accessibility,
-│                         use-looping-motion
+│                         use-looping-motion, use-native-modal
 ├── icons/central.ts      Central Icons re-export
 ├── lib/                  cn, tv, merge-props, compose-refs, slot, color,
 │                         keyboard-animation, navigation-theme, calm-motion, labels,
 │                         paging, scroll-sections, scroll-maths, scroll-edges,
 │                         wrap-text-children, announce, modal-accessibility,
-│                         looping-motion, interactive-child
+│                         looping-motion, interactive-child, native-modal
 ├── styles/               index / base / tokens / theme CSS, plus tokens.ts
 ├── test/                 the render-test kit — Jest setup and renderWithProviders
 ├── display-name.test.ts  The package-wide displayName check — see rule 12
@@ -609,6 +609,17 @@ that variable; `Text.Code`'s `font-mono` and `Text.Display`/`.Title`/`.Header`'s
 `--font-heading` defaults to the same family as `--font-sans`, so pairing a
 display face with body text is something an app opts into rather than something
 this package decides.
+
+On Android `--font-sans` and `--font-heading` name no family. React Native looks a
+named system family up as regular or bold only, so `"sans-serif"` drew every
+`font-medium` and `font-semibold` label at regular. They refer to
+`--font-platform-default`, which nothing may declare: Uniwind resolves that to no
+`fontFamily`, where `initial` or an empty value would arrive as a string.
+`apps/playground/src/font-resolution.test.ts` runs Uniwind's compiler and native store
+to hold it to that; it is the check to read when Uniwind is upgraded.
+`font-mono` and `font-serif` keep the limit on Android: 500 and 600 draw regular.
+Read a face in JavaScript with `useResolveClassNames("font-sans").fontFamily`, not
+`useCSSVariable("--font-sans")`, which warns in development when it finds none.
 
 Two rules the tooling enforces rather than suggests:
 

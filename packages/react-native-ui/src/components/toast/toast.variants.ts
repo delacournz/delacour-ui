@@ -12,6 +12,9 @@ export const TOAST_FOREGROUND_TOKEN = ALERT_FOREGROUND_TOKEN;
 
 export const TOAST_PLACEMENTS = ["top", "bottom"] as const;
 
+/** How a toast arrives: sliding in from its edge, or sliding in and then shaking its head. */
+export const TOAST_ENTRANCES = ["slide", "shake"] as const;
+
 type Status = AlertStatus;
 type Placement = (typeof TOAST_PLACEMENTS)[number];
 
@@ -39,6 +42,15 @@ export const TOAST_STACK = {
 
 /** How far a toast travels in from its edge, in points, while it fades in. */
 export const TOAST_ENTER_DISTANCE = 16;
+
+/**
+ * The shake that follows a `"shake"` entrance: each offset is a sideways stop in
+ * points, `stepMs` apart. It dies away and ends at rest, in about a third of a second.
+ */
+export const TOAST_SHAKE = {
+	offsets: [-8, 8, -6, 6, -3, 0],
+	stepMs: 55,
+} as const;
 
 /** The gap between entrances when several toasts are shown in one tick. */
 export const TOAST_STAGGER_MS = 220;
@@ -102,6 +114,10 @@ export const toastVariants = tv({
 
 export type ToastVariantProps = VariantProps<typeof toastVariants>;
 
+function isSaneDuration(duration: number | undefined): duration is number {
+	return duration !== undefined && Number.isFinite(duration) && duration >= 0;
+}
+
 /**
  * How long a toast stays, in ms; `0` stays until hidden.
  *
@@ -109,17 +125,21 @@ export type ToastVariantProps = VariantProps<typeof toastVariants>;
  * it is updated, one with an action gets 6000 and anything else 4000. Under a
  * screen reader a timed toast is stretched to at least 10000, and one with an
  * action and no `duration` stays until answered: the action can be many stops away.
+ *
+ * `defaultDuration`, the viewport's, replaces the 4000. An action still gets its
+ * 6000 at least, and a loading toast still stays; `0` keeps every toast until hidden.
  */
 export function resolveToastDuration(
 	options: { duration?: number; hasAction?: boolean; isLoading?: boolean },
-	{ isScreenReaderEnabled }: { isScreenReaderEnabled: boolean }
+	{ isScreenReaderEnabled, defaultDuration }: { isScreenReaderEnabled: boolean; defaultDuration?: number }
 ): number {
 	const { duration } = options;
+	const base = isSaneDuration(defaultDuration) ? defaultDuration : TOAST_DURATION.default;
 	let resolved: number;
-	if (duration !== undefined && Number.isFinite(duration) && duration >= 0) resolved = duration;
+	if (isSaneDuration(duration)) resolved = duration;
 	else if (duration === undefined && options.isLoading) resolved = 0;
 	else if (duration === undefined && options.hasAction && isScreenReaderEnabled) resolved = 0;
-	else resolved = options.hasAction ? TOAST_DURATION.withAction : TOAST_DURATION.default;
+	else resolved = options.hasAction && base > 0 ? Math.max(base, TOAST_DURATION.withAction) : base;
 
 	if (resolved === 0) return 0;
 	return isScreenReaderEnabled ? Math.max(resolved, TOAST_DURATION.screenReaderMinimum) : resolved;
@@ -227,24 +247,37 @@ export function resolveToastEnterDelay({
 	return Math.max(0, createdAt + batchIndex * TOAST_STAGGER_MS - now);
 }
 
+/** How long a shake waits: until the toast has finished sliding in, or not at all once it is up. */
+export function resolveToastShakeDelay({ enteredAt, now }: { enteredAt: number; now: number }): number {
+	return Math.max(0, enteredAt - now);
+}
+
 function rubberBand(distance: number): number {
 	"worklet";
 	const magnitude = Math.abs(distance);
 	return Math.sign(distance) * ((magnitude * TOAST_RUBBER_BAND) / (magnitude + TOAST_RUBBER_BAND));
 }
 
-type ToastDragInput = { placement: Placement; translationX: number; translationY: number };
+type ToastDragInput = {
+	placement: Placement;
+	translationX: number;
+	translationY: number;
+	/** Default true. False resists every way and never dismisses. */
+	isSwipeable?: boolean;
+};
 
 /**
  * Where a dragged toast is drawn. Sideways and toward its entry edge it
  * follows the finger; toward the centre it resists and never goes further than
- * `TOAST_RUBBER_BAND`, which says "not this way" without a word.
+ * `TOAST_RUBBER_BAND`, which says "not this way" without a word. One that is not
+ * swipeable resists every way.
  */
-export function resolveToastDrag({ placement, translationX, translationY }: ToastDragInput): {
+export function resolveToastDrag({ placement, translationX, translationY, isSwipeable = true }: ToastDragInput): {
 	x: number;
 	y: number;
 } {
 	"worklet";
+	if (!isSwipeable) return { x: rubberBand(translationX), y: rubberBand(translationY) };
 	const towardEdge = placement === "bottom" ? 1 : -1;
 	const y = translationY * towardEdge >= 0 ? translationY : rubberBand(translationY);
 	return { x: translationX, y };
@@ -252,13 +285,25 @@ export function resolveToastDrag({ placement, translationX, translationY }: Toas
 
 export type ToastRelease = { kind: "settle" } | { kind: "dismiss"; axis: "x" | "y"; direction: 1 | -1 };
 
+function resolveSidewaysRelease(translationX: number, velocityX: number, width: number): ToastRelease {
+	"worklet";
+	if (Math.abs(velocityX) > TOAST_SWIPE.velocity) {
+		return { kind: "dismiss", axis: "x", direction: velocityX > 0 ? 1 : -1 };
+	}
+	if (Math.abs(translationX) > width * TOAST_SWIPE.distanceRatio) {
+		return { kind: "dismiss", axis: "x", direction: translationX > 0 ? 1 : -1 };
+	}
+	return { kind: "settle" };
+}
+
 /**
  * What a released drag does.
  *
  * Sideways past 40% of the toast's width, or toward its entry edge past 40%
  * of its height, dismisses — and so does a fling over 800pt/s either way.
  * Toward the centre never dismisses: that is not where a toast goes. When both
- * axes qualify, the one the finger travelled further along wins.
+ * axes qualify, the one the finger travelled further along wins. One that is not
+ * swipeable always settles.
  */
 export function resolveToastRelease({
 	placement,
@@ -268,17 +313,13 @@ export function resolveToastRelease({
 	velocityY,
 	width,
 	height,
+	isSwipeable = true,
 }: ToastDragInput & { velocityX: number; velocityY: number; width: number; height: number }): ToastRelease {
 	"worklet";
+	if (!isSwipeable) return { kind: "settle" };
 	const towardEdge = placement === "bottom" ? 1 : -1;
 
-	let sideways: ToastRelease = { kind: "settle" };
-	if (Math.abs(velocityX) > TOAST_SWIPE.velocity) {
-		sideways = { kind: "dismiss", axis: "x", direction: velocityX > 0 ? 1 : -1 };
-	} else if (Math.abs(translationX) > width * TOAST_SWIPE.distanceRatio) {
-		sideways = { kind: "dismiss", axis: "x", direction: translationX > 0 ? 1 : -1 };
-	}
-
+	const sideways = resolveSidewaysRelease(translationX, velocityX, width);
 	const travel = translationY * towardEdge;
 	const fling = velocityY * towardEdge;
 	const isEdgeward = travel >= 0 && (fling > TOAST_SWIPE.velocity || travel > height * TOAST_SWIPE.distanceRatio);

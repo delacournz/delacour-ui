@@ -856,9 +856,12 @@ import * as demo_timeline_with_aside from "./timeline/with-aside";
 import * as demo_toast_chrome_offset from "./toast/chrome-offset";
 import * as demo_toast_custom from "./toast/custom";
 import * as demo_toast_measured_bar from "./toast/measured-bar";
+import * as demo_toast_not_swipeable from "./toast/not-swipeable";
 import * as demo_toast_persistent from "./toast/persistent";
 import * as demo_toast_placement from "./toast/placement";
+import * as demo_toast_pressable from "./toast/pressable";
 import * as demo_toast_promise from "./toast/promise";
+import * as demo_toast_shake from "./toast/shake";
 import * as demo_toast_stacking from "./toast/stacking";
 import * as demo_toast_statuses from "./toast/statuses";
 import * as demo_toast_with_action from "./toast/with-action";
@@ -1747,9 +1750,12 @@ export const DEMOS = {
 	"toast/chrome-offset": demo_toast_chrome_offset,
 	"toast/custom": demo_toast_custom,
 	"toast/measured-bar": demo_toast_measured_bar,
+	"toast/not-swipeable": demo_toast_not_swipeable,
 	"toast/persistent": demo_toast_persistent,
 	"toast/placement": demo_toast_placement,
+	"toast/pressable": demo_toast_pressable,
 	"toast/promise": demo_toast_promise,
+	"toast/shake": demo_toast_shake,
 	"toast/stacking": demo_toast_stacking,
 	"toast/statuses": demo_toast_statuses,
 	"toast/with-action": demo_toast_with_action,

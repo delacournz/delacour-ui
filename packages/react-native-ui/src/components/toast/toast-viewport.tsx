@@ -1,4 +1,4 @@
-import { type ReactElement, useEffect, useState, useSyncExternalStore } from "react";
+import { type ReactElement, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { AccessibilityInfo, AppState, View } from "react-native";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, { type SharedValue, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
@@ -16,6 +16,10 @@ const DEFAULT_EDGE_GAP = 8;
 export type ToastViewportProps = {
 	/** Extra points between each stack and its safe-area edge — clear a tab bar with `{ bottom: 56 }`. Default 8 each. */
 	offset?: { top?: number; bottom?: number };
+	/** The edge a toast with no `placement` of its own enters from. Default `"bottom"`. */
+	defaultPlacement?: ToastPlacement;
+	/** How long a toast with no `duration` of its own stays, ms. Default 4000; `0` stays until hidden. One with an action still gets at least 6000, and a loading one still stays. */
+	defaultDuration?: number;
 	/** The store to draw. Default: the one `toast` writes to. */
 	store?: ToastStore;
 	/** The chrome offsets to clear. Default: the one `useToastOffset` and `setToastOffset` write to. */
@@ -76,10 +80,16 @@ function useAppActive(): boolean {
  */
 export function ToastViewport({
 	offset,
+	defaultPlacement = "bottom",
+	defaultDuration,
 	store = toastStore,
 	offsetStore = toastOffsetStore,
 }: ToastViewportProps): ReactElement | null {
 	const items = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+	const placed = useMemo(
+		() => items.map((item) => ({ ...item, placement: item.placement ?? defaultPlacement })),
+		[items, defaultPlacement]
+	);
 	const chrome = useSyncExternalStore(offsetStore.subscribe, offsetStore.getSnapshot, offsetStore.getSnapshot);
 	const insets = useSafeAreaInsets();
 	const isAppActive = useAppActive();
@@ -123,7 +133,7 @@ export function ToastViewport({
 	// leaves the store here at once, and its `onHide` still fires.
 	useEffect(() => {
 		for (const placement of TOAST_PLACEMENTS) {
-			for (const entry of resolveToastStack(items, placement)) {
+			for (const entry of resolveToastStack(placed, placement)) {
 				if (!entry.isExiting || entry.isVisible) continue;
 				const item = items.find((candidate) => candidate.id === entry.id);
 				if (!item) continue;
@@ -131,7 +141,7 @@ export function ToastViewport({
 				item.onHide?.();
 			}
 		}
-	}, [items, store]);
+	}, [items, placed, store]);
 
 	if (items.length === 0) return null;
 
@@ -144,7 +154,7 @@ export function ToastViewport({
 
 	const stacks = TOAST_PLACEMENTS.map((placement) => ({
 		placement,
-		entries: resolveToastStack(items, placement).filter((entry) => entry.isVisible),
+		entries: resolveToastStack(placed, placement).filter((entry) => entry.isVisible),
 	}));
 
 	return (
@@ -162,6 +172,7 @@ export function ToastViewport({
 							const item = byId.get(entry.id);
 							return item ? (
 								<ToastViewportItem
+									defaultDuration={defaultDuration}
 									depth={entry.depth}
 									edgeOffset={edgeOffsets[placement]}
 									frontHeight={placement === "bottom" ? bottomFrontHeight : topFrontHeight}

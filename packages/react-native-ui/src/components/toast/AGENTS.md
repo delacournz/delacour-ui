@@ -123,6 +123,28 @@ once, it draws the store) and `<Toast>` (the card, compound, also usable inside 
   10pt, so a tap still reaches the action and the ✕. A pan the system cancels — the notification shade, an alert — is
   not a release: the toast springs back to rest, however far it was dragged. Under reduce motion the entrance is a fade; the
   drag still follows the finger, which is direct manipulation, not decoration.
+- **`isSwipeable: false` resists, it does not switch the pan off.** The pan is also what pauses the
+  clock while a finger is on the toast, so it stays, and both resolvers take the flag: the drag
+  rubber-bands every way and every release settles. The ✕, the action and a screen reader's dismiss are
+  deliberate, so they still hide it.
+- **`entrance: "shake"` is for one showing.** It slides in like any toast and then runs `TOAST_SHAKE` once,
+  after the slide (`resolveToastShakeDelay`), or at once on a toast already up. An update that does not
+  name an entrance is a `"slide"`, so a failure updated to a success does not shake again, and drops a
+  shake still waiting to run; showing the same failure again does shake. `SHAKEN` remembers the items that
+  have shaken, so a toast that unmounts under newer ones and comes back does not. The shake has its own
+  shared value beside `dragX`, so a finger and a shake add up.
+  It is decoration, so it rests under `useCalmMotion`: Reduce Motion or the provider's `isMotionCalm`.
+- **`onPress` makes the message the button, not the card.** `Toast.Content` becomes a `Pressable` in the
+  same element, beside the action and the ✕ rather than around them, so no press is nested in another
+  and all three are still stops of their own. Its hit slop covers the glyph and the padding. The
+  role is `button`, `alert` included: a reader has to hear that it can be pressed, and the announcement
+  has already said it failed. It hides the toast like an action, and counts as one for the duration.
+- **`icon` replaces the glyph, not its colour or size.** Those come from the status through `Icon`'s
+  defaults. A spinner still wins while loading.
+- **The viewport's defaults are read when a toast is drawn, not when it is shown.** `toast()` runs outside
+  React and before any viewport exists, so an item keeps `placement: undefined` and
+  `duration: undefined`, and `ToastViewport` fills both in. `defaultDuration` replaces the 4000 only: an action still
+  gets at least 6000, a loading toast still stays, and a screen reader still gets its ten seconds.
 - **The viewport is `box-none` all the way down.** Two absolute stacks in `Overlay.Portal
   layer="toast"` — above every sheet, dialog and popover, and on iOS in the window layer, above every
   native modal ([Hosts](../overlay/AGENTS.md#hosts)) — and only a card takes a touch, so the app
@@ -207,5 +229,8 @@ The <!-- registry:omit -->bodies are in `apps/playground/e2e/previews/toast.e2e.
 | `with-action` | `{ flow: true, frame: "device" }` |
 | `placement` | `{ flow: true, frame: "device" }` |
 | `promise` | `{ flow: true, frame: "device" }` |
+| `pressable` | `{ flow: true, frame: "device" }` |
+| `not-swipeable` | `{ flow: true, frame: "device" }` |
+| `shake` | `{ flow: true, frame: "device" }` |
 
 `frame: "device"` because a toast draws in a portal, outside the demo's measured stage.

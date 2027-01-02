@@ -92,3 +92,45 @@ capture("toast/persistent", async (f) => {
 	await f.tap("toast-hide-all");
 	await f.hidden({ text: "You are offline" });
 });
+
+capture("toast/pressable", async (f) => {
+	// A message arrives
+	await f.tap("toast-pressable");
+	await f.visible({ text: "New message from Priya" });
+	await f.wait(1000);
+	// Pressing the message itself
+	await f.tapText("New message from Priya");
+	await f.visible({ text: "Conversation opened" });
+	await f.hidden({ text: "New message from Priya" });
+	await f.wait(900);
+	await f.swipe({ text: "Conversation opened" }, { x: 0.6 }, { durationMs: 200 });
+	await f.hidden({ text: "Conversation opened" });
+});
+
+capture("toast/shake", async (f) => {
+	// Wrong once, then wrong again in the same toast
+	await f.tap("toast-shake");
+	await f.visible({ text: "Wrong passcode" });
+	await f.wait(1100);
+	await f.tap("toast-shake");
+	await f.wait(1100);
+	await f.swipe({ text: "Wrong passcode" }, { x: 0.6 }, { durationMs: 200 });
+	await f.hidden({ text: "Wrong passcode" });
+});
+
+capture("toast/not-swipeable", async (f) => {
+	await f.tap("toast-not-swipeable");
+	await f.visible({ text: "Your microphone is on." });
+	await f.wait(600);
+	// A swipe that would dismiss any other toast springs back
+	await f.swipe({ text: "Your microphone is on." }, { x: 0.6 }, { durationMs: 200 });
+	await f.wait(600);
+	await f.visible({ text: "Your microphone is on." });
+	// Its action still hides it
+	await f.tapText("Stop");
+	await f.visible({ text: "Recording saved" });
+	await f.hidden({ text: "Your microphone is on." });
+	await f.wait(700);
+	await f.swipe({ text: "Recording saved" }, { x: 0.6 }, { durationMs: 200 });
+	await f.hidden({ text: "Recording saved" });
+});

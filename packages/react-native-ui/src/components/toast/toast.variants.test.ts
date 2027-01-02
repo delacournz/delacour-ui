@@ -12,13 +12,16 @@ import {
 	resolveToastPoliteness,
 	resolveToastRelease,
 	resolveToastRole,
+	resolveToastShakeDelay,
 	resolveToastStack,
 	resolveToastStackedHeight,
 	TOAST_DURATION,
 	TOAST_ENTER_DISTANCE,
+	TOAST_ENTRANCES,
 	TOAST_FOREGROUND_TOKEN,
 	TOAST_PLACEMENTS,
 	TOAST_RUBBER_BAND,
+	TOAST_SHAKE,
 	TOAST_STACK,
 	TOAST_STAGGER_MS,
 	TOAST_STATUSES,
@@ -162,6 +165,28 @@ describe("resolveToastDuration", () => {
 		expect(resolveToastDuration({ hasAction: true }, reader)).toBe(0);
 		expect(resolveToastDuration({ duration: 5000, hasAction: true }, reader)).toBe(10_000);
 	});
+
+	test("the viewport's default stands in for a missing duration only", () => {
+		const viewport = { ...quiet, defaultDuration: 8000 };
+		expect(resolveToastDuration({}, viewport)).toBe(8000);
+		expect(resolveToastDuration({ duration: 1500 }, viewport)).toBe(1500);
+		expect(resolveToastDuration({ isLoading: true }, viewport)).toBe(0);
+		expect(resolveToastDuration({ hasAction: true }, viewport)).toBe(8000);
+	});
+
+	test("a short viewport default never cuts an action's six seconds", () => {
+		expect(resolveToastDuration({ hasAction: true }, { ...quiet, defaultDuration: 2000 })).toBe(6000);
+	});
+
+	test("a viewport default of 0 keeps toasts until hidden, and nonsense is ignored", () => {
+		expect(resolveToastDuration({}, { ...quiet, defaultDuration: 0 })).toBe(0);
+		expect(resolveToastDuration({ hasAction: true }, { ...quiet, defaultDuration: 0 })).toBe(0);
+		expect(resolveToastDuration({}, { ...quiet, defaultDuration: -5 })).toBe(4000);
+	});
+
+	test("a screen reader still gets ten seconds over a viewport default", () => {
+		expect(resolveToastDuration({}, { ...reader, defaultDuration: 2000 })).toBe(10_000);
+	});
 });
 
 function stackItem(id: string, overrides: Partial<ToastStackInput> = {}): ToastStackInput {
@@ -282,6 +307,42 @@ describe("resolveToastDrag", () => {
 		const small = resolveToastDrag({ placement: "top", translationX: 0, translationY: 10 });
 		expect(small.y).toBeGreaterThan(0);
 		expect(small.y).toBeLessThan(10);
+	});
+});
+
+describe("a toast that is not swipeable", () => {
+	test("resists a drag every way", () => {
+		const drag = resolveToastDrag({ placement: "bottom", translationX: 300, translationY: 300, isSwipeable: false });
+		expect(drag.x).toBeGreaterThan(0);
+		expect(drag.x).toBeLessThan(TOAST_RUBBER_BAND);
+		expect(drag.y).toBeGreaterThan(0);
+		expect(drag.y).toBeLessThan(TOAST_RUBBER_BAND);
+	});
+
+	test("always settles, however far or fast", () => {
+		const release = resolveToastRelease({
+			placement: "bottom",
+			translationX: 400,
+			translationY: 400,
+			velocityX: 5000,
+			velocityY: 5000,
+			width: 300,
+			height: 60,
+			isSwipeable: false,
+		});
+		expect(release).toEqual({ kind: "settle" });
+	});
+});
+
+describe("the shake entrance", () => {
+	test("is one of two entrances, and ends at rest", () => {
+		expect(TOAST_ENTRANCES).toEqual(["slide", "shake"]);
+		expect(TOAST_SHAKE.offsets.at(-1)).toBe(0);
+	});
+
+	test("waits for the toast to be in, and starts at once on one that is", () => {
+		expect(resolveToastShakeDelay({ enteredAt: 1300, now: 1000 })).toBe(300);
+		expect(resolveToastShakeDelay({ enteredAt: 1300, now: 5000 })).toBe(0);
 	});
 });
 

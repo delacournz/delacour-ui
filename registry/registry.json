@@ -6144,6 +6144,7 @@
 				"text",
 				"tv",
 				"use-announce",
+				"use-calm-motion",
 				"use-labels"
 			],
 			"dependencies": [

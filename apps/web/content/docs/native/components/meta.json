@@ -22,6 +22,7 @@
 		"textarea",
 		"tag-input",
 		"number-input",
+		"number-pad",
 		"markdown-editor",
 		"label",
 		"checkbox",

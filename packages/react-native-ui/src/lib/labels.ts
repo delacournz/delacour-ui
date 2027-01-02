@@ -681,6 +681,24 @@ export type NumberInputLabels = {
 	limit: (text: string, bound: "max" | "min") => string;
 };
 
+/** NumberPad's spoken strings. */
+export type NumberPadLabels = {
+	/** The backspace key's name. `NumberPad.Backspace`'s `accessibilityLabel` wins. */
+	backspace: string;
+	/** The backspace's second action, which empties the value. */
+	clear: string;
+	/** What `NumberPad.Value` is called, before what it holds: "Number, 5 5 5". */
+	value: string;
+	/** Announced when the value is emptied. */
+	empty: string;
+	/** A masked value, which is counted and never read out: "3 of 4 digits entered". */
+	entered: (count: number, maxLength?: number) => string;
+	/** One character as it is spoken: a symbol by name, a digit as itself. */
+	character: (char: string) => string;
+	/** The action that types a key's alternate, `name` as `character` speaks it: "Type plus". */
+	typeAlternate: (name: string) => string;
+};
+
 /** What an OtpInput cell takes, for the words around it: `digits` is "digit", any other pattern "character". */
 export type OtpInputUnit = "digit" | "character";
 
@@ -974,6 +992,8 @@ export type SignatureLabels = {
 	placeholder: string;
 	/** Read after the name while the pad takes input. */
 	drawHint: string;
+	/** Completes TalkBack's "Double-tap to …" on a pad with no typed-name route: only a held second tap draws. */
+	drawAction: string;
 	/** Read before `drawHint` while a double tap opens the typed-name route. */
 	typeHint: string;
 	undo: string;
@@ -1016,6 +1036,8 @@ export type SketchLabels = {
 	swatchToken: (token: string) => string;
 	/** A colour swatch's name when its colour is a literal and has no speakable name; `position` is one-based: "Colour 2 of 5". */
 	swatchPosition: (position: number, count: number) => string;
+	/** Completes TalkBack's "Double-tap to …" on the canvas: only a held second tap draws. */
+	drawAction: string;
 	/** The undo button's name, and the canvas' undo action. */
 	undo: string;
 	/** The canvas' clear action. */
@@ -1375,6 +1397,7 @@ export type DelacourLabels = {
 	messageScroller: MessageScrollerLabels;
 	motion: MotionLabels;
 	numberInput: NumberInputLabels;
+	numberPad: NumberPadLabels;
 	otpInput: OtpInputLabels;
 	pageHeader: PageHeaderLabels;
 	pagination: PaginationLabels;
@@ -1451,6 +1474,16 @@ const MONTHS_LONG = [
 	"November",
 	"December",
 ] as const;
+
+/** The symbols a pad types that a screen reader skips or misreads. */
+const NUMBER_PAD_CHARACTER_NAMES: Readonly<Record<string, string>> = {
+	"#": "hash",
+	"*": "star",
+	"+": "plus",
+	",": "comma",
+	".": "point",
+	"-": "minus",
+};
 
 /** Today's English. */
 export const DELACOUR_DEFAULT_LABELS: DelacourLabels = {
@@ -1785,6 +1818,18 @@ export const DELACOUR_DEFAULT_LABELS: DelacourLabels = {
 		increase: "Increase",
 		limit: (text, bound) => `${text}, ${bound === "max" ? "maximum" : "minimum"}`,
 	},
+	numberPad: {
+		backspace: "Delete",
+		clear: "Clear",
+		value: "Number",
+		empty: "Empty",
+		entered: (count, maxLength) =>
+			maxLength === undefined
+				? `${count} ${count === 1 ? "digit" : "digits"} entered`
+				: `${count} of ${maxLength} digits entered`,
+		character: (char) => NUMBER_PAD_CHARACTER_NAMES[char] ?? char,
+		typeAlternate: (name) => `Type ${name}`,
+	},
 	otpInput: {
 		defaultLabel: "Verification code",
 		progress: (entered, length, unit) => `${entered} of ${length} ${unit}s entered`,
@@ -1970,6 +2015,7 @@ export const DELACOUR_DEFAULT_LABELS: DelacourLabels = {
 		drawn: (name, strokes) => `${name}, drawn, ${strokes} ${plural(strokes, "stroke", "strokes")}`,
 		placeholder: "Sign here",
 		drawHint: "Double tap and hold, then drag to draw.",
+		drawAction: "draw, keeping your finger down",
 		typeHint: "Double tap to type your name instead.",
 		undo: "Undo",
 		redo: "Redo",
@@ -1987,6 +2033,7 @@ export const DELACOUR_DEFAULT_LABELS: DelacourLabels = {
 			markCount === 0 ? "Drawing, empty" : `Drawing, ${markCount} ${plural(markCount, "mark", "marks")}`,
 		swatchToken: (token) => token.charAt(0).toUpperCase() + token.slice(1),
 		swatchPosition: (position, count) => `Colour ${position} of ${count}`,
+		drawAction: "draw, keeping your finger down",
 		undo: "Undo",
 		clear: "Clear",
 		undone: "Undone",

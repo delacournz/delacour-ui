@@ -1,0 +1,20 @@
+{
+	"$schema": "https://raw.githubusercontent.com/delacournz/delacour-ui/main/registry/item.schema.json",
+	"name": "use-screen-bottom-inset",
+	"type": "registry:hook",
+	"title": "useScreenBottomInset",
+	"description": "What a bar drawn outside every screen occupies, for a scrollable that has to clear it.",
+	"registryDependencies": [],
+	"dependencies": [],
+	"expoDependencies": [
+		"react-native-reanimated"
+	],
+	"devDependencies": [],
+	"files": [
+		{
+			"path": "packages/react-native-ui/src/hooks/use-screen-bottom-inset.tsx",
+			"target": "use-screen-bottom-inset.tsx",
+			"namespace": "hooks"
+		}
+	]
+}

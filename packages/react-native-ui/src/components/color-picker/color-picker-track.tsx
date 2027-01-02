@@ -5,6 +5,7 @@ import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue } from "rea
 import { scheduleOnRN } from "react-native-worklets";
 import { useFieldContext } from "../field/field.context";
 import { playHaptic } from "../pressable";
+import { wireActivation } from "../pressable/wire-activation";
 import { hsvToRgb, stepHsva, trackToValue, valueToTrack } from "./color-picker.color";
 import { useColorPickerPart } from "./color-picker.context";
 import {
@@ -151,7 +152,6 @@ export function ColorPickerTrack({
 	return (
 		<GestureDetector gesture={gesture}>
 			<Animated.View
-				accessibilityActions={ACCESSIBILITY_ACTIONS}
 				accessibilityLabel={resolveColorPickerLabel(
 					{ label: field?.label, override: accessibilityLabel, part: labels[spec.part] },
 					labels
@@ -166,7 +166,11 @@ export function ColorPickerTrack({
 				}}
 				accessible
 				className={slots.touchArea({ className })}
-				onAccessibilityAction={handleAccessibilityAction}
+				{...wireActivation({
+					actions: ACCESSIBILITY_ACTIONS,
+					isWired: !(isDisabled || isReadOnly),
+					onAction: handleAccessibilityAction,
+				})}
 				testID={testID}
 				{...props}
 			>

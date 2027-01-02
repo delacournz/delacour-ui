@@ -101,6 +101,8 @@ registers a press: tapping the label opens the sheet, or focuses the hex field i
 
 ## Accessibility
 
+- **A caller's `onLayout` on `ColorPicker.Area` is called from the measuring handler**, never spread
+  over it: an unmeasured area hides its thumb and cannot place a touch.
 - **The spoken strings are the `labels` prop, not literals**: part names, the area, hue and
   opacity values, the hue's colour name, the Brighter / Darker actions, the trigger's name and
   the Field join (`partInField`) come from `lib/labels` through `useLabels("colorPicker", labels)`.
@@ -114,6 +116,9 @@ registers a press: tapping the label opens the sheet, or focuses the hex field i
   step brightness. Value text "Saturation 60 percent, brightness 80 percent".
 - Hue: `adjustable`, 0–360, 10° a step, wrapping; text "Hue 210 degrees, blue".
 - Alpha: `adjustable`, 0–100 percent.
+- A double-tap on the area or a track does nothing. Unanswered, both platforms turn it into a touch
+  at the centre, which picked the colour there. `wireActivation` answers and drops it
+  ([`Pressable`](../pressable/AGENTS.md)).
 - Swatches: a `radiogroup` of `radio`s labelled by hex.
 - Trigger: `button`, "Accent, #f59e0b, opens picker".
 - The value is announced on commit, never per frame. Preview is hidden from assistive tech.

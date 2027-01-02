@@ -11,7 +11,7 @@ import {
 	useRef,
 	useState,
 } from "react";
-import type { AccessibilityActionEvent, LayoutChangeEvent, ViewProps } from "react-native";
+import type { LayoutChangeEvent, ViewProps } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
 	Easing,
@@ -28,6 +28,7 @@ import { useLabels } from "../../hooks/use-labels";
 import type { ProgressButtonLabels } from "../../lib/labels";
 import { IconDefaultsProvider } from "../icon";
 import { type HapticFeedback, playHaptic } from "../pressable/pressable";
+import { wireActivation } from "../pressable/wire-activation";
 import {
 	type ProgressButtonContextValue,
 	ProgressButtonLayerProvider,
@@ -313,15 +314,11 @@ function ProgressButtonRoot({
 
 	// A screen reader cannot hold, so activating completes outright. The hint
 	// has already said what the button does.
-	const handleAccessibilityAction = useCallback(
-		(event: AccessibilityActionEvent) => {
-			if (event.nativeEvent.actionName !== "activate") return;
-			if (isDisabled || isCompleted) return;
-			isLocked.value = 1;
-			complete();
-		},
-		[complete, isCompleted, isDisabled, isLocked]
-	);
+	const handleActivate = useCallback(() => {
+		if (isDisabled || isCompleted) return;
+		isLocked.value = 1;
+		complete();
+	}, [complete, isCompleted, isDisabled, isLocked]);
 
 	const fillStyle = useAnimatedStyle(() => {
 		const p = progress.value;
@@ -364,13 +361,12 @@ function ProgressButtonRoot({
 		<ProgressButtonProvider value={context}>
 			<GestureDetector gesture={gesture}>
 				<Animated.View
-					accessibilityActions={[{ name: "activate" }]}
 					accessibilityHint={accessibilityHint}
 					accessibilityRole="button"
 					accessibilityState={resolveProgressButtonAccessibilityState({ isCompleted, isDisabled })}
 					accessible
 					className={slots.root({ className })}
-					onAccessibilityAction={handleAccessibilityAction}
+					{...wireActivation({ onActivate: handleActivate })}
 					onLayout={handleLayout}
 					ref={ref}
 					{...props}

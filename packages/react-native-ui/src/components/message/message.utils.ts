@@ -232,6 +232,9 @@ export type MessageAccessibilityAction = {
  * gesture to reach. A long press is offered twice: as the platform's own
  * `longpress`, which TalkBack binds to its long-press gesture, and as a named
  * `more` that VoiceOver lists in its actions rotor.
+ *
+ * `Message` itself passes `hasPress: false`: `wireActivation` answers its double-tap,
+ * because on iOS a listed `activate` is only a rotor item.
  */
 export function resolveMessageAccessibilityActions(
 	{

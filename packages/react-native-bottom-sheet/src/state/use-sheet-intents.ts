@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef } from "react";
 import { useAnimatedReaction } from "react-native-reanimated";
 import type { AnimateTo, JumpTo } from "../animation/animation.types";
-import { GESTURE_SOURCE, heightForIndex, indexForHeight, resolveIntent, type SheetIntent } from "../core";
+import { GESTURE_SOURCE, heightForIndex, resolveIntent, type SheetIntent } from "../core";
 import { ANIM_STATUS, type SheetGeometry, type SheetSharedState } from "./state.types";
 
 /** `Omit` over each member of a union, rather than over the union's common keys. */
@@ -46,7 +46,9 @@ export type SheetIntents = {
  * A second reaction handles the snap points moving under a settled sheet — dynamic
  * content growing, a `snapPoints` change — by animating to the same index in
  * the new list, and a container resize by jumping there instead. Neither runs
- * while a gesture or an animation owns `base`.
+ * while a gesture or an animation owns `base`. A gesture's release picks from
+ * the new list; an animation was sent to a snap point of the old one, so the
+ * reaction runs again when it settles and takes the sheet the rest of the way.
  */
 export function useSheetIntents(
 	state: SheetSharedState,
@@ -83,9 +85,7 @@ export function useSheetIntents(
 			// Mid-animation the sheet is where it is going, not where it settled:
 			// a close during the open animation has to see an open sheet.
 			const effectiveIndex =
-				state.animStatus.value === ANIM_STATUS.RUNNING
-					? Math.round(indexForHeight(state.animTarget.value, geometry.snapPoints.value, geometry.closedHeight.value))
-					: state.currentIndex.value;
+				state.animStatus.value === ANIM_STATUS.RUNNING ? Math.round(state.animIndex.value) : state.currentIndex.value;
 			const resolution = resolveIntent(
 				{
 					currentIndex: effectiveIndex,
@@ -117,14 +117,16 @@ export function useSheetIntents(
 	);
 
 	useAnimatedReaction(
-		() => ({ snapPoints: geometry.snapPoints.value.join(","), container: state.containerHeight.value }),
+		() => ({
+			snapPoints: geometry.snapPoints.value.join(","),
+			container: state.containerHeight.value,
+			running: state.animStatus.value === ANIM_STATUS.RUNNING,
+		}),
 		(current, previous) => {
-			if (
-				previous === null ||
-				(current.snapPoints === previous.snapPoints && current.container === previous.container)
-			) {
-				return;
-			}
+			if (previous === null) return;
+			const moved = current.snapPoints !== previous.snapPoints || current.container !== previous.container;
+			const settled = previous.running && !current.running && state.animToSnapPoint.value;
+			if (!moved && !settled) return;
 			const busy = state.animStatus.value !== ANIM_STATUS.IDLE || state.gestureSource.value !== GESTURE_SOURCE.NONE;
 			const index = state.currentIndex.value;
 			if (busy || index < 0) return;

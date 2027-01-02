@@ -1,4 +1,14 @@
-import { type ReactElement, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+	type ReactElement,
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useReducer,
+	useRef,
+	useState,
+} from "react";
 import type { TextInputInstance } from "react-native";
 import { useAnnounce } from "../../hooks/use-announce";
 import { useControllableState } from "../../hooks/use-controllable-state";
@@ -38,7 +48,12 @@ export type NumberInputProps = {
 	value?: NumberInputValue;
 	/** Starting value while uncontrolled. Default `null`. */
 	defaultValue?: NumberInputValue;
-	/** Fires on a committed change only — a step, or a draft on blur or submit. Never per keystroke. */
+	/**
+	 * Fires on a committed change only — a step, or a draft on blur or submit. Never
+	 * per keystroke. A controlled parent sets `value` before this returns: one that
+	 * saves first and sets it later reads as refusing, and the next step starts from
+	 * the old value.
+	 */
 	onValueChange?: (value: NumberInputValue) => void;
 	/** Default `-Infinity`. */
 	min?: number;
@@ -134,14 +149,17 @@ function NumberInputRoot({
 		value: valueProp,
 	});
 
-	// The value a step starts from. A hold steps faster than a controlled parent
-	// can always re-render, so the next tick reads what the last one committed
-	// rather than what the last render happened to hold. It falls back to the
-	// rendered value after every render, so a parent that rejects a change wins.
+	// The value a step starts from. A hold can outrun a render, so the next tick
+	// reads what the last one committed. Each commit is numbered and renders once:
+	// the render that carries the newest number puts `latest` back to what was
+	// rendered, so a controlled parent that refuses a change wins even when it does
+	// not render, while an older render finishing late cannot drop a step.
 	const latest = useRef(value);
-	useEffect(() => {
-		latest.current = value;
-	}, [value]);
+	const commits = useRef(0);
+	const [renderedCommit, countCommit] = useReducer((_: number, next: number) => next, 0);
+	useLayoutEffect(() => {
+		if (renderedCommit === commits.current) latest.current = value;
+	}, [renderedCommit, value]);
 
 	// The draft is both state (it renders) and a ref (a blur in the same tick as
 	// the last keystroke must read that keystroke). `isDirty` is whether it was
@@ -162,6 +180,8 @@ function NumberInputRoot({
 		(next: NumberInputValue) => {
 			if (next === latest.current) return;
 			latest.current = next;
+			commits.current += 1;
+			countCommit(commits.current);
 			setCommitted(next);
 		},
 		[setCommitted]
@@ -205,10 +225,12 @@ function NumberInputRoot({
 
 	// A controlled value that moves while the field is focused replaces the
 	// draft only if nothing has been typed — overwriting a half-typed entry
-	// would throw away what the person is in the middle of.
+	// would throw away what the person is in the middle of. Run after each commit
+	// too: a refused one leaves `value` where it was and the draft ahead of it.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `renderedCommit` is the trigger, not an input
 	useEffect(() => {
 		if (isFocusedRef.current && !isDirty.current) setDraft(toEditableString(value, locale, precision), false);
-	}, [locale, precision, setDraft, value]);
+	}, [locale, precision, renderedCommit, setDraft, value]);
 
 	const onFocus = useCallback(() => {
 		isFocusedRef.current = true;

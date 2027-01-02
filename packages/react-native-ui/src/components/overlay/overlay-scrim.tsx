@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { Pressable, type PressableProps } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { overlayVariants } from "./overlay.variants";
+import { OverlayTouchBlocker } from "./overlay-touch-blocker";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -29,7 +30,8 @@ export type OverlayScrimProps = Omit<PressableProps, "style" | "children" | "onP
  *
  * React Native's own `Pressable`, not this library's: it needs no feedback, no
  * haptic and no gesture handler — a gesture-handler tap here would race the
- * panel's own pans for the touch.
+ * panel's own pans for the touch. `OverlayTouchBlocker` makes it block on
+ * Android when a caller's class leaves it clear.
  */
 export function OverlayScrim({ progress, onDismiss, className, ...props }: OverlayScrimProps): ReactElement {
 	const fade = useAnimatedStyle(() => ({ opacity: progress.value }));
@@ -43,7 +45,9 @@ export function OverlayScrim({ progress, onDismiss, className, ...props }: Overl
 			onPress={onDismiss}
 			style={fade}
 			{...props}
-		/>
+		>
+			<OverlayTouchBlocker />
+		</AnimatedPressable>
 	);
 }
 OverlayScrim.displayName = "DelacourUI.Overlay.Scrim";

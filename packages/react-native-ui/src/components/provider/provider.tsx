@@ -6,6 +6,7 @@ import { CalmMotionProvider } from "../../hooks/use-calm-motion";
 import { KeyboardStateSync } from "../../hooks/use-keyboard-state-sync";
 import { LabelsProvider } from "../../hooks/use-labels";
 import { MinimumHitTargetProvider } from "../../hooks/use-minimum-hit-target";
+import { NavigationBackProvider } from "../../hooks/use-navigation-back";
 import type { DelacourLabelOverrides } from "../../lib/labels";
 
 export type DelacourProviderProps = {
@@ -49,6 +50,12 @@ export type DelacourProviderProps = {
 	 */
 	labels?: DelacourLabelOverrides;
 	/**
+	 * How the app goes back one screen — `() => router.back()`. A
+	 * `Screen.Navbar.BackButton` with no `onPress` calls it. This library imports
+	 * no router, so without it each back button takes its own `onPress`.
+	 */
+	onBack?: () => void;
+	/**
 	 * Style for the outermost `GestureHandlerRootView`.
 	 *
 	 * Forwarded untouched, with no default merged in: the gesture root applies
@@ -69,7 +76,7 @@ export type DelacourProviderProps = {
  * Mount it ONCE, around everything — a root layout, an `App.tsx`. It is not
  * idempotent and does not detect an enclosing copy of itself; see AGENTS.md.
  *
- * Seven layers, outermost first, and the order is not stylistic:
+ * Eight layers, outermost first, and the order is not stylistic:
  *
  * 1. `GestureHandlerRootView` — an ancestor native view every gesture handler
  *    `Pressable` creates has to attach to. Its absence is silent: no error, no
@@ -88,7 +95,9 @@ export type DelacourProviderProps = {
  *    `useMinimumHitSlop()`. Five and six are pure context, no native view, so
  *    they wrap `{children}` alone.
  * 7. `LabelsProvider` — the app's `labels`, for `useLabels()`. Pure context
- *    too, so it wraps `{children}` alone — innermost, where a new layer goes.
+ *    too, so it wraps `{children}` alone.
+ * 8. `NavigationBackProvider` — the app's `onBack`, for `useNavigationBack()`.
+ *    Pure context as well — innermost, where a new layer goes.
  *
  * **`BottomSheetProvider` is not here, and the app mounts it.** The sheet's
  * engine, `@delacour/react-native-bottom-sheet`, is an optional peer of this
@@ -148,6 +157,7 @@ export function DelacourProvider({
 	isMaterialHitTarget = false,
 	isMotionCalm = false,
 	labels,
+	onBack,
 	style,
 }: DelacourProviderProps): ReactElement {
 	return (
@@ -157,7 +167,9 @@ export function DelacourProvider({
 					<KeyboardStateSync />
 					<CalmMotionProvider isMotionCalm={isMotionCalm}>
 						<MinimumHitTargetProvider isMaterialHitTarget={isMaterialHitTarget}>
-							<LabelsProvider labels={labels}>{children}</LabelsProvider>
+							<LabelsProvider labels={labels}>
+								<NavigationBackProvider onBack={onBack}>{children}</NavigationBackProvider>
+							</LabelsProvider>
 						</MinimumHitTargetProvider>
 					</CalmMotionProvider>
 				</KeyboardProvider>

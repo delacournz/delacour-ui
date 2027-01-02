@@ -3,6 +3,7 @@ import type { AccessibilityActionEvent, LayoutChangeEvent, ViewProps } from "rea
 import Animated, { useAnimatedStyle, useDerivedValue, withSpring } from "react-native-reanimated";
 import { useFieldContext } from "../field/field.context";
 import { useFieldControlAccessibility } from "../field/field-control";
+import { wireActivation } from "../pressable/wire-activation";
 import { useSliderPart } from "./slider.context";
 import {
 	formatSliderValue,
@@ -88,6 +89,7 @@ export function SliderThumb({
 	accessibilityLabel,
 	className,
 	knobProps,
+	onLayout,
 	...props
 }: SliderThumbProps): ReactElement {
 	const {
@@ -117,8 +119,9 @@ export function SliderThumb({
 			// Every thumb writes the same number — they are one size — so the last
 			// one to lay out wins with the value all of them hold.
 			thumbSize.value = isVertical ? event.nativeEvent.layout.height : event.nativeEvent.layout.width;
+			onLayout?.(event);
 		},
-		[isVertical, thumbSize]
+		[isVertical, onLayout, thumbSize]
 	);
 
 	// The capsule carries the position and the knob carries the squeeze, on two
@@ -179,7 +182,6 @@ export function SliderThumb({
 
 	return (
 		<Animated.View
-			accessibilityActions={ACCESSIBILITY_ACTIONS}
 			accessibilityHint={fieldAccessibility.accessibilityHint}
 			accessibilityLabel={label}
 			accessibilityLabelledBy={label === undefined ? fieldAccessibility.accessibilityLabelledBy : undefined}
@@ -193,7 +195,11 @@ export function SliderThumb({
 			}}
 			accessible
 			className={slots.thumb({ className })}
-			onAccessibilityAction={handleAccessibilityAction}
+			{...wireActivation({
+				actions: ACCESSIBILITY_ACTIONS,
+				isWired: !isDisabled,
+				onAction: handleAccessibilityAction,
+			})}
 			onLayout={handleLayout}
 			style={thumbStyle}
 			{...props}

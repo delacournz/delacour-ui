@@ -40,7 +40,9 @@ There is no `slide-button.types.ts`: every prop type has exactly one consumer.
   coloured trail would disappear into its own wake.
 - **The handle's width is measured, not tabulated.** `resolveSlideHandleWidth`
   reads the rail's laid-out height, so a consumer who retunes
-  `--spacing-button-*` keeps the handle in proportion.
+  `--spacing-button-*` keeps the handle in proportion. The same layout gives the
+  travel, so a caller's `onLayout` is called from that handler and never spread
+  over it: with no travel a full drag confirms nothing.
 - **The trail ends under the handle's middle, not at its rear edge.** A stadium's
   rear is a curve; a trail stopping at the straight edge leaves a sliver of rail
   above and below it. Ending under the handle reads as one shape — the handle

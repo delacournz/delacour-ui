@@ -9,7 +9,9 @@ import { ContextMenuTrigger } from "./context-menu-trigger";
 const longPress = (el: ReturnType<typeof screen.getByLabelText>) =>
 	fireEvent(el, "accessibilityAction", { nativeEvent: { actionName: "longpress" } });
 const activate = (el: ReturnType<typeof screen.getByLabelText>) =>
-	fireEvent(el, "accessibilityAction", { nativeEvent: { actionName: "activate" } });
+	Platform.OS === "ios"
+		? fireEvent(el, "accessibilityTap")
+		: fireEvent(el, "accessibilityAction", { nativeEvent: { actionName: "activate" } });
 
 type MessageProps = Omit<ContextMenuProps, "children"> & {
 	onPress?: () => void;
@@ -132,11 +134,11 @@ describe("ContextMenu", () => {
 		expect(onPress).not.toHaveBeenCalled();
 	});
 
-	test("the trigger exposes the activate and longpress ('Show menu') actions", async () => {
+	test("Android: the trigger exposes the longpress ('Show menu') and activate actions", async () => {
 		await renderWithProviders(<Message onPress={jest.fn()} />);
 		expect(screen.getByRole("button", { name: "Message" }).props.accessibilityActions).toEqual([
-			{ name: "activate" },
 			{ label: "Show menu", name: "longpress" },
+			{ name: "activate" },
 		]);
 	});
 
@@ -235,7 +237,7 @@ describe("ContextMenu", () => {
 
 		test("the labels prop names the long-press action", async () => {
 			await renderWithProviders(<Message labels={german} onPress={jest.fn()} />);
-			expect(actionsOf()).toEqual([{ name: "activate" }, { label: "Menü anzeigen", name: "longpress" }]);
+			expect(actionsOf()).toEqual([{ label: "Menü anzeigen", name: "longpress" }, { name: "activate" }]);
 		});
 
 		test("a LabelsProvider names it too", async () => {
@@ -244,7 +246,7 @@ describe("ContextMenu", () => {
 					<Message onPress={jest.fn()} />
 				</LabelsProvider>
 			);
-			expect(actionsOf()).toEqual([{ name: "activate" }, { label: "Menü anzeigen", name: "longpress" }]);
+			expect(actionsOf()).toEqual([{ label: "Menü anzeigen", name: "longpress" }, { name: "activate" }]);
 		});
 
 		test("the prop wins over the provider", async () => {
@@ -253,7 +255,33 @@ describe("ContextMenu", () => {
 					<Message labels={{ show: "Zeigen" }} onPress={jest.fn()} />
 				</LabelsProvider>
 			);
-			expect(actionsOf()).toEqual([{ name: "activate" }, { label: "Zeigen", name: "longpress" }]);
+			expect(actionsOf()).toEqual([{ label: "Zeigen", name: "longpress" }, { name: "activate" }]);
 		});
+	});
+});
+
+describe("ContextMenu and a screen reader's double-tap", () => {
+	const originalOS = Platform.OS;
+	const setPlatform = (os: typeof Platform.OS): void => {
+		Object.defineProperty(Platform, "OS", { configurable: true, get: () => os });
+	};
+	afterEach(() => setPlatform(originalOS));
+
+	test("iOS: a double-tap runs onPress, and only 'Show menu' is listed", async () => {
+		setPlatform("ios");
+		const onPress = jest.fn();
+		const onOpenChange = jest.fn();
+		await renderWithProviders(<Message onOpenChange={onOpenChange} onPress={onPress} />);
+		const trigger = screen.getByRole("button", { name: "Message" });
+		expect(trigger.props.accessibilityActions).toEqual([{ label: "Show menu", name: "longpress" }]);
+		await fireEvent(trigger, "accessibilityTap");
+		expect(onPress).toHaveBeenCalledTimes(1);
+		expect(onOpenChange).not.toHaveBeenCalled();
+	});
+
+	test("iOS: a trigger with no onPress still answers the double-tap, which opens the menu", async () => {
+		setPlatform("ios");
+		await renderWithProviders(<Message />);
+		expect(screen.getByLabelText("Message").props.onAccessibilityTap).toEqual(expect.any(Function));
 	});
 });

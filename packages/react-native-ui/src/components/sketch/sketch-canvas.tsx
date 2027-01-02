@@ -5,6 +5,7 @@ import { useDerivedValue, useSharedValue } from "react-native-reanimated";
 import { Canvas, Group, Path, Picture, Skia } from "react-native-skia";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { warnInteractiveChildInAccessible } from "../../lib/interactive-child";
+import { wireActivation } from "../pressable/wire-activation";
 import { useSketchPart } from "./sketch.context";
 import {
 	appendSketchSegment,
@@ -227,12 +228,16 @@ export function SketchCanvas({ children, className, onLayout, ...props }: Sketch
 	return (
 		<GestureDetector gesture={gesture}>
 			<View
-				accessibilityActions={resolveSketchAccessibilityActions(items, isDisabled, labels)}
 				accessibilityLabel={resolveSketchAccessibilityLabel(items, labels)}
 				accessibilityRole="image"
 				accessible
 				className={sketchVariants().canvas({ className })}
-				onAccessibilityAction={handleAccessibilityAction}
+				{...wireActivation({
+					actions: resolveSketchAccessibilityActions(items, isDisabled, labels),
+					activateLabel: labels.drawAction,
+					isWired: !isDisabled,
+					onAction: handleAccessibilityAction,
+				})}
 				onLayout={handleLayout}
 				{...props}
 			>

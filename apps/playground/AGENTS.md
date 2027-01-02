@@ -258,6 +258,14 @@ The themed `bottom-sheet/` gallery has seven facets — `anatomy`, `sizing`, `sc
 `defineSheetMachine`; `hosting` is a sheet inside a React Native `Modal`, teleported to a
 `BottomSheet.Host` written as the modal's outermost view.
 
+### Overlays over native modals
+
+`src/app/native-modals/` presents one launcher — a sheet, a dialog, a select, a toast, a menu and
+sheet from a dialog — as `pushed`, `modal`, `fullScreenModal` and `formSheet`, and as a `formSheet`
+that writes its own `Overlay.Host`. The `overlays` suite drives it: `warden e2e overlays --platform ios`,
+then `--platform android`. One at a time, and with no edits meanwhile: a change Metro sees raises a
+"Refreshing…" window that swallows the next press.
+
 ### Adding a demo
 
 1. Write `src/demos/<component>/<name>.tsx` — the contract, the import
@@ -288,7 +296,7 @@ house hold up on a whole screen", which no single-component gallery can say.
 
 | Route | What it is |
 | --- | --- |
-| `/shell` | A navbar over a tab's content and a tab bar in a sticky `Screen.Footer` — `Tabs` with no panels, glyph over label |
+| `/shell` | A navbar over a tab's content, and a tab bar the shell draws over the screen and publishes through `Screen.BottomInsetProvider` — `Tabs` with no panels, glyph over label |
 | `/settings` | Kicker over tray groups: a profile row, switch `Item`s, navigation `ListGroup.Item`s, an etched sign-out |
 | `/sign-in` | Etched fields in an etched `Card`, validation from `blocks/sign-in.ts`, the primary etched button in the footer |
 | `/otp` | Six etched `Input`s behaving as one field; the rules are `blocks/otp.ts` |
@@ -670,6 +678,10 @@ publishes, both themes, and the spec writes it into the fragment once the files 
 The script fails the run if the media directory passes its size budget, naming the largest files.
 Raise `BUDGET_BYTES` in `scripts/previews/config.ts` deliberately or not at all.
 
+A clip is recorded under the gitignored `.previews/raw/` and encoded from there, and the spec deletes
+the recording whether or not the capture worked. `apps/web/src/previews/previews.test.ts` fails on
+anything in the media directory that is not a `light` or `dark` `.png` or `.mp4`: delete it.
+
 The stage `src/app/preview.tsx` renders is **not** in a demo's hash — only its source, meta, block
 and edge are. So a change to the harness alone re-captures nothing, and has to be published with
 `--force`.
@@ -709,17 +721,42 @@ Publishing from a Release variant is the follow-up.
 | A clip of a motionless screen | Every step found its target and the demo did not move: the `testID` is on a wrapper, not the part that answers the touch |
 | `preview-ready` never attached | The deep link did not land — the id in `capture()` is not a demo, or the app warden launched is not this worktree's; read `screen-at-failure.txt` in the batch directory |
 
+## Device interaction specs
+
+`e2e/interactions/` holds what only a device can answer about a touch: which view takes it, on each
+platform's own hit testing. The specs open a demo on `/preview` in the repacked `simulator` build, so
+there is no Metro. A repack does not notice an edit under `packages/`, so force one first:
+
+```bash
+cd apps/playground
+warden repack ios --force && warden e2e interactions --all --platform ios
+warden repack android --force && warden e2e interactions --all --platform android
+```
+
+Signoff and CI do not run them. Run both platforms after a change to what takes a touch, and put the
+result in the pull request. A demo they open needs `capture: { frame: "device" }`, or `/preview`
+shrinks it to its content.
+
 ## The components suite
 
 `warden e2e components --all` (`--platform android` for the other platform) checks what only a layout
 engine and a finger can: that the Tabs indicator covers the selected tab, that a swipe steps over a
-disabled one, that a list opens where it should. The render suites in `react-native-ui` have neither.
+disabled one, that a list opens where it should, that a `Textarea` grows with its text, grouped or with no
+`value`, and what a press does when the finger leaves it. The render suites in `react-native-ui` have neither.
 
 | Piece | What it owns |
 | --- | --- |
 | `src/app/e2e/layout.tsx` | The fixture route, one component per `?case=`. Reached by deep link only |
 | `src/lib/layout-fixture.ts` | The case names and testIDs, shared by the route and the spec |
 | `e2e/components/layout.e2e.ts` | The spec. It compares frames, never screenshots |
+| `src/app/e2e/scrim.tsx`, `src/lib/scrim-fixture.ts` | The scrim fixture: a row that counts its presses under a clear sheet overlay, a clear dialog scrim or a popover |
+| `e2e/components/scrim.e2e.ts` | A tap on a clear scrim never reaches the row behind. Run it on Android, where Gesture Handler does its own search for the view under a touch |
+| `src/app/e2e/press.tsx`, `src/lib/press-fixture.ts`, `e2e/components/press.e2e.ts` | The same three for `Pressable`: retention, its bound, and `fireOn`, each beside a default key given the same drag |
+| `src/app/e2e/number-pad.tsx`, `src/lib/number-pad-fixture.ts`, `e2e/components/number-pad.e2e.ts` | The same three for `NumberPad`: roll-off, press-in, the held `0`, and the backspace's repeat and clear |
+
+A second spec, `form-sheet`, presents the sheets of `/screen/form-sheet` and checks that a `Screen` fills each one. It
+opens the list and taps a row: a link straight to a sheet makes it the first route of its stack, which the navigator
+draws as a card.
 
 It runs the `simulator` build kind: a Release build with this worktree's JS repacked in, and no Metro.
 Signoff and CI do not run it, so run it by hand after a change to how a component measures itself or

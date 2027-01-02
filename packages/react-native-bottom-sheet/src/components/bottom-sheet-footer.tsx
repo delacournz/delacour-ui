@@ -1,5 +1,5 @@
-import { type ReactElement, useLayoutEffect, useMemo } from "react";
-import { StyleSheet, View } from "react-native";
+import { type ReactElement, useCallback, useLayoutEffect, useMemo } from "react";
+import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { bottomBand } from "../core";
 import { useMeasureHeight } from "../layout/use-measure-height";
@@ -35,6 +35,9 @@ import type { BottomSheetFooterProps } from "./bottom-sheet.types";
  * reserves a trailing space its height. Written inside `Container`, after
  * the body.
  *
+ * A caller's `onLayout` runs beside the measuring handler, never in its place:
+ * a sheet whose footer never reports does not open.
+ *
  * `sticky={false}` is a plain `View` for a footer that should scroll with
  * the content; write it inside the body then.
  */
@@ -44,11 +47,19 @@ export function BottomSheetFooter({
 	ref,
 	sticky = true,
 	padding,
+	onLayout,
 	...props
 }: BottomSheetFooterProps): ReactElement {
 	const { state, geometry, setHasFooter, detached, bottomInset } = useBottomSheetInternal();
 	const band = bottomBand(detached !== null, bottomInset);
-	const onLayout = useMeasureHeight(state.footerContentHeight, band);
+	const measure = useMeasureHeight(state.footerContentHeight, band);
+	const handleLayout = useCallback(
+		(event: LayoutChangeEvent) => {
+			measure(event);
+			onLayout?.(event);
+		},
+		[measure, onLayout]
+	);
 	const { footerTop } = geometry;
 
 	// A layout effect, not a passive one: the flag has to reach the root's
@@ -82,14 +93,14 @@ export function BottomSheetFooter({
 
 	if (!sticky) {
 		return (
-			<View ref={ref} style={surface} {...props}>
+			<View onLayout={onLayout} ref={ref} style={surface} {...props}>
 				{children}
 			</View>
 		);
 	}
 	return (
 		<Animated.View pointerEvents="box-none" style={[styles.sticky, translate]}>
-			<View onLayout={onLayout} ref={ref} style={surface} {...props}>
+			<View onLayout={handleLayout} ref={ref} style={surface} {...props}>
 				{children}
 			</View>
 		</Animated.View>

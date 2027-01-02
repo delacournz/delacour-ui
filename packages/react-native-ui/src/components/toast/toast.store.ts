@@ -23,7 +23,7 @@ export type ToastActionOptions = {
 type ToastCommonOptions = {
 	/** Pass an existing toast's id to replace it in place rather than adding another. */
 	id?: string;
-	/** Milliseconds before it hides itself. `0` stays until hidden. Default 4000, 6000 with an action, at least 10000 under a screen reader. */
+	/** Milliseconds before it hides itself. `0` stays until hidden. Default 4000, 6000 with an action, at least 10000 under a screen reader, where one with an action stays. */
 	duration?: number;
 	/** The edge it enters from. Default `"bottom"`. */
 	placement?: ToastPlacement;

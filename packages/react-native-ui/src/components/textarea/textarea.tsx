@@ -1,7 +1,8 @@
-import { type ReactElement, useCallback, useEffect, useRef, useState } from "react";
-import { View } from "react-native";
+import { type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type TextInputInstance, View } from "react-native";
 import { useAnnounce } from "../../hooks/use-announce";
 import { useLabels } from "../../hooks/use-labels";
+import { composeRefs } from "../../lib/compose-refs";
 import type { TextareaLabels } from "../../lib/labels";
 import { Input, type InputProps } from "../input";
 import { useInputGroupContext } from "../input/input.context";
@@ -11,6 +12,7 @@ import {
 	resolveTextareaCount,
 	resolveTextareaFieldClass,
 	resolveTextareaHeightStyle,
+	resolveTextareaNativeDefault,
 	resolveTextareaThresholdAnnouncement,
 	textareaVariants,
 } from "./textarea.variants";
@@ -73,6 +75,41 @@ export type TextareaProps = Omit<InputProps, "multiline" | "numberOfLines" | "ma
 	};
 
 /**
+ * What an uncontrolled field holds, and the ref that keeps it right through `clear()`.
+ *
+ * `clear()` empties the native field without a change event, so nothing else
+ * would say so. React Native assigns the method to the instance again each time
+ * it attaches the ref, which is why it is wrapped there and not once.
+ *
+ * A changed `defaultValue` replaces the text, as it does in a `TextInput`. What
+ * was typed is dropped then, during the render, so going back to an earlier
+ * `defaultValue` cannot bring it back.
+ */
+function useTextareaOwnText(defaultValue: string | undefined): {
+	text: string | undefined;
+	setText: (text: string) => void;
+	ref: (instance: TextInputInstance | null) => void;
+} {
+	const [seed, setSeed] = useState(defaultValue);
+	const [text, setText] = useState(defaultValue);
+	if (seed !== defaultValue) {
+		setSeed(defaultValue);
+		setText(defaultValue);
+	}
+	const wrapped = useRef<TextInputInstance["clear"] | null>(null);
+	const ref = useCallback((instance: TextInputInstance | null) => {
+		if (!instance || instance.clear === wrapped.current) return;
+		const clear = instance.clear;
+		wrapped.current = () => {
+			clear?.();
+			setText("");
+		};
+		Object.assign(instance, { clear: wrapped.current });
+	}, []);
+	return { ref, setText, text };
+}
+
+/**
  * A multiline text field, sized in rows.
  *
  * The box is `Input`'s — its variants, sizes, focus ring, invalid border,
@@ -88,7 +125,8 @@ export type TextareaProps = Omit<InputProps, "multiline" | "numberOfLines" | "ma
  *
  * `autoGrow` floors the field at `rows` and caps it at `maxRows`; between the
  * two, React Native's multiline `TextInput` sizes itself to its content, and
- * past the cap it scrolls. `showCount` with `maxLength` puts a count under the
+ * past the cap it scrolls. With no `value` the field is handed its own text
+ * back to size itself by — see `resolveTextareaNativeDefault`. `showCount` with `maxLength` puts a count under the
  * trailing edge that turns destructive at the limit.
  *
  * The count is not a live region — that would speak every keystroke on Android
@@ -141,6 +179,7 @@ export function Textarea({
 	value,
 	defaultValue,
 	onChangeText,
+	ref,
 	...props
 }: TextareaProps): ReactElement {
 	// Inside an `Input.Group` the group owns the box and its size, exactly as it
@@ -151,19 +190,21 @@ export function Textarea({
 	const resolvedSize = group?.size ?? size ?? "md";
 	const slots = textareaVariants({ isGrouped, size: resolvedSize });
 
-	// The count reads the value's length whether or not the caller owns the
-	// value. Controlled, `value` is the truth; uncontrolled, the last text the
-	// field reported is — seeded from `defaultValue` so the count is right on
-	// the first frame rather than after the first keystroke.
-	const [ownLength, setOwnLength] = useState(() => defaultValue?.length ?? 0);
-	const length = value === undefined ? ownLength : value.length;
+	// Controlled, `value` is the truth; uncontrolled, the last text the field
+	// reported is — seeded from `defaultValue`, so the count is right on the
+	// first frame rather than after the first keystroke.
+	const own = useTextareaOwnText(defaultValue);
+	const isControlled = value !== undefined;
+	const length = (isControlled ? value : own.text)?.length ?? 0;
 
+	const { ref: ownRef, setText: setOwnText } = own;
+	const fieldRef = useMemo(() => composeRefs(ownRef, ref), [ownRef, ref]);
 	const handleChangeText = useCallback(
 		(text: string) => {
-			setOwnLength(text.length);
+			setOwnText(text);
 			onChangeText?.(text);
 		},
-		[onChangeText]
+		[onChangeText, setOwnText]
 	);
 
 	const labels = useLabels("textarea", labelsProp);
@@ -186,11 +227,17 @@ export function Textarea({
 		<View className={slots.root({ className: containerClassName })}>
 			<Input
 				{...props}
-				className={resolveTextareaFieldClass({ className, size: resolvedSize })}
-				defaultValue={defaultValue}
+				className={resolveTextareaFieldClass({ className, isGrouped, size: resolvedSize })}
+				defaultValue={resolveTextareaNativeDefault({
+					autoGrow,
+					defaultValue,
+					isControlled,
+					ownText: own.text,
+				})}
 				maxLength={maxLength}
 				multiline
 				onChangeText={handleChangeText}
+				ref={fieldRef}
 				size={resolvedSize}
 				style={[resolveTextareaHeightStyle({ autoGrow, isGrouped, maxRows, rows, size: resolvedSize }), style]}
 				value={value}

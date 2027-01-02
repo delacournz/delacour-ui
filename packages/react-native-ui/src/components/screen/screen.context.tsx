@@ -9,6 +9,12 @@ export type ScreenNavbarMeasurements = {
 	placement: SharedValue<ScreenPlacement>;
 	/** Measured height including the safe-area band, or 0 with no navbar mounted. */
 	height: SharedValue<number>;
+	/**
+	 * How far a `hideOnScroll` navbar has slid up, in points: 0 while it is shown.
+	 * Its lower edge sits at `height - offset`. Never subtract it from a reserve —
+	 * the space the content starts below does not change when the bar leaves.
+	 */
+	offset: SharedValue<number>;
 };
 
 /** What a footer publishes about itself, for anything that has to clear it. */
@@ -50,6 +56,8 @@ export type ScreenContextValue = {
 	footer: ScreenFooterMeasurements;
 	/** Live scroll offset of whichever scrollable the screen holds. */
 	scrollY: SharedValue<number>;
+	/** Which scrollable that is. Changes when another body takes over, so its offset is not read as a scroll. */
+	bodyId: SharedValue<string>;
 	/** Content height of that scrollable. */
 	contentHeight: SharedValue<number>;
 	/** Viewport height of that scrollable. */
@@ -97,6 +105,7 @@ export function ScreenProvider({
 }: ScreenProviderProps): ReactElement {
 	const navbarPlacement = useSharedValue<ScreenPlacement>("overlay");
 	const navbarHeight = useSharedValue<number>(0);
+	const navbarOffset = useSharedValue<number>(0);
 
 	const footerPlacement = useSharedValue<ScreenPlacement>("overlay");
 	const footerHeight = useSharedValue<number>(0);
@@ -105,6 +114,7 @@ export function ScreenProvider({
 	const footerKeyboardOffset = useSharedValue<number>(0);
 
 	const scrollY = useSharedValue<number>(0);
+	const bodyId = useSharedValue<string>("");
 	const contentHeight = useSharedValue<number>(0);
 	const layoutHeight = useSharedValue<number>(0);
 
@@ -112,7 +122,7 @@ export function ScreenProvider({
 		if (parentContext) return parentContext.labels === labels ? parentContext : { ...parentContext, labels };
 
 		return {
-			navbar: { placement: navbarPlacement, height: navbarHeight },
+			navbar: { placement: navbarPlacement, height: navbarHeight, offset: navbarOffset },
 			footer: {
 				placement: footerPlacement,
 				height: footerHeight,
@@ -121,6 +131,7 @@ export function ScreenProvider({
 				keyboardOffset: footerKeyboardOffset,
 			},
 			scrollY,
+			bodyId,
 			contentHeight,
 			layoutHeight,
 			debug,
@@ -130,12 +141,14 @@ export function ScreenProvider({
 		parentContext,
 		navbarPlacement,
 		navbarHeight,
+		navbarOffset,
 		footerPlacement,
 		footerHeight,
 		footerInitialHeight,
 		footerOverlayHeight,
 		footerKeyboardOffset,
 		scrollY,
+		bodyId,
 		contentHeight,
 		layoutHeight,
 		debug,

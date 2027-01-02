@@ -99,13 +99,6 @@ describe("Attachment", () => {
 	});
 
 	describe("callbacks", () => {
-		test("the activate action calls onPress", async () => {
-			const onPress = jest.fn();
-			await renderWithProviders(<Attachment kind="file" name="a.pdf" onPress={onPress} />);
-			await activate(screen.getByRole("button"), "activate");
-			expect(onPress).toHaveBeenCalledTimes(1);
-		});
-
 		test("the longpress action calls onLongPress", async () => {
 			const onLongPress = jest.fn();
 			await renderWithProviders(<Attachment kind="file" name="a.pdf" onLongPress={onLongPress} />);
@@ -527,5 +520,35 @@ describe("Attachment", () => {
 				announce.mockRestore();
 			}
 		});
+	});
+});
+
+describe("Attachment and a screen reader's double-tap", () => {
+	const originalOS = Platform.OS;
+	const setPlatform = (os: typeof Platform.OS): void => {
+		Object.defineProperty(Platform, "OS", { configurable: true, get: () => os });
+	};
+	afterEach(() => setPlatform(originalOS));
+
+	test("iOS: a double-tap calls onPress, and no bare `activate` is listed", async () => {
+		const onPress = jest.fn();
+		await renderWithProviders(<Attachment kind="file" name="a.pdf" onPress={onPress} />);
+		expect(screen.getByRole("button").props.accessibilityActions).toBeUndefined();
+		await fireEvent(screen.getByRole("button"), "accessibilityTap");
+		expect(onPress).toHaveBeenCalledTimes(1);
+	});
+
+	test("Android: a double-tap reaches it through `activate`", async () => {
+		setPlatform("android");
+		const onPress = jest.fn();
+		await renderWithProviders(<Attachment kind="file" name="a.pdf" onPress={onPress} />);
+		expect(screen.getByRole("button").props.accessibilityActions).toEqual([{ name: "activate" }]);
+		await activate(screen.getByRole("button"), "activate");
+		expect(onPress).toHaveBeenCalledTimes(1);
+	});
+
+	test("a disabled attachment has nothing to activate", async () => {
+		await renderWithProviders(<Attachment isDisabled kind="file" name="a.pdf" onPress={jest.fn()} />);
+		expect(screen.getByRole("button").props.onAccessibilityTap).toBeUndefined();
 	});
 });

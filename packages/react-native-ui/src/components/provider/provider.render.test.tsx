@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCalmMotion } from "../../hooks/use-calm-motion";
 import { LabelsProvider, useLabels } from "../../hooks/use-labels";
 import { useMinimumHitTarget } from "../../hooks/use-minimum-hit-target";
+import { useNavigationBack } from "../../hooks/use-navigation-back";
 import { render, screen } from "../../test/render";
 import { Button } from "../button";
 import { DelacourProvider } from "./provider";
@@ -206,5 +207,21 @@ describe("DelacourProvider", () => {
 			);
 			expect(screen.getByText("Previous|Next|Page 3")).toBeOnTheScreen();
 		});
+	});
+
+	test("onBack reaches every back control beneath it", async () => {
+		const onBack = jest.fn();
+		let goBack: (() => void) | undefined;
+		function Probe() {
+			goBack = useNavigationBack();
+			return null;
+		}
+		await render(
+			<DelacourProvider onBack={onBack}>
+				<Probe />
+			</DelacourProvider>
+		);
+		goBack?.();
+		expect(onBack).toHaveBeenCalledTimes(1);
 	});
 });

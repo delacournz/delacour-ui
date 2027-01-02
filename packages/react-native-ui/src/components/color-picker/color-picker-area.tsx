@@ -5,6 +5,7 @@ import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue } from "rea
 import { scheduleOnRN } from "react-native-worklets";
 import { useFieldContext } from "../field/field.context";
 import { playHaptic } from "../pressable";
+import { wireActivation } from "../pressable/wire-activation";
 import { areaToHsv, hsvToArea, hsvToRgb, stepHsva } from "./color-picker.color";
 import { useColorPickerPart } from "./color-picker.context";
 import type { HsvaChannel } from "./color-picker.types";
@@ -46,6 +47,7 @@ export type ColorPickerAreaProps = Omit<ViewProps, "children" | "style"> & {
 export function ColorPickerArea({
 	accessibilityLabel,
 	className,
+	onLayout,
 	testID,
 	...props
 }: ColorPickerAreaProps): ReactElement {
@@ -75,8 +77,9 @@ export function ColorPickerArea({
 		(event: LayoutChangeEvent) => {
 			width.value = event.nativeEvent.layout.width;
 			height.value = event.nativeEvent.layout.height;
+			onLayout?.(event);
 		},
-		[height, width]
+		[height, onLayout, width]
 	);
 
 	// Beside its callers rather than at module scope — see Slider's AGENTS.md on
@@ -143,7 +146,6 @@ export function ColorPickerArea({
 	return (
 		<GestureDetector gesture={gesture}>
 			<Animated.View
-				accessibilityActions={accessibilityActions}
 				accessibilityLabel={resolveColorPickerLabel(
 					{ label: field?.label, override: accessibilityLabel, part: labels.area },
 					labels
@@ -153,7 +155,11 @@ export function ColorPickerArea({
 				accessibilityValue={{ text: describeAreaValue(hsva, labels) }}
 				accessible
 				className={slots.area({ className })}
-				onAccessibilityAction={handleAccessibilityAction}
+				{...wireActivation({
+					actions: accessibilityActions,
+					isWired: !(isDisabled || isReadOnly),
+					onAction: handleAccessibilityAction,
+				})}
 				onLayout={handleLayout}
 				testID={testID}
 				{...props}

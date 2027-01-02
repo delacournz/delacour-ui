@@ -117,6 +117,12 @@ Root plus `Input.Group` and its parts: `Prefix`, `Suffix`, `Button`,
   calls the hook, so an `Input.Group` makes one claim. `Textarea` renders an
   `Input`, so it gets all of it. With no name at all the label stays `undefined`,
   not `""`.
+- **On Android the name is in the hint while there is text.** A label there replaces
+  the text TalkBack reads; `resolveTextFieldAccessibility`
+  ([`Field`](../field/AGENTS.md)) has the rule. So a test or an e2e spec that finds a
+  field by its label on Android finds it only while it is empty with no placeholder:
+  use `testID`. `useHasOwnText` tells an uncontrolled field whether it is empty, and
+  wraps `ref.clear()`, which sends no change event. iOS props are unchanged.
 - **`--spacing-input-*` is its own scale**, matching `--spacing-button-*` in
   value and not in name — this is the case [Sizing](../../../AGENTS.md#sizing)
   anticipated. A token test asserts the two stay level, so either can be retuned

@@ -264,8 +264,9 @@ function OtpInputRoot({
 
 	// The visible row is drawing only — no touch, nothing for a screen reader to walk — and the
 	// one `TextInput` laid over it is the control: what takes the tap, the keyboard, the paste, the
-	// autofill and the accessible name. Its text, caret and selection are transparent; see
-	// AGENTS.md for why it is not `opacity: 0` and why masking is not `secureTextEntry`.
+	// autofill and the accessible name. Its text, caret and selection cannot be seen; see
+	// AGENTS.md for why it is not `opacity: 0`, why the text is see-through white, and why masking is
+	// not `secureTextEntry`.
 	return (
 		<OtpInputProvider value={context}>
 			<View className={slots.root({ className })}>

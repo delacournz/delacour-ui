@@ -1,8 +1,10 @@
 import { BottomSheetProvider } from "@delacour/react-native-bottom-sheet";
-import { describe, expect, jest, test } from "@jest/globals";
+import { afterEach, describe, expect, jest, test } from "@jest/globals";
 import type { ReactElement, ReactNode } from "react";
+import { Platform } from "react-native";
+import { getAnimatedStyle as getAnimatedStyleUntyped } from "react-native-reanimated";
 import { LabelsProvider } from "../../hooks/use-labels";
-import { fireEvent, renderWithProviders, screen } from "../../test/render";
+import { fireEvent, renderWithProviders, screen, waitFor } from "../../test/render";
 import { Field } from "../field";
 import { OverlayProvider } from "../overlay";
 import { ColorPicker, type ColorPickerProps } from "./color-picker";
@@ -14,6 +16,11 @@ function Providers({ children }: { children: ReactNode }): ReactElement {
 		</OverlayProvider>
 	);
 }
+
+/** Reanimated's own `getAnimatedStyle`, typed: its published types resolve to a module Jest does not load. */
+const getAnimatedStyle = getAnimatedStyleUntyped as unknown as (
+	element: ReturnType<typeof screen.getByTestId>
+) => Record<string, unknown>;
 
 const adjust = (name: string, actionName: string) =>
 	fireEvent(screen.getByRole("adjustable", { name }), "accessibilityAction", { nativeEvent: { actionName } });
@@ -405,5 +412,66 @@ describe("ColorPicker", () => {
 			);
 			expect(screen.getByRole("adjustable", { name: "Hue von Accent" })).toBeOnTheScreen();
 		});
+	});
+
+	test.each([
+		["with no onLayout", {}],
+		["with an undefined onLayout", { onLayout: undefined }],
+		["with a caller's onLayout, which hears every layout", { onLayout: jest.fn() }],
+	])("the area places its thumb once measured, %s", async (_name, props: { onLayout?: ReturnType<typeof jest.fn> }) => {
+		await renderWithProviders(
+			<Picker>
+				<ColorPicker.Area testID="area" {...props} />
+			</Picker>
+		);
+		const opacity = () => getAnimatedStyle(screen.getByTestId("area-thumb")).opacity;
+		expect(opacity()).toBe(0);
+
+		const first = { nativeEvent: { layout: { height: 80, width: 300, x: 0, y: 0 } } };
+		const second = { nativeEvent: { layout: { height: 120, width: 200, x: 0, y: 0 } } };
+		await fireEvent(screen.getByTestId("area"), "layout", first);
+		await fireEvent(screen.getByTestId("area"), "layout", second);
+
+		await waitFor(() => expect(opacity()).toBe(1));
+		if (props.onLayout) expect(props.onLayout.mock.calls).toEqual([[first], [second]]);
+	});
+});
+
+describe("ColorPicker.Area and a screen reader's double-tap", () => {
+	const originalOS = Platform.OS;
+	const setPlatform = (os: typeof Platform.OS): void => {
+		Object.defineProperty(Platform, "OS", { configurable: true, get: () => os });
+	};
+	afterEach(() => setPlatform(originalOS));
+
+	test.each(["ios", "android"] as const)("%s: a double-tap is answered and changes nothing", async (os) => {
+		setPlatform(os);
+		const onChange = jest.fn();
+		await renderWithProviders(<Picker onValueChange={onChange} onValueCommit={onChange} />);
+		const control = screen.getByRole("adjustable", { name: AREA });
+		if (os === "ios") {
+			expect(control.props.onAccessibilityTap).toEqual(expect.any(Function));
+			await fireEvent(control, "accessibilityTap");
+		} else {
+			expect(control.props.accessibilityActions).toContainEqual({ name: "activate" });
+			await fireEvent(control, "accessibilityAction", { nativeEvent: { actionName: "activate" } });
+		}
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	test("Android: `activate` on the hue track is not taken for a step down", async () => {
+		setPlatform("android");
+		const onChange = jest.fn();
+		await renderWithProviders(<Picker onValueChange={onChange} onValueCommit={onChange} />);
+		const hue = screen.getByRole("adjustable", { name: "Hue" });
+		expect(hue.props.accessibilityActions).toContainEqual({ name: "activate" });
+		await adjust("Hue", "activate");
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	test("iOS: the hue track answers a double-tap", async () => {
+		setPlatform("ios");
+		await renderWithProviders(<Picker />);
+		expect(screen.getByRole("adjustable", { name: "Hue" }).props.onAccessibilityTap).toEqual(expect.any(Function));
 	});
 });

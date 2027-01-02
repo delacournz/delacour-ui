@@ -20,7 +20,8 @@
 		"use-calm-motion",
 		"use-controllable-state",
 		"use-labels",
-		"use-modal-accessibility"
+		"use-modal-accessibility",
+		"use-native-modal"
 	],
 	"dependencies": [
 		"tailwind-variants"
@@ -92,6 +93,10 @@
 				{
 					"from": "../../hooks/use-modal-accessibility",
 					"to": "@registry/hooks/use-modal-accessibility"
+				},
+				{
+					"from": "../../hooks/use-native-modal",
+					"to": "@registry/hooks/use-native-modal"
 				},
 				{
 					"from": "../../lib/labels",

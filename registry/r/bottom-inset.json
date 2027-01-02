@@ -1,0 +1,28 @@
+{
+	"$schema": "https://raw.githubusercontent.com/delacournz/delacour-ui/main/registry/item.schema.json",
+	"name": "bottom-inset",
+	"type": "registry:lib",
+	"title": "bottomInset",
+	"description": "How much of the bottom of the screen the safe area, a floating bar and the keyboard cover.",
+	"registryDependencies": [],
+	"dependencies": [],
+	"expoDependencies": [],
+	"devDependencies": [],
+	"files": [
+		{
+			"path": "packages/react-native-ui/src/lib/bottom-inset.ts",
+			"target": "bottom-inset.ts",
+			"namespace": "lib"
+		}
+	],
+	"tests": [
+		{
+			"path": "packages/react-native-ui/src/lib/bottom-inset.test.ts",
+			"target": "bottom-inset.test.ts",
+			"namespace": "lib"
+		}
+	],
+	"testDependencies": [
+		"@types/bun"
+	]
+}

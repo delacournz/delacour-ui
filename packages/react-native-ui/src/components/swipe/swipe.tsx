@@ -93,6 +93,7 @@ function SwipeRoot({
 	accessibilityActions: callerActions,
 	onAccessibilityAction: onCallerAccessibilityAction,
 	onAccessibilityEscape: onCallerAccessibilityEscape,
+	onAccessibilityTap,
 	ref,
 	...props
 }: SwipeProps): ReactElement {
@@ -334,6 +335,7 @@ function SwipeRoot({
 						className={slots.row({ className: contentClassName })}
 						onAccessibilityAction={handleAccessibilityAction}
 						onAccessibilityEscape={onCallerAccessibilityEscape ?? (isShut ? undefined : close)}
+						onAccessibilityTap={onAccessibilityTap}
 						style={rowStyle}
 					>
 						{row}

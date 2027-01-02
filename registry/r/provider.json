@@ -12,7 +12,8 @@
 		"use-calm-motion",
 		"use-keyboard-state-sync",
 		"use-labels",
-		"use-minimum-hit-target"
+		"use-minimum-hit-target",
+		"use-navigation-back"
 	],
 	"dependencies": [],
 	"expoDependencies": [
@@ -60,6 +61,10 @@
 					"to": "@registry/hooks/use-minimum-hit-target"
 				},
 				{
+					"from": "../../hooks/use-navigation-back",
+					"to": "@registry/hooks/use-navigation-back"
+				},
+				{
 					"from": "../../lib/labels",
 					"to": "@registry/lib/labels"
 				},
@@ -91,6 +96,10 @@
 				{
 					"from": "../../hooks/use-minimum-hit-target",
 					"to": "@registry/hooks/use-minimum-hit-target"
+				},
+				{
+					"from": "../../hooks/use-navigation-back",
+					"to": "@registry/hooks/use-navigation-back"
 				},
 				{
 					"from": "../../test/render",

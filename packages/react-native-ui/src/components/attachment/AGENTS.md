@@ -27,7 +27,7 @@ Compound root plus `Attachment.Preview`, `.Content`, `.Name`, `.Meta`, `.Progres
 | `attachment.variants.test.ts` | |
 | `attachment.utils.ts` | Sizes, durations, kind and extension inference, middle truncation, every accessibility string |
 | `attachment.utils.test.ts` | |
-| `attachment.render.test.tsx` | Mounted under Jest — name and role, busy and progress value, the root's `activate`/`longpress`/`remove`/`retry` accessibility actions, the error announcement, parts outside a root, and `Attachment.Group` list semantics |
+| `attachment.render.test.tsx` | Mounted under Jest — name and role, busy and progress value, the double-tap, the root's `longpress`/`remove`/`retry` accessibility actions, the error announcement, parts outside a root, and `Attachment.Group` list semantics |
 
 ## Design
 
@@ -128,8 +128,8 @@ Compound root plus `Attachment.Preview`, `.Content`, `.Name`, `.Meta`, `.Progres
   (`accessibilityElementsHidden`, `no-hide-descendants`, `accessible={false}`) and the root
   declares `remove` and `retry`, labelled, with `onAccessibilityAction` calling the handlers.
   Otherwise iOS folds them into the root, where a VoiceOver user could not reach them. Because the
-  press target is a child of the root rather than the root, `activate` and `longpress` are
-  declared too and routed to `onPress` / `onLongPress`; the inner `Pressable` is
+  press target is a child of the root rather than the root, `longpress` is declared too, and
+  `wireActivation` ([`Pressable`](../pressable/AGENTS.md)) routes a double-tap to `onPress`; the inner `Pressable` is
   `accessible={false}` and `importantForAccessibility="no"` so TalkBack does not stop on it twice.
 - **An error is announced once, on entry.** iOS gets an
   `AccessibilityInfo.announceForAccessibility`; Android gets `accessibilityLiveRegion="polite"`

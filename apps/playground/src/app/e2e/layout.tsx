@@ -1,14 +1,18 @@
 import { Calendar } from "@delacour/react-native-ui/calendar";
+import { Input } from "@delacour/react-native-ui/input";
 import { Screen } from "@delacour/react-native-ui/screen";
 import { Tabs } from "@delacour/react-native-ui/tabs";
 import { Text } from "@delacour/react-native-ui/text";
+import { Textarea } from "@delacour/react-native-ui/textarea";
 import { useLocalSearchParams } from "expo-router";
 import { type ReactElement, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import {
 	isLayoutCase,
 	LAYOUT_FIXTURE,
+	LAYOUT_GROWING_MAX_ROWS,
 	LAYOUT_INITIAL_SECTION,
+	LAYOUT_MAX_ROWS,
 	LAYOUT_SECTIONS,
 	LAYOUT_YEAR,
 	type LayoutCase,
@@ -177,11 +181,57 @@ function CalendarCase(): ReactElement {
 	);
 }
 
+/** No `value`: what is typed lives in the native field, which React Native does not always measure. */
+function TextareaCase(): ReactElement {
+	const [isMuted, setIsMuted] = useState(false);
+	return (
+		<>
+			<Textarea
+				accessibilityLabel="Notes"
+				autoGrow
+				className={isMuted ? "text-muted-foreground" : undefined}
+				maxRows={LAYOUT_GROWING_MAX_ROWS}
+				rows={1}
+				testID={LAYOUT_FIXTURE.growingField}
+			/>
+			<Trigger id={LAYOUT_FIXTURE.recolour} label="Change the colour" onPress={() => setIsMuted((value) => !value)} />
+		</>
+	);
+}
+
+/**
+ * The fixture's column has a definite height, as a composer's screen does. In a scroll view the field grew anyway.
+ *
+ * Controlled, as a composer's field is. `TextareaCase` covers a field with no `value`.
+ */
+function GroupTextareaCase(): ReactElement {
+	const [value, setValue] = useState("");
+	return (
+		<Input.Group>
+			<Textarea
+				accessibilityLabel="Message"
+				autoGrow
+				maxRows={LAYOUT_MAX_ROWS}
+				onChangeText={setValue}
+				rows={1}
+				testID={LAYOUT_FIXTURE.groupField}
+				value={value}
+			/>
+			<Input.Group.Button testID={LAYOUT_FIXTURE.groupRowButton}>Beside</Input.Group.Button>
+			<Input.Group.Block position="end">
+				<Input.Group.Button testID={LAYOUT_FIXTURE.groupBlockButton}>Under</Input.Group.Button>
+			</Input.Group.Block>
+		</Input.Group>
+	);
+}
+
 const CASES: Record<LayoutCase, () => ReactElement> = {
 	calendar: CalendarCase,
+	"group-textarea": GroupTextareaCase,
 	tabs: TabsCase,
 	"tabs-scroll": TabsScrollCase,
 	"tabs-swipe": TabsSwipeCase,
+	textarea: TextareaCase,
 };
 
 /**

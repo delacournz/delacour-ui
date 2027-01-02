@@ -52,7 +52,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 49,
+		fileCount: 50,
 		groups: [
 			{
 				name: "button",
@@ -94,6 +94,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -212,7 +213,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 66,
+		fileCount: 67,
 		groups: [
 			{
 				name: "context-menu",
@@ -251,6 +252,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -452,7 +454,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 54,
+		fileCount: 55,
 		groups: [
 			{
 				name: "menu",
@@ -500,6 +502,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -652,7 +655,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-worklets", "uniwind"],
 		npm: ["cn", "tailwindcss"],
 		dev: [],
-		fileCount: 13,
+		fileCount: 14,
 		groups: [
 			{
 				name: "pressable",
@@ -663,6 +666,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -713,7 +717,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 38,
+		fileCount: 39,
 		groups: [
 			{
 				name: "swipe",
@@ -754,6 +758,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -848,7 +853,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 66,
+		fileCount: 67,
 		groups: [
 			{
 				name: "stack-card",
@@ -890,6 +895,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -1067,7 +1073,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 46,
+		fileCount: 47,
 		groups: [
 			{
 				name: "slide-button",
@@ -1104,6 +1110,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -1252,7 +1259,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 65,
+		fileCount: 66,
 		groups: [
 			{
 				name: "selection-mode",
@@ -1294,6 +1301,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -1463,7 +1471,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 39,
+		fileCount: 40,
 		groups: [
 			{
 				name: "progress-button",
@@ -1500,6 +1508,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -1634,7 +1643,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 57,
+		fileCount: 58,
 		groups: [
 			{
 				name: "toggle-button",
@@ -1671,6 +1680,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -1816,7 +1826,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 40,
+		fileCount: 41,
 		groups: [
 			{
 				name: "fab",
@@ -1855,6 +1865,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -1981,7 +1992,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-worklets", "uniwind"],
 		npm: ["cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 43,
+		fileCount: 44,
 		groups: [
 			{
 				name: "field",
@@ -2037,6 +2048,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -2121,7 +2133,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 83,
+		fileCount: 84,
 		groups: [
 			{
 				name: "input",
@@ -2164,6 +2176,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -2350,7 +2363,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 89,
+		fileCount: 90,
 		groups: [
 			{
 				name: "textarea",
@@ -2384,6 +2397,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -2495,6 +2509,14 @@ export const install = {
 				],
 			},
 			{
+				name: "compose-refs",
+				title: "composeRefs",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/compose-refs.ts", target: "src/lib/compose-refs.ts" },
+				],
+			},
+			{
 				name: "styles",
 				title: "Styles",
 				kind: "shared",
@@ -2537,14 +2559,6 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-theme-color.ts", target: "src/hooks/use-theme-color.ts" },
-				],
-			},
-			{
-				name: "compose-refs",
-				title: "composeRefs",
-				kind: "shared",
-				files: [
-					{ source: "packages/react-native-ui/src/lib/compose-refs.ts", target: "src/lib/compose-refs.ts" },
 				],
 			},
 			{
@@ -2606,7 +2620,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 90,
+		fileCount: 91,
 		groups: [
 			{
 				name: "theme-selector",
@@ -2656,6 +2670,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -2877,7 +2892,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 125,
+		fileCount: 126,
 		groups: [
 			{
 				name: "tag-input",
@@ -2916,6 +2931,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -3225,7 +3241,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 97,
+		fileCount: 98,
 		groups: [
 			{
 				name: "otp-input",
@@ -3275,6 +3291,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -3510,7 +3527,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 99,
+		fileCount: 100,
 		groups: [
 			{
 				name: "number-input",
@@ -3563,6 +3580,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -3781,6 +3799,186 @@ export const install = {
 			},
 		],
 	},
+	"number-pad": {
+		name: "number-pad",
+		title: "NumberPad",
+		description: "A pad of digits: a dialler, a PIN entry or an amount, with letters, alternates and hold-to-delete.",
+		importPath: "@delacour/react-native-ui/number-pad",
+		exportName: "NumberPad",
+		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
+		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
+		dev: [],
+		fileCount: 48,
+		groups: [
+			{
+				name: "number-pad",
+				title: "Number Pad",
+				kind: "self",
+				files: [
+					{ source: "packages/react-native-ui/src/components/number-pad/AGENTS.md", target: "src/components/ui/number-pad/AGENTS.md" },
+					{ source: "packages/react-native-ui/src/components/number-pad/index.ts", target: "src/components/ui/number-pad/index.ts" },
+					{ source: "packages/react-native-ui/src/components/number-pad/number-pad-action.tsx", target: "src/components/ui/number-pad/number-pad-action.tsx" },
+					{ source: "packages/react-native-ui/src/components/number-pad/number-pad-backspace.tsx", target: "src/components/ui/number-pad/number-pad-backspace.tsx" },
+					{ source: "packages/react-native-ui/src/components/number-pad/number-pad-hardware-field.tsx", target: "src/components/ui/number-pad/number-pad-hardware-field.tsx" },
+					{ source: "packages/react-native-ui/src/components/number-pad/number-pad-key.tsx", target: "src/components/ui/number-pad/number-pad-key.tsx" },
+					{ source: "packages/react-native-ui/src/components/number-pad/number-pad-keys.tsx", target: "src/components/ui/number-pad/number-pad-keys.tsx" },
+					{ source: "packages/react-native-ui/src/components/number-pad/number-pad-row.tsx", target: "src/components/ui/number-pad/number-pad-row.tsx" },
+					{ source: "packages/react-native-ui/src/components/number-pad/number-pad-spacer.tsx", target: "src/components/ui/number-pad/number-pad-spacer.tsx" },
+					{ source: "packages/react-native-ui/src/components/number-pad/number-pad-value.tsx", target: "src/components/ui/number-pad/number-pad-value.tsx" },
+					{ source: "packages/react-native-ui/src/components/number-pad/number-pad.context.tsx", target: "src/components/ui/number-pad/number-pad.context.tsx" },
+					{ source: "packages/react-native-ui/src/components/number-pad/number-pad.editing.ts", target: "src/components/ui/number-pad/number-pad.editing.ts" },
+					{ source: "packages/react-native-ui/src/components/number-pad/number-pad.tsx", target: "src/components/ui/number-pad/number-pad.tsx" },
+					{ source: "packages/react-native-ui/src/components/number-pad/number-pad.variants.ts", target: "src/components/ui/number-pad/number-pad.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/number-pad/use-key-repeat.ts", target: "src/components/ui/number-pad/use-key-repeat.ts" },
+				],
+			},
+			{
+				name: "icon",
+				title: "Icon",
+				kind: "component",
+				files: [
+					{ source: "packages/react-native-ui/src/components/icon/AGENTS.md", target: "src/components/ui/icon/AGENTS.md" },
+					{ source: "packages/react-native-ui/src/components/icon/icon.context.tsx", target: "src/components/ui/icon/icon.context.tsx" },
+					{ source: "packages/react-native-ui/src/components/icon/icon.tsx", target: "src/components/ui/icon/icon.tsx" },
+					{ source: "packages/react-native-ui/src/components/icon/icon.variants.ts", target: "src/components/ui/icon/icon.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/icon/index.ts", target: "src/components/ui/icon/index.ts" },
+				],
+			},
+			{
+				name: "pressable",
+				title: "Pressable",
+				kind: "component",
+				files: [
+					{ source: "packages/react-native-ui/src/components/pressable/AGENTS.md", target: "src/components/ui/pressable/AGENTS.md" },
+					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
+					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
+				],
+			},
+			{
+				name: "text",
+				title: "Text",
+				kind: "component",
+				files: [
+					{ source: "packages/react-native-ui/src/components/text/AGENTS.md", target: "src/components/ui/text/AGENTS.md" },
+					{ source: "packages/react-native-ui/src/components/text/index.ts", target: "src/components/ui/text/index.ts" },
+					{ source: "packages/react-native-ui/src/components/text/text.context.tsx", target: "src/components/ui/text/text.context.tsx" },
+					{ source: "packages/react-native-ui/src/components/text/text.tsx", target: "src/components/ui/text/text.tsx" },
+					{ source: "packages/react-native-ui/src/components/text/text.variants.ts", target: "src/components/ui/text/text.variants.ts" },
+				],
+			},
+			{
+				name: "styles",
+				title: "Styles",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/styles/base.css", target: "src/styles/base.css" },
+					{ source: "packages/react-native-ui/src/styles/index.css", target: "src/styles/index.css" },
+					{ source: "packages/react-native-ui/src/styles/theme.css", target: "src/styles/theme.css" },
+					{ source: "packages/react-native-ui/src/styles/tokens.css", target: "src/styles/tokens.css" },
+					{ source: "packages/react-native-ui/src/styles/tokens.ts", target: "src/styles/tokens.ts" },
+					{ source: "packages/react-native-ui/src/uniwind-env.d.ts", target: "src/styles/uniwind-env.d.ts" },
+				],
+			},
+			{
+				name: "cn",
+				title: "cn",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/cn.ts", target: "src/lib/cn.ts" },
+				],
+			},
+			{
+				name: "tv",
+				title: "tv",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/tv.ts", target: "src/lib/tv.ts" },
+				],
+			},
+			{
+				name: "color",
+				title: "isLiteralColor",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/color.ts", target: "src/lib/color.ts" },
+				],
+			},
+			{
+				name: "use-theme-color",
+				title: "useThemeColor",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-theme-color.ts", target: "src/hooks/use-theme-color.ts" },
+				],
+			},
+			{
+				name: "icons",
+				title: "Icons",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/icons/central.ts", target: "src/lib/icons/central.ts" },
+				],
+			},
+			{
+				name: "labels",
+				title: "labels",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/labels.ts", target: "src/lib/labels.ts" },
+				],
+			},
+			{
+				name: "compose-refs",
+				title: "composeRefs",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/compose-refs.ts", target: "src/lib/compose-refs.ts" },
+				],
+			},
+			{
+				name: "merge-props",
+				title: "mergeProps",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/merge-props.ts", target: "src/lib/merge-props.ts" },
+				],
+			},
+			{
+				name: "announce",
+				title: "announce",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/announce.ts", target: "src/lib/announce.ts" },
+				],
+			},
+			{
+				name: "use-announce",
+				title: "useAnnounce",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-announce.ts", target: "src/hooks/use-announce.ts" },
+				],
+			},
+			{
+				name: "use-controllable-state",
+				title: "useControllableState",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-controllable-state.ts", target: "src/hooks/use-controllable-state.ts" },
+				],
+			},
+			{
+				name: "use-labels",
+				title: "useLabels",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-labels.tsx", target: "src/hooks/use-labels.tsx" },
+				],
+			},
+		],
+	},
 	"markdown-editor": {
 		name: "markdown-editor",
 		title: "MarkdownEditor",
@@ -3790,7 +3988,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 127,
+		fileCount: 128,
 		groups: [
 			{
 				name: "markdown-editor",
@@ -3833,6 +4031,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -4198,7 +4397,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 61,
+		fileCount: 62,
 		groups: [
 			{
 				name: "checkbox",
@@ -4248,6 +4447,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -4398,7 +4598,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 58,
+		fileCount: 59,
 		groups: [
 			{
 				name: "chip",
@@ -4438,6 +4638,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -4599,10 +4800,10 @@ export const install = {
 		description: "A long or remote list behind a field-shaped trigger, filtered as you type in a bottom sheet — chips, server results, custom values.",
 		importPath: "@delacour/react-native-ui/combobox",
 		exportName: "Combobox",
-		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "@delacour/react-native-bottom-sheet", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 184,
+		fileCount: 192,
 		groups: [
 			{
 				name: "combobox",
@@ -4646,6 +4847,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -4763,15 +4965,20 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -4991,6 +5198,22 @@ export const install = {
 				],
 			},
 			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
+			{
 				name: "slot",
 				title: "Slot",
 				kind: "shared",
@@ -5065,7 +5288,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-worklets", "uniwind"],
 		npm: ["cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 52,
+		fileCount: 53,
 		groups: [
 			{
 				name: "radio",
@@ -5114,6 +5337,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -5228,7 +5452,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 61,
+		fileCount: 62,
 		groups: [
 			{
 				name: "switch",
@@ -5279,6 +5503,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -5553,7 +5778,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-skia", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 77,
+		fileCount: 78,
 		groups: [
 			{
 				name: "flow",
@@ -5598,6 +5823,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -5927,7 +6153,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-skia", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "@delacour/react-native-charts", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 111,
+		fileCount: 112,
 		groups: [
 			{
 				name: "kpi",
@@ -5974,6 +6200,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -6205,7 +6432,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 170,
+		fileCount: 171,
 		groups: [
 			{
 				name: "questionnaire",
@@ -6252,6 +6479,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -6623,10 +6851,10 @@ export const install = {
 		description: "A colour picked by dragging a saturation and brightness area and a hue track, with optional opacity, a hex field and swatches, inline or in a bottom sheet.",
 		importPath: "@delacour/react-native-ui/color-picker",
 		exportName: "ColorPicker",
-		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "@delacour/react-native-bottom-sheet", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 153,
+		fileCount: 161,
 		groups: [
 			{
 				name: "color-picker",
@@ -6677,6 +6905,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -6794,15 +7023,20 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -6957,6 +7191,22 @@ export const install = {
 				],
 			},
 			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
+			{
 				name: "slot",
 				title: "Slot",
 				kind: "shared",
@@ -7023,7 +7273,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 57,
+		fileCount: 58,
 		groups: [
 			{
 				name: "timeline",
@@ -7075,6 +7325,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -7202,10 +7453,10 @@ export const install = {
 		description: "A month of days, each showing what falls on it — category dots, icons, tiles or named blocks — with swipe paging, a week scroller and a sheet of the selected day.",
 		importPath: "@delacour/react-native-ui/planner",
 		exportName: "Planner",
-		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "@delacour/react-native-bottom-sheet", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 168,
+		fileCount: 176,
 		groups: [
 			{
 				name: "planner",
@@ -7256,6 +7507,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -7373,15 +7625,20 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -7567,6 +7824,22 @@ export const install = {
 				],
 			},
 			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
+			{
 				name: "slot",
 				title: "Slot",
 				kind: "shared",
@@ -7617,7 +7890,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 56,
+		fileCount: 57,
 		groups: [
 			{
 				name: "leaderboard",
@@ -7688,6 +7961,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -7798,7 +8072,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 100,
+		fileCount: 101,
 		groups: [
 			{
 				name: "calendar",
@@ -7842,6 +8116,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -8097,10 +8372,10 @@ export const install = {
 		description: "An Input-shaped trigger that opens a Calendar in a bottom sheet for a day, a range or several days, closing when the pick is finished.",
 		importPath: "@delacour/react-native-ui/date-picker",
 		exportName: "DatePicker",
-		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "@delacour/react-native-bottom-sheet", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 169,
+		fileCount: 177,
 		groups: [
 			{
 				name: "date-picker",
@@ -8143,6 +8418,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -8260,15 +8536,20 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -8468,6 +8749,22 @@ export const install = {
 				],
 			},
 			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
+			{
 				name: "slot",
 				title: "Slot",
 				kind: "shared",
@@ -8531,10 +8828,10 @@ export const install = {
 		description: "An Input-shaped trigger that opens a Calendar and a time wheel in one bottom sheet — tabs or stacked, filled in either order, bounded by one date-time window.",
 		importPath: "@delacour/react-native-ui/date-time-picker",
 		exportName: "DateTimePicker",
-		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "@delacour/react-native-bottom-sheet", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 214,
+		fileCount: 222,
 		groups: [
 			{
 				name: "date-time-picker",
@@ -8579,6 +8876,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -8696,15 +8994,20 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -8968,6 +9271,22 @@ export const install = {
 				],
 			},
 			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
+			{
 				name: "slot",
 				title: "Slot",
 				kind: "shared",
@@ -9034,7 +9353,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 56,
+		fileCount: 57,
 		groups: [
 			{
 				name: "rating",
@@ -9083,6 +9402,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -9229,7 +9549,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-skia", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 92,
+		fileCount: 93,
 		groups: [
 			{
 				name: "signature",
@@ -9276,6 +9596,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -9499,10 +9820,10 @@ export const install = {
 		description: "A closed set of choices behind a field-shaped trigger, picked from a bottom sheet — single or multiple, grouped, searchable.",
 		importPath: "@delacour/react-native-ui/select",
 		exportName: "Select",
-		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "@delacour/react-native-bottom-sheet", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 143,
+		fileCount: 151,
 		groups: [
 			{
 				name: "select",
@@ -9543,6 +9864,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -9660,15 +9982,20 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -9823,6 +10150,22 @@ export const install = {
 				],
 			},
 			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
+			{
 				name: "slot",
 				title: "Slot",
 				kind: "shared",
@@ -9889,7 +10232,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 128,
+		fileCount: 129,
 		groups: [
 			{
 				name: "search-bar",
@@ -9931,6 +10274,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -10240,7 +10584,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-worklets", "uniwind"],
 		npm: ["cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 56,
+		fileCount: 57,
 		groups: [
 			{
 				name: "slider",
@@ -10291,6 +10635,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -10418,10 +10763,10 @@ export const install = {
 		description: "A time of day on snapping wheels — hour, minute, optional second and AM/PM — in a bottom sheet or inline.",
 		importPath: "@delacour/react-native-ui/time-picker",
 		exportName: "TimePicker",
-		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "@delacour/react-native-bottom-sheet", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 148,
+		fileCount: 156,
 		groups: [
 			{
 				name: "time-picker",
@@ -10467,6 +10812,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -10584,15 +10930,20 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -10744,6 +11095,22 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-modal-accessibility.ts", target: "src/hooks/use-modal-accessibility.ts" },
+				],
+			},
+			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
 				],
 			},
 			{
@@ -10996,7 +11363,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 38,
+		fileCount: 39,
 		groups: [
 			{
 				name: "avatar",
@@ -11034,6 +11401,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -11152,7 +11520,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 42,
+		fileCount: 43,
 		groups: [
 			{
 				name: "badge",
@@ -11193,6 +11561,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -11389,7 +11758,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 59,
+		fileCount: 60,
 		groups: [
 			{
 				name: "item",
@@ -11434,6 +11803,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -11573,7 +11943,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 43,
+		fileCount: 44,
 		groups: [
 			{
 				name: "list-group",
@@ -11615,6 +11985,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -11727,7 +12098,7 @@ export const install = {
 		expo: ["expo-linear-gradient", "react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 64,
+		fileCount: 65,
 		groups: [
 			{
 				name: "table",
@@ -11817,6 +12188,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -11923,7 +12295,7 @@ export const install = {
 		expo: ["@maplibre/maplibre-react-native", "react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 72,
+		fileCount: 73,
 		groups: [
 			{
 				name: "map",
@@ -11968,6 +12340,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -12185,7 +12558,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 43,
+		fileCount: 44,
 		groups: [
 			{
 				name: "accordion",
@@ -12227,6 +12600,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -12339,7 +12713,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 119,
+		fileCount: 120,
 		groups: [
 			{
 				name: "support",
@@ -12395,6 +12769,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -12667,7 +13042,7 @@ export const install = {
 		expo: ["@legendapp/list", "expo-linear-gradient", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 83,
+		fileCount: 97,
 		groups: [
 			{
 				name: "scroll-text",
@@ -12704,6 +13079,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -12745,6 +13121,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/screen/screen-error.tsx", target: "src/components/ui/screen/screen-error.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-flat-list.tsx", target: "src/components/ui/screen/screen-flat-list.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-footer-background.tsx", target: "src/components/ui/screen/screen-footer-background.tsx" },
+					{ source: "packages/react-native-ui/src/components/screen/screen-footer-touch-band.tsx", target: "src/components/ui/screen/screen-footer-touch-band.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-footer.tsx", target: "src/components/ui/screen/screen-footer.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-header.tsx", target: "src/components/ui/screen/screen-header.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-legend-list.tsx", target: "src/components/ui/screen/screen-legend-list.tsx" },
@@ -12752,6 +13129,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/screen/screen-loading.tsx", target: "src/components/ui/screen/screen-loading.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-back-button.tsx", target: "src/components/ui/screen/screen-navbar-back-button.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-background.tsx", target: "src/components/ui/screen/screen-navbar-background.tsx" },
+					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-hide.ts", target: "src/components/ui/screen/screen-navbar-hide.ts" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-subtitle.tsx", target: "src/components/ui/screen/screen-navbar-subtitle.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-title.tsx", target: "src/components/ui/screen/screen-navbar-title.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar.tsx", target: "src/components/ui/screen/screen-navbar.tsx" },
@@ -12766,6 +13144,8 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/screen/screen.tsx", target: "src/components/ui/screen/screen.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen.types.ts", target: "src/components/ui/screen/screen.types.ts" },
 					{ source: "packages/react-native-ui/src/components/screen/screen.variants.ts", target: "src/components/ui/screen/screen.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/screen/screen.warn.ts", target: "src/components/ui/screen/screen.warn.ts" },
+					{ source: "packages/react-native-ui/src/components/screen/use-navbar-hide.ts", target: "src/components/ui/screen/use-navbar-hide.ts" },
 					{ source: "packages/react-native-ui/src/components/screen/use-screen-labels.ts", target: "src/components/ui/screen/use-screen-labels.ts" },
 					{ source: "packages/react-native-ui/src/components/screen/use-screen-scroll-insets.ts", target: "src/components/ui/screen/use-screen-scroll-insets.ts" },
 				],
@@ -12776,6 +13156,14 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/lib/color.ts", target: "src/lib/color.ts" },
+				],
+			},
+			{
+				name: "bottom-inset",
+				title: "bottomInset",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/bottom-inset.ts", target: "src/lib/bottom-inset.ts" },
 				],
 			},
 			{
@@ -12864,6 +13252,22 @@ export const install = {
 				],
 			},
 			{
+				name: "calm-motion",
+				title: "calmMotion",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/calm-motion.ts", target: "src/lib/calm-motion.ts" },
+				],
+			},
+			{
+				name: "use-calm-motion",
+				title: "useCalmMotion",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-calm-motion.tsx", target: "src/hooks/use-calm-motion.tsx" },
+				],
+			},
+			{
 				name: "keyboard-animation",
 				title: "keyboardAnimation",
 				kind: "shared",
@@ -12888,11 +13292,75 @@ export const install = {
 				],
 			},
 			{
+				name: "looping-motion",
+				title: "loopingMotion",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/looping-motion.ts", target: "src/lib/looping-motion.ts" },
+				],
+			},
+			{
+				name: "use-controllable-state",
+				title: "useControllableState",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-controllable-state.ts", target: "src/hooks/use-controllable-state.ts" },
+				],
+			},
+			{
+				name: "use-looping-motion",
+				title: "useLoopingMotion",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-looping-motion.ts", target: "src/hooks/use-looping-motion.ts" },
+				],
+			},
+			{
 				name: "use-minimum-hit-target",
 				title: "useMinimumHitSlop",
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-minimum-hit-target.tsx", target: "src/hooks/use-minimum-hit-target.tsx" },
+				],
+			},
+			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
+			{
+				name: "use-navigation-back",
+				title: "useNavigationBack",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-navigation-back.tsx", target: "src/hooks/use-navigation-back.tsx" },
+				],
+			},
+			{
+				name: "use-screen-bottom-inset",
+				title: "useScreenBottomInset",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-screen-bottom-inset.tsx", target: "src/hooks/use-screen-bottom-inset.tsx" },
+				],
+			},
+			{
+				name: "use-screen-bottom-edge",
+				title: "useScreenBottomEdge",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-screen-bottom-edge.ts", target: "src/hooks/use-screen-bottom-edge.ts" },
 				],
 			},
 			{
@@ -12909,22 +13377,6 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-scroll-source.tsx", target: "src/hooks/use-scroll-source.tsx" },
-				],
-			},
-			{
-				name: "calm-motion",
-				title: "calmMotion",
-				kind: "shared",
-				files: [
-					{ source: "packages/react-native-ui/src/lib/calm-motion.ts", target: "src/lib/calm-motion.ts" },
-				],
-			},
-			{
-				name: "use-calm-motion",
-				title: "useCalmMotion",
-				kind: "shared",
-				files: [
-					{ source: "packages/react-native-ui/src/hooks/use-calm-motion.tsx", target: "src/hooks/use-calm-motion.tsx" },
 				],
 			},
 		],
@@ -13037,7 +13489,7 @@ export const install = {
 		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 51,
+		fileCount: 52,
 		groups: [
 			{
 				name: "message-scroller",
@@ -13080,6 +13532,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -13351,7 +13804,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 43,
+		fileCount: 44,
 		groups: [
 			{
 				name: "flip-card",
@@ -13391,6 +13844,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -13533,7 +13987,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 57,
+		fileCount: 58,
 		groups: [
 			{
 				name: "attachment",
@@ -13578,6 +14032,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -13722,7 +14177,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 50,
+		fileCount: 51,
 		groups: [
 			{
 				name: "alert",
@@ -13765,6 +14220,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -13911,7 +14367,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 63,
+		fileCount: 64,
 		groups: [
 			{
 				name: "animated-badge",
@@ -13950,6 +14406,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -14148,7 +14605,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 41,
+		fileCount: 42,
 		groups: [
 			{
 				name: "collapsible",
@@ -14189,6 +14646,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -14307,7 +14765,7 @@ export const install = {
 		expo: ["expo-linear-gradient", "react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 60,
+		fileCount: 61,
 		groups: [
 			{
 				name: "post",
@@ -14356,6 +14814,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -14513,7 +14972,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 50,
+		fileCount: 51,
 		groups: [
 			{
 				name: "message",
@@ -14561,6 +15020,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -14695,7 +15155,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 66,
+		fileCount: 67,
 		groups: [
 			{
 				name: "compare",
@@ -14746,6 +15206,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -15052,7 +15513,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 39,
+		fileCount: 40,
 		groups: [
 			{
 				name: "marker",
@@ -15090,6 +15551,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -15684,10 +16146,10 @@ export const install = {
 		description: "A draggable sheet over the screen: snap points, keyboard, sticky footer, scrollables, steps and a teleported portal, on @delacour/react-native-bottom-sheet.",
 		importPath: "@delacour/react-native-ui/bottom-sheet",
 		exportName: "BottomSheet",
-		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "@delacour/react-native-bottom-sheet", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 129,
+		fileCount: 137,
 		groups: [
 			{
 				name: "bottom-sheet",
@@ -15742,6 +16204,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -15859,15 +16322,20 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -15990,6 +16458,22 @@ export const install = {
 				],
 			},
 			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
+			{
 				name: "slot",
 				title: "Slot",
 				kind: "shared",
@@ -16032,7 +16516,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-worklets", "uniwind"],
 		npm: ["cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 36,
+		fileCount: 37,
 		groups: [
 			{
 				name: "section-rail",
@@ -16060,6 +16544,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -16186,7 +16671,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-skia", "react-native-worklets", "uniwind"],
 		npm: ["cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 37,
+		fileCount: 38,
 		groups: [
 			{
 				name: "section-progress",
@@ -16213,6 +16698,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -16355,7 +16841,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 34,
+		fileCount: 35,
 		groups: [
 			{
 				name: "sortable",
@@ -16394,6 +16880,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -16500,7 +16987,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 45,
+		fileCount: 46,
 		groups: [
 			{
 				name: "pagination",
@@ -16544,6 +17031,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -16670,7 +17158,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 42,
+		fileCount: 43,
 		groups: [
 			{
 				name: "breadcrumb",
@@ -16713,6 +17201,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -16820,10 +17309,10 @@ export const install = {
 		description: "A brief message shown from anywhere, even outside React: stacked at an edge, swiped away, paused while touched, with a promise form and Alert's statuses.",
 		importPath: "@delacour/react-native-ui/toast",
 		exportName: "Toast",
-		expo: ["react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 90,
+		fileCount: 99,
 		groups: [
 			{
 				name: "toast",
@@ -16871,6 +17360,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -16924,15 +17414,20 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -17061,6 +17556,14 @@ export const install = {
 				],
 			},
 			{
+				name: "interactive-child",
+				title: "interactiveChild",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/interactive-child.ts", target: "src/lib/interactive-child.ts" },
+				],
+			},
+			{
 				name: "modal-accessibility",
 				title: "modalAccessibility",
 				kind: "shared",
@@ -17076,6 +17579,22 @@ export const install = {
 					{ source: "packages/react-native-ui/src/hooks/use-modal-accessibility.ts", target: "src/hooks/use-modal-accessibility.ts" },
 				],
 			},
+			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
 		],
 	},
 	"dialog": {
@@ -17084,10 +17603,10 @@ export const install = {
 		description: "A centred card over a dimmed app that asks for a decision or a short input: confirm, alert dialog, form, with keyboard lift and focus handling.",
 		importPath: "@delacour/react-native-ui/dialog",
 		exportName: "Dialog",
-		expo: ["react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 60,
+		fileCount: 68,
 		groups: [
 			{
 				name: "dialog",
@@ -17128,15 +17647,20 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -17150,6 +17674,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -17247,6 +17772,22 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-modal-accessibility.ts", target: "src/hooks/use-modal-accessibility.ts" },
+				],
+			},
+			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
 				],
 			},
 			{
@@ -17297,10 +17838,10 @@ export const install = {
 		description: "A small panel anchored to its trigger that flips and shifts to stay on screen, with an arrow, a title, a close control and an optional scrim.",
 		importPath: "@delacour/react-native-ui/popover",
 		exportName: "Popover",
-		expo: ["react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 62,
+		fileCount: 70,
 		groups: [
 			{
 				name: "popover",
@@ -17343,15 +17884,20 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -17365,6 +17911,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -17377,6 +17924,14 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/text/text.context.tsx", target: "src/components/ui/text/text.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/text/text.tsx", target: "src/components/ui/text/text.tsx" },
 					{ source: "packages/react-native-ui/src/components/text/text.variants.ts", target: "src/components/ui/text/text.variants.ts" },
+				],
+			},
+			{
+				name: "compose-refs",
+				title: "composeRefs",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/compose-refs.ts", target: "src/lib/compose-refs.ts" },
 				],
 			},
 			{
@@ -17457,11 +18012,19 @@ export const install = {
 				],
 			},
 			{
-				name: "compose-refs",
-				title: "composeRefs",
+				name: "native-modal",
+				title: "nativeModal",
 				kind: "shared",
 				files: [
-					{ source: "packages/react-native-ui/src/lib/compose-refs.ts", target: "src/lib/compose-refs.ts" },
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
 				],
 			},
 			{
@@ -17512,10 +18075,10 @@ export const install = {
 		description: "A short label on a long press, anchored to its control: hides itself, lets an outside tap through, and reads to a screen reader on the trigger.",
 		importPath: "@delacour/react-native-ui/tooltip",
 		exportName: "Tooltip",
-		expo: ["react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 73,
+		fileCount: 81,
 		groups: [
 			{
 				name: "tooltip",
@@ -17542,15 +18105,20 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -17576,6 +18144,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -17610,6 +18179,14 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/popover/popover.variants.ts", target: "src/components/ui/popover/popover.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/popover/use-anchor-measure.ts", target: "src/components/ui/popover/use-anchor-measure.ts" },
 					{ source: "packages/react-native-ui/src/components/popover/use-anchored-content.ts", target: "src/components/ui/popover/use-anchored-content.ts" },
+				],
+			},
+			{
+				name: "compose-refs",
+				title: "composeRefs",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/compose-refs.ts", target: "src/lib/compose-refs.ts" },
 				],
 			},
 			{
@@ -17650,6 +18227,22 @@ export const install = {
 				],
 			},
 			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
+			{
 				name: "cn",
 				title: "cn",
 				kind: "shared",
@@ -17687,14 +18280,6 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/lib/labels.ts", target: "src/lib/labels.ts" },
-				],
-			},
-			{
-				name: "compose-refs",
-				title: "composeRefs",
-				kind: "shared",
-				files: [
-					{ source: "packages/react-native-ui/src/lib/compose-refs.ts", target: "src/lib/compose-refs.ts" },
 				],
 			},
 			{
@@ -17745,10 +18330,10 @@ export const install = {
 		description: "A panel that slides in from an edge and covers the app until dismissed: a navigation menu, a filter panel, a notifications tray, with swipe-to-dismiss and RTL-aware sides.",
 		importPath: "@delacour/react-native-ui/drawer",
 		exportName: "Drawer",
-		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 61,
+		fileCount: 69,
 		groups: [
 			{
 				name: "drawer",
@@ -17790,15 +18375,20 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -17812,6 +18402,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -17912,6 +18503,22 @@ export const install = {
 				],
 			},
 			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
+			{
 				name: "merge-props",
 				title: "mergeProps",
 				kind: "shared",
@@ -17959,10 +18566,10 @@ export const install = {
 		description: "A dialog for writing: the field in a recessed well, a send that waits on a promise, a draft kept across close, and steps that ease between heights.",
 		importPath: "@delacour/react-native-ui/feedback",
 		exportName: "Feedback",
-		expo: ["react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 131,
+		fileCount: 139,
 		groups: [
 			{
 				name: "feedback",
@@ -18007,6 +18614,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -18071,15 +18679,20 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -18259,6 +18872,22 @@ export const install = {
 				],
 			},
 			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
+			{
 				name: "slot",
 				title: "Slot",
 				kind: "shared",
@@ -18309,7 +18938,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 49,
+		fileCount: 50,
 		groups: [
 			{
 				name: "steps",
@@ -18351,6 +18980,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -18483,7 +19113,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 45,
+		fileCount: 46,
 		groups: [
 			{
 				name: "tabs",
@@ -18527,6 +19157,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -18639,7 +19270,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 44,
+		fileCount: 45,
 		groups: [
 			{
 				name: "tree",
@@ -18682,6 +19313,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -18808,7 +19440,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-skia", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 65,
+		fileCount: 66,
 		groups: [
 			{
 				name: "tour",
@@ -18849,6 +19481,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -19026,7 +19659,7 @@ export const install = {
 		expo: ["@legendapp/list", "expo-linear-gradient", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 74,
+		fileCount: 90,
 		groups: [
 			{
 				name: "screen",
@@ -19041,6 +19674,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/screen/screen-error.tsx", target: "src/components/ui/screen/screen-error.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-flat-list.tsx", target: "src/components/ui/screen/screen-flat-list.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-footer-background.tsx", target: "src/components/ui/screen/screen-footer-background.tsx" },
+					{ source: "packages/react-native-ui/src/components/screen/screen-footer-touch-band.tsx", target: "src/components/ui/screen/screen-footer-touch-band.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-footer.tsx", target: "src/components/ui/screen/screen-footer.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-header.tsx", target: "src/components/ui/screen/screen-header.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-legend-list.tsx", target: "src/components/ui/screen/screen-legend-list.tsx" },
@@ -19048,6 +19682,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/screen/screen-loading.tsx", target: "src/components/ui/screen/screen-loading.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-back-button.tsx", target: "src/components/ui/screen/screen-navbar-back-button.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-background.tsx", target: "src/components/ui/screen/screen-navbar-background.tsx" },
+					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-hide.ts", target: "src/components/ui/screen/screen-navbar-hide.ts" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-subtitle.tsx", target: "src/components/ui/screen/screen-navbar-subtitle.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-title.tsx", target: "src/components/ui/screen/screen-navbar-title.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar.tsx", target: "src/components/ui/screen/screen-navbar.tsx" },
@@ -19062,6 +19697,8 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/screen/screen.tsx", target: "src/components/ui/screen/screen.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen.types.ts", target: "src/components/ui/screen/screen.types.ts" },
 					{ source: "packages/react-native-ui/src/components/screen/screen.variants.ts", target: "src/components/ui/screen/screen.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/screen/screen.warn.ts", target: "src/components/ui/screen/screen.warn.ts" },
+					{ source: "packages/react-native-ui/src/components/screen/use-navbar-hide.ts", target: "src/components/ui/screen/use-navbar-hide.ts" },
 					{ source: "packages/react-native-ui/src/components/screen/use-screen-labels.ts", target: "src/components/ui/screen/use-screen-labels.ts" },
 					{ source: "packages/react-native-ui/src/components/screen/use-screen-scroll-insets.ts", target: "src/components/ui/screen/use-screen-scroll-insets.ts" },
 				],
@@ -19087,6 +19724,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -19113,6 +19751,14 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/text/text.context.tsx", target: "src/components/ui/text/text.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/text/text.tsx", target: "src/components/ui/text/text.tsx" },
 					{ source: "packages/react-native-ui/src/components/text/text.variants.ts", target: "src/components/ui/text/text.variants.ts" },
+				],
+			},
+			{
+				name: "bottom-inset",
+				title: "bottomInset",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/bottom-inset.ts", target: "src/lib/bottom-inset.ts" },
 				],
 			},
 			{
@@ -19209,6 +19855,22 @@ export const install = {
 				],
 			},
 			{
+				name: "calm-motion",
+				title: "calmMotion",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/calm-motion.ts", target: "src/lib/calm-motion.ts" },
+				],
+			},
+			{
+				name: "use-calm-motion",
+				title: "useCalmMotion",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-calm-motion.tsx", target: "src/hooks/use-calm-motion.tsx" },
+				],
+			},
+			{
 				name: "keyboard-animation",
 				title: "keyboardAnimation",
 				kind: "shared",
@@ -19233,11 +19895,75 @@ export const install = {
 				],
 			},
 			{
+				name: "looping-motion",
+				title: "loopingMotion",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/looping-motion.ts", target: "src/lib/looping-motion.ts" },
+				],
+			},
+			{
+				name: "use-controllable-state",
+				title: "useControllableState",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-controllable-state.ts", target: "src/hooks/use-controllable-state.ts" },
+				],
+			},
+			{
+				name: "use-looping-motion",
+				title: "useLoopingMotion",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-looping-motion.ts", target: "src/hooks/use-looping-motion.ts" },
+				],
+			},
+			{
 				name: "use-minimum-hit-target",
 				title: "useMinimumHitSlop",
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-minimum-hit-target.tsx", target: "src/hooks/use-minimum-hit-target.tsx" },
+				],
+			},
+			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
+			{
+				name: "use-navigation-back",
+				title: "useNavigationBack",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-navigation-back.tsx", target: "src/hooks/use-navigation-back.tsx" },
+				],
+			},
+			{
+				name: "use-screen-bottom-inset",
+				title: "useScreenBottomInset",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-screen-bottom-inset.tsx", target: "src/hooks/use-screen-bottom-inset.tsx" },
+				],
+			},
+			{
+				name: "use-screen-bottom-edge",
+				title: "useScreenBottomEdge",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-screen-bottom-edge.ts", target: "src/hooks/use-screen-bottom-edge.ts" },
 				],
 			},
 			{
@@ -19832,7 +20558,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-worklets", "uniwind"],
 		npm: ["cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 39,
+		fileCount: 40,
 		groups: [
 			{
 				name: "split-view",
@@ -19860,6 +20586,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -19975,7 +20702,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-worklets", "uniwind"],
 		npm: ["cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 29,
+		fileCount: 30,
 		groups: [
 			{
 				name: "splitter",
@@ -20003,6 +20730,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -20101,7 +20829,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-skia", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 106,
+		fileCount: 107,
 		groups: [
 			{
 				name: "sketch",
@@ -20145,6 +20873,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -20402,7 +21131,7 @@ export const install = {
 		expo: ["@legendapp/list", "expo-linear-gradient", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 103,
+		fileCount: 119,
 		groups: [
 			{
 				name: "page-header",
@@ -20448,6 +21177,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -20504,6 +21234,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/screen/screen-error.tsx", target: "src/components/ui/screen/screen-error.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-flat-list.tsx", target: "src/components/ui/screen/screen-flat-list.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-footer-background.tsx", target: "src/components/ui/screen/screen-footer-background.tsx" },
+					{ source: "packages/react-native-ui/src/components/screen/screen-footer-touch-band.tsx", target: "src/components/ui/screen/screen-footer-touch-band.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-footer.tsx", target: "src/components/ui/screen/screen-footer.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-header.tsx", target: "src/components/ui/screen/screen-header.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-legend-list.tsx", target: "src/components/ui/screen/screen-legend-list.tsx" },
@@ -20511,6 +21242,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/screen/screen-loading.tsx", target: "src/components/ui/screen/screen-loading.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-back-button.tsx", target: "src/components/ui/screen/screen-navbar-back-button.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-background.tsx", target: "src/components/ui/screen/screen-navbar-background.tsx" },
+					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-hide.ts", target: "src/components/ui/screen/screen-navbar-hide.ts" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-subtitle.tsx", target: "src/components/ui/screen/screen-navbar-subtitle.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-title.tsx", target: "src/components/ui/screen/screen-navbar-title.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar.tsx", target: "src/components/ui/screen/screen-navbar.tsx" },
@@ -20525,6 +21257,8 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/screen/screen.tsx", target: "src/components/ui/screen/screen.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen.types.ts", target: "src/components/ui/screen/screen.types.ts" },
 					{ source: "packages/react-native-ui/src/components/screen/screen.variants.ts", target: "src/components/ui/screen/screen.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/screen/screen.warn.ts", target: "src/components/ui/screen/screen.warn.ts" },
+					{ source: "packages/react-native-ui/src/components/screen/use-navbar-hide.ts", target: "src/components/ui/screen/use-navbar-hide.ts" },
 					{ source: "packages/react-native-ui/src/components/screen/use-screen-labels.ts", target: "src/components/ui/screen/use-screen-labels.ts" },
 					{ source: "packages/react-native-ui/src/components/screen/use-screen-scroll-insets.ts", target: "src/components/ui/screen/use-screen-scroll-insets.ts" },
 				],
@@ -20635,6 +21369,14 @@ export const install = {
 				],
 			},
 			{
+				name: "bottom-inset",
+				title: "bottomInset",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/bottom-inset.ts", target: "src/lib/bottom-inset.ts" },
+				],
+			},
+			{
 				name: "announce",
 				title: "announce",
 				kind: "shared",
@@ -20651,6 +21393,22 @@ export const install = {
 				],
 			},
 			{
+				name: "calm-motion",
+				title: "calmMotion",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/calm-motion.ts", target: "src/lib/calm-motion.ts" },
+				],
+			},
+			{
+				name: "use-calm-motion",
+				title: "useCalmMotion",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-calm-motion.tsx", target: "src/hooks/use-calm-motion.tsx" },
+				],
+			},
+			{
 				name: "keyboard-animation",
 				title: "keyboardAnimation",
 				kind: "shared",
@@ -20664,6 +21422,70 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-keyboard-state-sync.tsx", target: "src/hooks/use-keyboard-state-sync.tsx" },
+				],
+			},
+			{
+				name: "looping-motion",
+				title: "loopingMotion",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/looping-motion.ts", target: "src/lib/looping-motion.ts" },
+				],
+			},
+			{
+				name: "use-controllable-state",
+				title: "useControllableState",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-controllable-state.ts", target: "src/hooks/use-controllable-state.ts" },
+				],
+			},
+			{
+				name: "use-looping-motion",
+				title: "useLoopingMotion",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-looping-motion.ts", target: "src/hooks/use-looping-motion.ts" },
+				],
+			},
+			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
+			{
+				name: "use-navigation-back",
+				title: "useNavigationBack",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-navigation-back.tsx", target: "src/hooks/use-navigation-back.tsx" },
+				],
+			},
+			{
+				name: "use-screen-bottom-inset",
+				title: "useScreenBottomInset",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-screen-bottom-inset.tsx", target: "src/hooks/use-screen-bottom-inset.tsx" },
+				],
+			},
+			{
+				name: "use-screen-bottom-edge",
+				title: "useScreenBottomEdge",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-screen-bottom-edge.ts", target: "src/hooks/use-screen-bottom-edge.ts" },
 				],
 			},
 			{
@@ -20693,7 +21515,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 44,
+		fileCount: 45,
 		groups: [
 			{
 				name: "grid-item",
@@ -20738,6 +21560,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -20848,7 +21671,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 62,
+		fileCount: 63,
 		groups: [
 			{
 				name: "frame",
@@ -20892,6 +21715,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -21060,7 +21884,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 73,
+		fileCount: 74,
 		groups: [
 			{
 				name: "carousel",
@@ -21104,6 +21928,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -21321,7 +22146,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 70,
+		fileCount: 73,
 		groups: [
 			{
 				name: "image-viewer",
@@ -21363,6 +22188,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -21561,6 +22387,22 @@ export const install = {
 					{ source: "packages/react-native-ui/src/hooks/use-modal-accessibility.ts", target: "src/hooks/use-modal-accessibility.ts" },
 				],
 			},
+			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
 		],
 	},
 	"provider": {
@@ -21572,7 +22414,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-worklets", "uniwind"],
 		npm: ["cn", "tailwindcss"],
 		dev: [],
-		fileCount: 23,
+		fileCount: 25,
 		groups: [
 			{
 				name: "provider",
@@ -21593,6 +22435,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/pressable/index.ts", target: "src/components/ui/pressable/index.ts" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.tsx", target: "src/components/ui/pressable/pressable.tsx" },
 					{ source: "packages/react-native-ui/src/components/pressable/pressable.variants.ts", target: "src/components/ui/pressable/pressable.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/pressable/wire-activation.ts", target: "src/components/ui/pressable/wire-activation.ts" },
 				],
 			},
 			{
@@ -21688,6 +22531,14 @@ export const install = {
 					{ source: "packages/react-native-ui/src/hooks/use-minimum-hit-target.tsx", target: "src/hooks/use-minimum-hit-target.tsx" },
 				],
 			},
+			{
+				name: "use-navigation-back",
+				title: "useNavigationBack",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-navigation-back.tsx", target: "src/hooks/use-navigation-back.tsx" },
+				],
+			},
 		],
 	},
 	"overlay": {
@@ -21696,10 +22547,10 @@ export const install = {
 		description: "The provider, teleported portal, scrim, presence lifecycle and back-button handling every dialog, drawer, popover, tooltip and toast is drawn with.",
 		importPath: "@delacour/react-native-ui/overlay",
 		exportName: "Overlay",
-		expo: ["react-native-reanimated", "react-native-teleport", "react-native-worklets", "uniwind"],
+		expo: ["react-native-reanimated", "react-native-screens", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 22,
+		fileCount: 29,
 		groups: [
 			{
 				name: "overlay",
@@ -21708,15 +22559,20 @@ export const install = {
 				files: [
 					{ source: "packages/react-native-ui/src/components/overlay/AGENTS.md", target: "src/components/ui/overlay/AGENTS.md" },
 					{ source: "packages/react-native-ui/src/components/overlay/index.ts", target: "src/components/ui/overlay/index.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx", target: "src/components/ui/overlay/overlay-host-view.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-host.ts", target: "src/components/ui/overlay/overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-portal.tsx", target: "src/components/ui/overlay/overlay-portal.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-presence.ts", target: "src/components/ui/overlay/overlay-presence.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.variants.ts", target: "src/components/ui/overlay/overlay.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts", target: "src/components/ui/overlay/use-overlay-back-handler.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-host.ts", target: "src/components/ui/overlay/use-overlay-host.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts", target: "src/components/ui/overlay/use-overlay-modal-accessibility.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/use-overlay-presence.ts", target: "src/components/ui/overlay/use-overlay-presence.ts" },
 				],
@@ -21758,6 +22614,22 @@ export const install = {
 					{ source: "packages/react-native-ui/src/hooks/use-modal-accessibility.ts", target: "src/hooks/use-modal-accessibility.ts" },
 				],
 			},
+			{
+				name: "native-modal",
+				title: "nativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/native-modal.ts", target: "src/lib/native-modal.ts" },
+				],
+			},
+			{
+				name: "use-native-modal",
+				title: "useNativeModal",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
 		],
 	},} as const satisfies Record<string, InstallEntry>;
 
@@ -21770,7 +22642,7 @@ export type InstallName = keyof typeof install;
  * package's declared peers — see `peerNames` in the generator.
  */
 export const peers = {
-	expo: ["@legendapp/list", "@maplibre/maplibre-react-native", "expo-linear-gradient", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-skia", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
+	expo: ["@legendapp/list", "@maplibre/maplibre-react-native", "expo-linear-gradient", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-skia", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 	npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "tailwindcss"],
 	dev: [],
 } as const;

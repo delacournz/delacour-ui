@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { SHEET_STATE } from "../sheet.types";
-import { contentPanDrivesSheet, shouldLockScroll } from "./scroll-lock";
+import { contentPanDrivesSheet, resolveDecelerationRate, shouldLockScroll } from "./scroll-lock";
 
 describe("shouldLockScroll", () => {
 	test("locked below the highest snap point — a drag on the list moves the sheet, not the rows", () => {
@@ -36,5 +36,19 @@ describe("contentPanDrivesSheet", () => {
 
 	test("a bounced-past-the-top offset counts as the top", () => {
 		expect(contentPanDrivesSheet({ locked: false, contentOffsetY: -30, translationY: 10 })).toBe(true);
+	});
+});
+
+describe("resolveDecelerationRate", () => {
+	test("names become the numbers React Native's ScrollView uses", () => {
+		expect(resolveDecelerationRate("normal", true)).toBe(0.985);
+		expect(resolveDecelerationRate("fast", true)).toBe(0.9);
+		expect(resolveDecelerationRate("normal", false)).toBe(0.998);
+		expect(resolveDecelerationRate("fast", false)).toBe(0.99);
+	});
+
+	test("a number passes through", () => {
+		expect(resolveDecelerationRate(0, true)).toBe(0);
+		expect(resolveDecelerationRate(0.5, false)).toBe(0.5);
 	});
 });

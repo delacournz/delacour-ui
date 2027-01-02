@@ -14,14 +14,14 @@ once, it draws the store) and `<Toast>` (the card, compound, also usable inside 
 | File | What it holds |
 | --- | --- |
 | `index.ts` | → `@delacour/react-native-ui/toast` |
-| `toast.tsx` | `Toast` — the card root, one accessible element; the `Object.assign` names the parts |
+| `toast.tsx` | `Toast` — the card root, not an accessible element itself; the `Object.assign` names the parts |
 | `toast-indicator.tsx` | `Toast.Indicator` — Alert's glyph for the status (`alert/alert-glyphs.ts`, a leaf) |
 | `toast-content.tsx` | `Toast.Content` |
 | `toast-title.tsx` | `Toast.Title` — coloured from Alert's token |
 | `toast-description.tsx` | `Toast.Description` — muted |
-| `toast-action.tsx` | `Toast.Action` — compact text button; registers itself as the card's `activate` |
+| `toast-action.tsx` | `Toast.Action` — compact text button, a screen reader stop of its own |
 | `toast-close.tsx` | `Toast.Close` — the ✕ |
-| `toast.context.tsx` | **Leaf.** The card's context (`status`, `hide`, `registerAction`) and the viewport's per-item context |
+| `toast.context.tsx` | **Leaf.** The card's context (`status`, `hide`, the `message` props `Toast.Content` takes) and the viewport's per-item context |
 | `toast.store.ts` | **Pure.** Types, `reduceToasts`, `normalizeToastInput`, `createToastStore`, `createToastApi` |
 | `toast.offset.ts` | **Pure.** `createToastOffsetStore` (per-edge chrome sources, newest wins) and `resolveToastEdgeLift` (a worklet) |
 | `use-toast-offset.ts` | `useToastOffset` — registers shared values of its own while mounted: animated to a number, or following a caller's shared value |
@@ -31,7 +31,7 @@ once, it draws the store) and `<Toast>` (the card, compound, also usable inside 
 | `toast-viewport.tsx` | `ToastViewport` — two stacks in the overlay `toast` band; insets, keyboard, `AppState`, screen reader |
 | `toast-item.tsx` | One drawn toast: entrance, depth, exit, clock, swipe, announcement, haptic |
 | `*.test.ts` | The store, the clock, the offset registry and the resolvers |
-| `toast.render.test.tsx` | Mounted under Jest — the viewport drawing `toast()` calls, title/description, action and close, alert role and live region, assistive `activate`/`dismiss`, fake-timer auto-dismiss and the stagger, revival during an exit and after a swipe, a hidden queued toast, a disabled action, a VoiceOver double-tap, custom `render`, parts outside a `Toast`, each stack's lift from a shared value and from `useToastOffset`, and the hook following a shared value |
+| `toast.render.test.tsx` | Mounted under Jest — the viewport drawing `toast()` calls, title/description, action and close, alert role and live region, the message, action and close as separate screen reader stops, the root's accessibility props on the message, fake-timer auto-dismiss and the stagger, revival during an exit and after a swipe, a hidden queued toast, a disabled action, a VoiceOver double-tap on the action, custom `render`, parts outside a `Toast`, each stack's lift from a shared value and from `useToastOffset`, and the hook following a shared value |
 
 ## Design
 
@@ -67,7 +67,9 @@ once, it draws the store) and `<Toast>` (the card, compound, also usable inside 
 - **Durations: 4000, 6000 with an action, `0` until hidden, ≥10000 under a screen reader.** Reaching
   for a button takes longer than reading. A timed message must be readable in full before it leaves
   (WCAG 2.2.1), so `resolveToastDuration` stretches any timed toast to ten seconds while VoiceOver or
-  TalkBack runs; `0` stays `0`.
+  TalkBack runs; `0` stays `0`. One with an action and no `duration` of its own stays until it is
+  answered or dismissed: a toast never takes focus, so its action can be a whole screen of swipes away.
+  The viewport cannot see an action inside a custom `render`, so that toast needs `duration: 0`.
 - **The clock is data and pauses exactly.** `toast.timer.ts` keeps `{ remaining, startedAt }` and
   every function takes `now`. Each new clock (a new `revision` or duration) adds what is left of the
   entrance stagger, so a toast late in a batch — or updated while it waits — is up for its full
@@ -122,18 +124,21 @@ once, it draws the store) and `<Toast>` (the card, compound, also usable inside 
   not a release: the toast springs back to rest, however far it was dragged. Under reduce motion the entrance is a fade; the
   drag still follows the finger, which is direct manipulation, not decoration.
 - **The viewport is `box-none` all the way down.** Two absolute stacks in `Overlay.Portal
-  layer="toast"` — above every sheet, dialog and popover — and only a card takes a touch, so the app
+  layer="toast"` — above every sheet, dialog and popover, and on iOS in the window layer, above every
+  native modal ([Hosts](../overlay/AGENTS.md#hosts)) — and only a card takes a touch, so the app
   under the viewport stays tappable. It renders nothing while the store is empty, which keeps it out
   of the overlay registry. The top stack sits `insets.top + 8` down; the bottom one `insets.bottom +
   8` up and lifts with the keyboard by the part of the keyboard above the home-indicator inset.
   `offset` adds a fixed gap to either; chrome that can change registers with `useToastOffset`.
-- **One accessible element, never focused.** The card is `accessible`, so VoiceOver and TalkBack read
-  the title and description as one message; the action is its `activate` action (registered by
-  `Toast.Action` under its label, and not at all while it is `disabled`) and the ✕ is `escape` plus a
-  custom "Dismiss". A VoiceOver double-tap calls `onAccessibilityTap`, not `activate`, so the card
-  sets it to the registered action as well (and still calls a caller's own); with no action it stays
-  unset. Likewise VoiceOver's two-finger escape (the "Z" scrub) calls `onAccessibilityEscape`,
-  not the `escape` action, so the card sets it to `hide` and still calls a caller's own. `role="alert"` for a
+- **The message, the action and the ✕ are three stops; the card is none.** An `accessible` view hides
+  its descendants from VoiceOver and TalkBack, and the card used to be one: the action was only its
+  `activate`, so no one could focus Undo, nothing said that activating the message would undo it, and
+  a press aimed at the button in the tree hit the middle of the card. `Toast.Content` is the element
+  now, and the title and description are still one message. A control composed inside it warns in
+  development (`warnInteractiveChildInAccessible`). The root's label, hint, role, state, value, live
+  region and actions reach it through `ToastContext` (`message`), as do `aria-label` and `aria-live`, with `escape` and a custom "Dismiss" added; it has no
+  `activate`. VoiceOver's two-finger escape (the "Z" scrub) calls `onAccessibilityEscape` and climbs
+  from the focused element, so that one stays on the root and works from all three. `role="alert"` for a
   failure. **One announcement route per platform.** On show, and on every revision, the item speaks
   `title. description` through the shared announcer (`useAnnounce`) on iOS and Android alike, and the
   message card's own live region is `none`: a live region beside `announceForAccessibility` is heard
@@ -144,8 +149,8 @@ once, it draws the store) and `<Toast>` (the card, compound, also usable inside 
   promise toast's "Saving" and "Saved" are two revisions and neither is dropped — one landing inside
   the 500 ms window is held until it closes — while pending speech dies with the toast. `announce:
   false` (on `toast()` or `toast.update`) is the opt-out and silences every platform. A custom
-  `render` toast is not announced by the item; its `<Toast>` keeps a polite live region (Android
-  only — iOS needs the caller to announce). A toast
+  `render` toast is not announced by the item; its `Toast.Content` keeps a polite live region (Android
+  only — iOS needs the caller to announce), and without a `Toast.Content` it has none. A toast
   never moves focus.
 - **Haptics follow the status.** Success, warning and destructive play their notification preset
   (`playHaptic`, on the UI thread); default and info are silent; `haptic` overrides, `false` silences.

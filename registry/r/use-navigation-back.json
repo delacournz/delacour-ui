@@ -1,0 +1,18 @@
+{
+	"$schema": "https://raw.githubusercontent.com/delacournz/delacour-ui/main/registry/item.schema.json",
+	"name": "use-navigation-back",
+	"type": "registry:hook",
+	"title": "useNavigationBack",
+	"description": "How the app goes back, handed over once so no back button wires a router.",
+	"registryDependencies": [],
+	"dependencies": [],
+	"expoDependencies": [],
+	"devDependencies": [],
+	"files": [
+		{
+			"path": "packages/react-native-ui/src/hooks/use-navigation-back.tsx",
+			"target": "use-navigation-back.tsx",
+			"namespace": "hooks"
+		}
+	]
+}

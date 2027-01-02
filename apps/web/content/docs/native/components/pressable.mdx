@@ -75,6 +75,36 @@ temporary state the component clears itself.
 <Pressable haptic="selection">…</Pressable>
 ```
 
+## Press retention
+
+A press ends when the finger leaves the element, which is how someone backs out of a button. On a
+small key that a fast thumb rolls off, that loses the press: `pressRetention="retain"` keeps it.
+
+`pressRetentionDistance` bounds it, in points from where the finger landed. Set it on any key with
+neighbours, so there is still a way to back out.
+
+```tsx
+<Pressable onPress={type} pressRetention="retain" pressRetentionDistance={80}>…</Pressable>
+```
+
+Retention does not outrank another gesture: on iOS 26 a rightward drag can start the screen's swipe
+back, which cancels the press.
+
+A retained press also has no time limit, unless there is an `onLongPress` to take over at half a second.
+
+## Firing on press-in
+
+`fireOn="pressIn"` calls `onPress` as the finger lands instead of when it lifts. A screen reader's
+double-tap still presses once. A press fired this way cannot be backed out of and fires at the start
+of a scroll, so keep it for keys that sit outside a scrollable.
+
+With an `onLongPress` as well, a hold runs both: `onPress` as the finger lands, then `onLongPress`.
+Have the long press replace what the press did.
+
+```tsx
+<Pressable fireOn="pressIn" onPress={type}>…</Pressable>
+```
+
 ## asChild
 
 Renders into the single child element instead of emitting a `View`.
@@ -117,6 +147,20 @@ through, minus `style`.
     },
     onPress: { type: "() => void" },
     onLongPress: { type: "() => void" },
+    pressRetention: {
+      type: '"cancel" | "retain"',
+      default: '"cancel"',
+      description: "What happens when the finger leaves the element while it is down.",
+    },
+    pressRetentionDistance: {
+      type: "number",
+      description: "How far a retained press may travel from where the finger landed, in points. Unbounded by default.",
+    },
+    fireOn: {
+      type: '"release" | "pressIn"',
+      default: '"release"',
+      description: "Which end of the touch `onPress` fires on.",
+    },
     disabled: { type: "boolean", description: "Blocks the gesture and announces the control as disabled." },
     busy: {
       type: "boolean",
@@ -140,6 +184,10 @@ import {
   Pressable,
   type PressableProps,
   type HapticFeedback,
+  type PressFirePoint,
+  type PressRetention,
+  PRESS_FIRE_POINTS,
+  PRESS_RETENTIONS,
   PRESSABLE_FEEDBACK,
   PRESSABLE_FEEDBACKS,
   PRESSABLE_FEEDBACK_FALLBACK,

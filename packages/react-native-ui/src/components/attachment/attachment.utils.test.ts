@@ -329,15 +329,14 @@ describe("resolveAttachmentActions", () => {
 		]);
 	});
 
-	test("a pressable root also declares activate and longpress", () => {
+	test("a long-pressable root also declares longpress", () => {
 		expect(
 			resolveAttachmentActions({
 				hasLongPress: true,
-				hasPress: true,
 				removeLabel: "Remove a",
 				status: { type: "done" },
 			}).map((action) => action.name)
-		).toEqual(["activate", "longpress"]);
+		).toEqual(["longpress"]);
 	});
 });
 

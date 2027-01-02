@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { createRef } from "react";
+import { Platform } from "react-native";
 import { LabelsProvider } from "../../hooks/use-labels";
-import { fireEvent, renderWithProviders, screen } from "../../test/render";
+import { fireEvent, pressGesture, renderWithProviders, screen } from "../../test/render";
 import { Field } from "../field";
 import { TagInput } from "./tag-input";
 import { useTagInput } from "./tag-input.context";
@@ -17,6 +18,15 @@ function field() {
 
 function activate(element: ReturnType<typeof screen.getByLabelText>) {
 	return fireEvent(element, "accessibilityTap");
+}
+
+/** The accessibility actions a tag's chip offers — how a screen reader removes it. */
+function tagActions(tag: string) {
+	return screen.getByLabelText(tag).props.accessibilityActions;
+}
+
+function removeTag(tag: string) {
+	return fireEvent(screen.getByLabelText(tag), "accessibilityAction", { nativeEvent: { actionName: "remove" } });
 }
 
 describe("TagInput", () => {
@@ -65,7 +75,7 @@ describe("TagInput", () => {
 			expect(screen.getByTestId("tags")).toBeOnTheScreen();
 			expect(screen.getByTestId("tags-input")).toBeOnTheScreen();
 			expect(screen.getByTestId("tags-tag-0")).toBeOnTheScreen();
-			expect(screen.getByTestId("tags-tag-0-remove")).toBeOnTheScreen();
+			expect(screen.getByTestId("tags-tag-0-remove", { includeHiddenElements: true })).toBeOnTheScreen();
 		});
 	});
 
@@ -295,13 +305,14 @@ describe("TagInput", () => {
 	});
 
 	describe("removing a tag", () => {
-		test("each tag has a remove button named for it", async () => {
+		test("each tag offers one remove action, named for it, in place of a second button", async () => {
 			await renderWithProviders(<TagInput accessibilityLabel={LABEL} defaultValue={["design", "code"]} />);
-			expect(screen.getByRole("button", { name: "Remove design" })).toBeOnTheScreen();
-			expect(screen.getByRole("button", { name: "Remove code" })).toBeOnTheScreen();
+			expect(tagActions("design")).toEqual([{ label: "Remove design", name: "remove" }]);
+			expect(tagActions("code")).toEqual([{ label: "Remove code", name: "remove" }]);
+			expect(screen.queryByRole("button")).not.toBeOnTheScreen();
 		});
 
-		test("removeAccessibilityLabel renames the remove button", async () => {
+		test("removeAccessibilityLabel renames the remove action", async () => {
 			await renderWithProviders(
 				<TagInput
 					accessibilityLabel={LABEL}
@@ -309,15 +320,15 @@ describe("TagInput", () => {
 					removeAccessibilityLabel={(tag) => `Drop ${tag}`}
 				/>
 			);
-			expect(screen.getByRole("button", { name: "Drop design" })).toBeOnTheScreen();
+			expect(tagActions("design")).toEqual([{ label: "Drop design", name: "remove" }]);
 		});
 
-		test("activating the remove button removes that tag and reports the rest", async () => {
+		test("the remove action removes that tag and reports the rest", async () => {
 			const onValueChange = jest.fn();
 			await renderWithProviders(
 				<TagInput accessibilityLabel={LABEL} defaultValue={["a", "b", "c"]} onValueChange={onValueChange} />
 			);
-			await activate(screen.getByRole("button", { name: "Remove b" }));
+			await removeTag("b");
 			expect(onValueChange).toHaveBeenCalledTimes(1);
 			expect(onValueChange).toHaveBeenCalledWith(["a", "c"]);
 			expect(screen.queryByLabelText("b")).not.toBeOnTheScreen();
@@ -325,21 +336,19 @@ describe("TagInput", () => {
 			expect(screen.getByLabelText("c")).toBeOnTheScreen();
 		});
 
-		test("the chip's remove accessibility action removes the tag", async () => {
+		test("a touch on the close glyph removes the tag", async () => {
 			const onValueChange = jest.fn();
 			await renderWithProviders(
 				<TagInput accessibilityLabel={LABEL} defaultValue={["a", "b"]} onValueChange={onValueChange} testID="tags" />
 			);
-			await fireEvent(screen.getByTestId("tags-tag-0"), "accessibilityAction", {
-				nativeEvent: { actionName: "remove" },
-			});
+			await pressGesture("tags-tag-0-remove");
 			expect(onValueChange).toHaveBeenCalledWith(["b"]);
 		});
 
 		test("a removal is announced", async () => {
 			const announce = jest.fn();
 			await renderWithProviders(<TagInput accessibilityLabel={LABEL} announce={announce} defaultValue={["a"]} />);
-			await activate(screen.getByRole("button", { name: "Remove a" }));
+			await removeTag("a");
 			expect(announce).toHaveBeenCalledTimes(1);
 			expect(announce.mock.calls[0]?.[0]).toEqual(expect.stringContaining("a"));
 		});
@@ -444,7 +453,7 @@ describe("TagInput", () => {
 			const view = await renderWithProviders(
 				<TagInput accessibilityLabel={LABEL} onValueChange={onValueChange} value={["a", "b"]} />
 			);
-			await activate(screen.getByRole("button", { name: "Remove a" }));
+			await removeTag("a");
 			expect(onValueChange).toHaveBeenCalledWith(["b"]);
 			expect(screen.getByLabelText("a")).toBeOnTheScreen();
 
@@ -544,10 +553,10 @@ describe("TagInput", () => {
 			expect(field().props.editable).toBe(false);
 		});
 
-		test("with tags there are no remove buttons, and the field is hidden", async () => {
+		test("with tags there are no remove actions, and the field is hidden", async () => {
 			await renderWithProviders(<TagInput accessibilityLabel={LABEL} defaultValue={["a"]} isDisabled />);
 			expect(screen.getByLabelText("a")).toBeOnTheScreen();
-			expect(screen.queryByRole("button", { name: "Remove a" })).not.toBeOnTheScreen();
+			expect(tagActions("a")).toBeUndefined();
 			expect(screen.queryByLabelText(LABEL)).not.toBeOnTheScreen();
 		});
 
@@ -599,6 +608,7 @@ describe("TagInput", () => {
 			);
 			expect(screen.getByLabelText("a")).toBeOnTheScreen();
 			expect(screen.queryByLabelText(LABEL)).not.toBeOnTheScreen();
+			expect(tagActions("a")).toBeUndefined();
 			expect(screen.queryByRole("button")).not.toBeOnTheScreen();
 			expect(onValueChange).not.toHaveBeenCalled();
 		});
@@ -713,7 +723,7 @@ describe("TagInput", () => {
 					}}
 				/>
 			);
-			expect(screen.getByRole("button", { name: "Drop a" })).toBeOnTheScreen();
+			expect(tagActions("a")).toEqual([{ label: "Drop a", name: "remove" }]);
 			expect(screen.getByRole("button", { name: "Empty it" })).toBeOnTheScreen();
 			await fireEvent.changeText(field(), "b,");
 			expect(announce).toHaveBeenCalledWith("Plus b");
@@ -725,7 +735,7 @@ describe("TagInput", () => {
 					<TagInput accessibilityLabel={LABEL} defaultValue={["a"]} />
 				</LabelsProvider>
 			);
-			expect(screen.getByRole("button", { name: "Entferne a" })).toBeOnTheScreen();
+			expect(tagActions("a")).toEqual([{ label: "Entferne a", name: "remove" }]);
 		});
 
 		test("the string props still win over labels", async () => {
@@ -742,10 +752,69 @@ describe("TagInput", () => {
 					removeAccessibilityLabel={(tag) => `Delete ${tag}`}
 				/>
 			);
-			expect(screen.getByRole("button", { name: "Delete a" })).toBeOnTheScreen();
+			expect(tagActions("a")).toEqual([{ label: "Delete a", name: "remove" }]);
 			expect(screen.getByRole("button", { name: "Wipe" })).toBeOnTheScreen();
 			await fireEvent.changeText(field(), "a,");
 			expect(announce).toHaveBeenCalledWith("Already added");
 		});
+	});
+});
+
+describe("TagInput on Android", () => {
+	const originalOS = Platform.OS;
+	const setPlatform = (os: typeof Platform.OS): void => {
+		Object.defineProperty(Platform, "OS", { configurable: true, get: () => os });
+	};
+	beforeEach(() => setPlatform("android"));
+	afterEach(() => setPlatform(originalOS));
+
+	test("the name and the count are read after the text, not in its place", async () => {
+		await renderWithProviders(
+			<>
+				<TagInput accessibilityLabel="Labels" defaultInputValue="desi" defaultValue={["ink"]} testID="named" />
+				<TagInput defaultInputValue="desi" defaultValue={["ink"]} testID="unnamed" />
+				<TagInput accessibilityLabel="Labels" defaultValue={["ink"]} testID="empty" />
+			</>
+		);
+		const named = screen.getByTestId("named-input").props;
+		expect(named).toMatchObject({ accessibilityHint: "Labels, 1 tag", accessibilityLabel: "" });
+		expect(named.accessibilityValue).toBeUndefined();
+		expect(screen.getByTestId("unnamed-input").props).toMatchObject({
+			accessibilityHint: "1 tag",
+			accessibilityLabel: "",
+		});
+		expect(screen.getByTestId("empty-input").props.accessibilityLabel).toBe("Labels, 1 tag");
+	});
+
+	test("nor does an `aria-label` or a busy state take its place", async () => {
+		await renderWithProviders(
+			<>
+				<TagInput
+					accessibilityState={{ busy: true, selected: true }}
+					aria-label="Labels"
+					defaultInputValue="desi"
+					testID="typed"
+				/>
+				<TagInput aria-label="Labels" testID="empty" />
+			</>
+		);
+		const typed = screen.getByTestId("typed-input").props;
+		expect(typed).toMatchObject({ accessibilityHint: "Labels, No tags", accessibilityLabel: "" });
+		expect(typed["aria-label"]).toBeUndefined();
+		expect(typed.accessibilityState).toEqual({ selected: true });
+		const empty = screen.getByTestId("empty-input").props;
+		expect(empty.accessibilityLabel).toBe("Labels, No tags");
+		expect(empty["aria-label"]).toBeUndefined();
+	});
+
+	test("a caller's own value is still spoken, on both platforms", async () => {
+		const valued = <TagInput accessibilityLabel="Labels" accessibilityValue={{ text: "Full" }} testID="tags" />;
+		const spoken = { accessibilityLabel: "Labels", accessibilityValue: { text: "Full" } };
+		const view = await renderWithProviders(valued);
+		expect(screen.getByTestId("tags-input").props).toMatchObject(spoken);
+		await view.unmount();
+		setPlatform("ios");
+		await renderWithProviders(valued);
+		expect(screen.getByTestId("tags-input").props).toMatchObject(spoken);
 	});
 });

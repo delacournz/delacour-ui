@@ -22,7 +22,7 @@
 
 import { mkdirSync, readFileSync } from "node:fs";
 import { mkdir, rm } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import { type App, type Device, E2eError, expect, type Locator, type Screen, test } from "@delacour/warden-e2e";
 import {
 	DEVICE_MAX_EDGE,
@@ -42,6 +42,7 @@ import {
 	PLAN_PATH,
 	type PlanFile,
 	type PlannedCapture,
+	rawClipPath,
 } from "../../scripts/previews/fragments";
 import {
 	boundsCrop,
@@ -442,30 +443,48 @@ async function captureTheme(
 		return size;
 	}
 
-	return await captureClip(fixtures, planned, flow, { crop, poster, size, video, window });
+	return await captureClip(fixtures, planned, flow, {
+		crop,
+		poster,
+		raw: rawClipPath(planned.id, theme),
+		size,
+		video,
+		window,
+	});
 }
 
 async function captureClip(
 	fixtures: { screen: Screen; device: Device; app: App },
 	planned: PlannedCapture,
 	flow: FlowBody,
-	target: { crop: CropRect; poster: string; size: { width: number; height: number }; video: string; window: Window }
-): Promise<Captured> {
-	const raw = join(dirname(target.video), `.${planned.sourceHash}.raw.mp4`);
-	const recording = await startRecording(fixtures.device, udid(), raw);
-	try {
-		await sleep(planned.leadMs);
-		await flow(makeFlow(fixtures, target.window));
-		await sleep(planned.tailMs);
-	} finally {
-		// Always stop: a recorder left running holds the simulator's single slot
-		// and every later clip fails on "a recording is already running".
-		await recording.stop();
+	target: {
+		crop: CropRect;
+		poster: string;
+		raw: string;
+		size: { width: number; height: number };
+		video: string;
+		window: Window;
 	}
+): Promise<Captured> {
+	const { raw } = target;
+	await mkdir(dirname(raw), { recursive: true });
+	try {
+		const recording = await startRecording(fixtures.device, udid(), raw);
+		try {
+			await sleep(planned.leadMs);
+			await flow(makeFlow(fixtures, target.window));
+			await sleep(planned.tailMs);
+		} finally {
+			// Always stop: a recorder left running holds the simulator's single slot
+			// and every later clip fails on "a recording is already running".
+			await recording.stop();
+		}
 
-	await encodeVideo(raw, target.video, target.crop, target.size);
-	await extractPoster(target.video, target.poster);
-	await rm(raw, { force: true });
+		await encodeVideo(raw, target.video, target.crop, target.size);
+		await extractPoster(target.video, target.poster);
+	} finally {
+		await rm(raw, { force: true });
+	}
 	return { ...target.size, durationMs: await probeDurationMs(target.video) };
 }
 

@@ -1,11 +1,13 @@
-import type { ReactElement } from "react";
+import { type ReactElement, useEffect } from "react";
 import { useLabels } from "../../hooks/use-labels";
 import { useMinimumHitSlop } from "../../hooks/use-minimum-hit-target";
+import { useNavigationBack } from "../../hooks/use-navigation-back";
 import { IconChevronLeft, IconCrossSmall } from "../../icons/central";
 import { Icon, IconDefaultsProvider } from "../icon";
 import { Pressable, type PressableProps } from "../pressable";
 import { useScreenContext } from "./screen.context";
 import { resolveBackButtonHitTarget, screenVariants } from "./screen.variants";
+import { warnBackButtonUnwired } from "./screen.warn";
 
 /** Which affordance the control reads as: going back, or closing a modal. */
 export const SCREEN_BACK_BUTTON_GLYPHS = ["chevron", "close"] as const;
@@ -16,12 +18,12 @@ export type ScreenNavbarBackButtonProps = Omit<PressableProps, "onPress"> & {
 	/** `chevron` for a push, `close` for a modal. */
 	glyph?: ScreenBackButtonGlyph;
 	/**
-	 * What going back does. Required: this library takes no navigation
-	 * dependency, so the screen wires its own router — `() => router.back()`.
+	 * What going back does. Defaults to the app's own back: `DelacourProvider`'s
+	 * `onBack`, or the nearest `NavigationBackProvider`'s.
 	 */
-	onPress: () => void;
+	onPress?: () => void;
 	/**
-	 * Runs before `onPress`. Returning `false` cancels the navigation, for an
+	 * Runs before going back. Returning `false` cancels the navigation, for an
 	 * unsaved-changes prompt.
 	 */
 	onBeforeBack?: () => boolean;
@@ -36,17 +38,18 @@ const GLYPH: Record<ScreenBackButtonGlyph, typeof IconChevronLeft> = {
  * The navbar's leading control. Its name is `accessibilityLabel`, else `labels.back` from the
  * enclosing screen.
  *
- * Takes an `onPress` rather than calling a router itself. `react-native-ui` has no
- * navigation dependency and should not gain one for a chevron — the screen
- * already knows how it was pushed, and an app on a different router still gets
- * to use this.
+ * Calls no router itself. `react-native-ui` has no navigation dependency and
+ * should not gain one for a chevron, so the app hands its own back over once —
+ * `<DelacourProvider onBack={() => router.back()}>` — and a screen that goes
+ * somewhere else passes `onPress`. With neither, the press does nothing and
+ * development warns.
  *
  * Children render beside the glyph, so a title can share the control's tap
  * target — which is what makes the whole "‹ Settings" row pressable rather than
  * just the chevron.
  *
  * @example
- * <Screen.Navbar.BackButton onPress={() => router.back()}>
+ * <Screen.Navbar.BackButton>
  *   <Screen.Navbar.Title>Settings</Screen.Navbar.Title>
  * </Screen.Navbar.BackButton>
  */
@@ -63,10 +66,17 @@ export function ScreenNavbarBackButton({
 	const standalone = useLabels("screen");
 	const labels = useScreenContext()?.labels ?? standalone;
 	const slop = useMinimumHitSlop(resolveBackButtonHitTarget());
+	const appBack = useNavigationBack();
+	const goBack = onPress ?? appBack;
+	const isUnwired = goBack === undefined;
+
+	useEffect(() => {
+		if (isUnwired) warnBackButtonUnwired();
+	}, [isUnwired]);
 
 	function handlePress(): void {
 		if (onBeforeBack && !onBeforeBack()) return;
-		onPress();
+		goBack?.();
 	}
 
 	return (

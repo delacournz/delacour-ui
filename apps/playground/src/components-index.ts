@@ -115,6 +115,12 @@ const ROWS = [
 		group: "Forms",
 	},
 	{
+		slug: "number-pad",
+		title: "NumberPad",
+		description: "Dialler, PIN entry, amounts, in-call tones",
+		group: "Forms",
+	},
+	{
 		slug: "markdown-editor",
 		title: "MarkdownEditor",
 		description: "Toolbar, preview, list continuation",

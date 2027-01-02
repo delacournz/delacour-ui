@@ -1,10 +1,11 @@
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import type { ResolvedConfig } from "../config/resolve";
 import { NAMESPACES } from "../registry/namespaces";
 import { buildExportsMap, type WrittenFiles } from "./exports-map";
-import { mergePackageJson, type PackageJson, sharedTsconfig } from "./package-scaffold";
+import { indentOf } from "./jsonc";
+import { type EntryField, mergePackageJson, type PackageJson, sharedTsconfig } from "./package-scaffold";
 
 /**
  * Keeps a shared components package consumable by the apps around it.
@@ -23,22 +24,30 @@ export type SyncResult = {
 	packageJsonPath: string;
 	exportCount: number;
 	created: boolean;
+	/** Exports a component would have had, but the package already points somewhere of its own. */
+	kept: string[];
+	/** The package had no `exports` until now, so a deep import into it stops resolving unless it is listed. */
+	closed: boolean;
 };
 
 export async function syncSharedPackage(config: ResolvedConfig, peers: readonly string[]): Promise<SyncResult | null> {
 	if (!config.package) return null;
 
 	const path = join(config.root, "package.json");
-	const existing = await readJson<PackageJson>(path);
+	const raw = await readManifest(path);
+	const existing = raw === null ? null : parseManifest(raw, path);
+	const generated = buildExportsMap(config.paths, await collectWritten(config));
 
 	const merged = mergePackageJson(existing, {
 		name: config.package.name,
-		exports: buildExportsMap(config.paths, await collectWritten(config)),
+		exports: generated,
+		paths: config.paths,
 		peers,
+		resolveEntry: (entry, field) => resolveEntry(config.root, entry, field),
 	});
 
 	await mkdir(config.root, { recursive: true });
-	await writeFile(path, `${JSON.stringify(merged, null, "\t")}\n`, "utf-8");
+	await writeFile(path, `${JSON.stringify(merged, null, indentOf(raw ?? ""))}\n`, "utf-8");
 
 	const tsconfigPath = join(config.root, "tsconfig.json");
 	if (!existsSync(tsconfigPath)) {
@@ -47,9 +56,30 @@ export async function syncSharedPackage(config: ResolvedConfig, peers: readonly 
 
 	return {
 		packageJsonPath: path,
-		exportCount: Object.keys(merged.exports ?? {}).length,
+		exportCount: Object.keys(merged.exports).length,
 		created: existing === null,
+		kept: Object.keys(generated).filter((key) => merged.exports[key] !== generated[key]),
+		closed: existing !== null && existing.exports === undefined,
 	};
+}
+
+const ENTRY_EXTENSIONS = {
+	main: [".ts", ".tsx", ".js", ".jsx"],
+	types: [".ts", ".tsx", ".d.ts"],
+} as const;
+
+/**
+ * The file `entry` means under the lookup a `main` gets, or `null` when there is none.
+ *
+ * Only `types` may land on a declaration file: as the `main` it would hand the app a module with no code.
+ */
+function resolveEntry(root: string, entry: string, field: EntryField): string | null {
+	const base = entry.replace(/\/$/, "");
+	const extensions = ENTRY_EXTENSIONS[field];
+	const suffix = ["", ...extensions, ...extensions.map((extension) => `/index${extension}`)].find((candidate) =>
+		statSync(join(root, `${base}${candidate}`), { throwIfNoEntry: false })?.isFile()
+	);
+	return suffix === undefined ? null : `${base}${suffix}`;
 }
 
 /**
@@ -64,14 +94,15 @@ export async function linkPackageToApp(config: ResolvedConfig): Promise<boolean>
 	if (config.app.resolved.root === config.root) return false;
 
 	const path = join(config.app.resolved.root, "package.json");
-	const app = await readJson<PackageJson>(path);
-	if (!app) return false;
+	const raw = await readManifest(path);
+	if (raw === null) return false;
+	const app = parseManifest(raw, path);
 
 	const name = config.package.name;
 	if (app.dependencies?.[name] || app.peerDependencies?.[name]) return false;
 
 	app.dependencies = sortedRecord({ ...app.dependencies, [name]: "workspace:*" });
-	await writeFile(path, `${JSON.stringify(app, null, "\t")}\n`, "utf-8");
+	await writeFile(path, `${JSON.stringify(app, null, indentOf(raw))}\n`, "utf-8");
 
 	return true;
 }
@@ -102,11 +133,18 @@ async function listFiles(root: string, recursive: boolean): Promise<string[]> {
 		.sort();
 }
 
-async function readJson<T>(path: string): Promise<T | null> {
+/** A manifest's text, or `null` when there is none. */
+async function readManifest(path: string): Promise<string | null> {
+	if (!existsSync(path)) return null;
+	return readFile(path, "utf-8");
+}
+
+/** A manifest that does not parse is an error naming it, never a blank to write over. */
+function parseManifest(raw: string, path: string): PackageJson {
 	try {
-		return JSON.parse(await readFile(path, "utf-8")) as T;
-	} catch {
-		return null;
+		return JSON.parse(raw) as PackageJson;
+	} catch (error) {
+		throw new Error(`${path} is not valid JSON: ${(error as Error).message}`);
 	}
 }
 

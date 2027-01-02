@@ -17,3 +17,5 @@ export function ToggleButtonLabel(props: ToggleButtonLabelProps): ReactElement {
 	return <Button.Label {...props} />;
 }
 ToggleButtonLabel.displayName = "DelacourUI.ToggleButton.Label";
+/** Lets a button that swaps its label for a spinner keep this text as its spoken name. */
+ToggleButtonLabel.isButtonLabel = true;

@@ -23,8 +23,6 @@ export type RadioProps = Omit<PressableProps, "asChild" | "busy" | "children" | 
 	value?: string;
 	/** Selected state for a radio standing on its own. Ignored inside a `Radio.Group`. */
 	isSelected?: boolean;
-	/** Initial selected state while uncontrolled and ungrouped. */
-	defaultSelected?: boolean;
 	/**
 	 * Called when this radio becomes the selection. Ignored inside a
 	 * `Radio.Group`, which owns the callback.
@@ -47,7 +45,6 @@ export type RadioProps = Omit<PressableProps, "asChild" | "busy" | "children" | 
 function RadioRoot({
 	value,
 	isSelected,
-	defaultSelected,
 	onSelected,
 	size,
 	variant,

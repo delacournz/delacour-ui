@@ -105,12 +105,17 @@ function CheckboxRoot({
 	// beside the box ticks it. A checkbox in a form is a small square next to a
 	// sentence, and the sentence is what people aim at.
 	//
+	// A field around a whole group is left alone: it holds one press, so the boxes
+	// would overwrite and clear each other's, and its label is the set's heading.
+	// A field of the box's own, inside the group, is still driven by it.
+	//
 	// Registered through a ref-backed trampoline rather than `toggle` itself:
 	// `toggle` is a new function every time `checked` changes, and re-registering
 	// on each tick would re-render the whole field for nothing.
 	const toggleRef = useRef(toggle);
 	toggleRef.current = toggle;
-	const registerPress = field?.registerPress;
+	const isGroupField = group !== null && field?.registerPress === group.fieldRegisterPress;
+	const registerPress = isGroupField ? undefined : field?.registerPress;
 	const stableToggle = useCallback(() => toggleRef.current(), []);
 
 	useEffect(() => {
@@ -258,7 +263,9 @@ function wrapTextChildren(children: ReactNode): ReactNode[] {
  * Inside a `Field` the box also hands its toggle back up, so the whole row is
  * the target: tapping a `Field.Label` or the `Field.Description` under it ticks
  * the box. That is what lets a checkbox in a form be a bare `<Checkbox />` with
- * the field naming it, rather than a `Checkbox.Label` repeating the name.
+ * the field naming it, rather than a `Checkbox.Label` repeating the name. A
+ * `Field` around a whole `Checkbox.Group` is the exception: its label is the
+ * set's heading, so it toggles nothing.
  *
  * @example
  * <Checkbox isChecked={agreed} onCheckedChange={setAgreed}>

@@ -1,4 +1,5 @@
 import { createContext, type ReactElement, type ReactNode, use } from "react";
+import type { FieldContextValue } from "../field/field.context";
 import type { CheckboxAlignment, CheckboxColor, CheckboxSize } from "./checkbox.variants";
 
 export type CheckboxContextValue = {
@@ -29,6 +30,14 @@ export type CheckboxGroupContextValue = {
 	alignment?: CheckboxAlignment;
 	isInvalid?: boolean;
 	isDisabled?: boolean;
+	/**
+	 * The `registerPress` of the `Field` around the group, when there is one.
+	 *
+	 * A box compares it with its own nearest field's: the same function means the
+	 * field holds the whole group, a different one means a field of the box's own.
+	 * The function rather than the field, since only the function is stable.
+	 */
+	fieldRegisterPress?: FieldContextValue["registerPress"];
 };
 
 const CheckboxContext = createContext<CheckboxContextValue | null>(null);

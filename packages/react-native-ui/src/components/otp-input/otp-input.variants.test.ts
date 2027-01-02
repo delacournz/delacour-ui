@@ -166,6 +166,16 @@ describe("otpInputVariants", () => {
 		expect(field).toContain("inset-0");
 	});
 
+	/**
+	 * React Native on Android stores "no colour" as 0, which is also fully transparent black, so transparent
+	 * text falls back to the default black and is drawn over the first cell.
+	 */
+	test("the hidden field's text is see-through white, never the transparent keyword", () => {
+		const field = tokens(otpInputVariants().field());
+		expect(field).toContain("text-[#ffffff00]");
+		expect(field).not.toContain("text-transparent");
+	});
+
 	test("the row and groups gap like an Input.Group's row at each size", () => {
 		for (const size of INPUT_SIZES) {
 			const gap = tokens(inputVariants({ size }).row()).find((c) => c.startsWith("gap-"));

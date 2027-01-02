@@ -1,4 +1,5 @@
 import { x } from "tinyexec";
+import { type Catalogs, NO_CATALOGS, resolveCatalogSpec } from "./catalogs";
 import { type Channel, CLI_CHANNEL } from "./channel";
 import type { PackageJson, PackageManager } from "./detect";
 
@@ -182,16 +183,30 @@ export type DependencyPlan = {
 	satisfied: string[];
 	/** Not there yet, or declared below the library's range — the union of every group's packages. */
 	missing: string[];
-	/** In `package.json` at a version below the range the library needs, so `missing` installs it again. */
+	/**
+	 * In `package.json` at a version below the range the library needs. `missing` installs each again,
+	 * except one whose version is the workspace catalog's: that is raised in the catalog.
+	 */
 	outdated: OutdatedPackage[];
 	/** One command per install route, covering `missing` only. */
 	groups: InstallGroup[];
 };
 
 /** A package the project has, at a version the copied components cannot run against. */
-export type OutdatedPackage = { name: string; declared: string; required: string };
+export type OutdatedPackage = {
+	name: string;
+	/** The version it is at — the catalog's, when `package.json` says `catalog:`. */
+	declared: string;
+	required: string;
+	/** The `catalog:` spec it was declared by. Unset when `package.json` names the version itself. */
+	catalog?: string;
+};
 
-export function planDependencies(request: InstallRequest, packageJson: PackageJson | null): DependencyPlan {
+export function planDependencies(
+	request: InstallRequest,
+	packageJson: PackageJson | null,
+	catalogs: Catalogs = NO_CATALOGS
+): DependencyPlan {
 	const groups = installCommands({
 		packageManager: request.packageManager,
 		expoDependencies: missingPackages(packageJson, request.expoDependencies),
@@ -202,13 +217,14 @@ export function planDependencies(request: InstallRequest, packageJson: PackageJs
 
 	const wanted = unique([...request.expoDependencies, ...request.dependencies, ...request.devDependencies]);
 	const missing = unique(groups.flatMap((group) => group.packages));
-	const missingSet = new Set(missing);
+	const outdated = outdatedPackages(packageJson, wanted, catalogs);
+	const unsatisfied = new Set([...missing, ...outdated.map((entry) => entry.name)]);
 
 	return {
 		wanted,
-		satisfied: wanted.filter((name) => !missingSet.has(name)),
+		satisfied: wanted.filter((name) => !unsatisfied.has(name)),
 		missing,
-		outdated: outdatedPackages(packageJson, wanted),
+		outdated,
 		groups,
 	};
 }
@@ -264,6 +280,10 @@ function unique(names: readonly string[]): string[] {
  * a `tv()` failed with `Cannot find module`. A package `NPM_RANGES` pins is now installed again at
  * that range when the declared version sits below it. One above it is left alone — moving
  * someone's dependency back a major is not this tool's call.
+ *
+ * One that is `catalog:` is never here, even when the catalog's version is too old: installing it
+ * would replace `catalog:` with a range of the app's own and leave the workspace on two versions.
+ * `DependencyPlan.outdated` names it, and the fix is one line in the catalog.
  */
 export function missingPackages(packageJson: PackageJson | null, wanted: readonly string[]): string[] {
 	const declared = declaredVersions(packageJson);
@@ -279,14 +299,21 @@ function declaredVersions(packageJson: PackageJson | null): Map<string, string> 
 	]);
 }
 
-function outdatedPackages(packageJson: PackageJson | null, wanted: readonly string[]): OutdatedPackage[] {
+function outdatedPackages(
+	packageJson: PackageJson | null,
+	wanted: readonly string[],
+	catalogs: Catalogs = NO_CATALOGS
+): OutdatedPackage[] {
 	const declared = declaredVersions(packageJson);
 
 	return unique(wanted).flatMap((name) => {
-		const version = declared.get(name);
+		const spec = declared.get(name);
 		const required = NPM_RANGES[name];
-		if (version === undefined || required === undefined || !belowRange(version, required)) return [];
-		return [{ name, declared: version, required }];
+		if (spec === undefined || required === undefined) return [];
+
+		const pinned = resolveCatalogSpec(name, spec, catalogs);
+		if (!belowRange(pinned ?? spec, required)) return [];
+		return [{ name, declared: pinned ?? spec, required, ...(pinned === null ? {} : { catalog: spec }) }];
 	});
 }
 
@@ -297,8 +324,8 @@ const VERSION = /^(?:[\^~]|>=?|=)?\s*v?(\d+)(?:\.(\d+))?(?:\.(\d+))?/;
  * or under its major (its minor, for a `0.x` range).
  *
  * Only the forms a project writes for a registry package are read — an exact version, `^`, `~`, `>=`.
- * Anything else (`catalog:`, `workspace:`, a tag, a URL) is not a version this can compare, and is left
- * alone rather than reinstalled over.
+ * Anything else (`workspace:`, a tag, a URL, a `catalog:` the workspace does not define) is not a version
+ * this can compare, and is left alone rather than reinstalled over.
  */
 export function belowRange(declared: string, required: string): boolean {
 	const have = parseVersion(declared.trim());

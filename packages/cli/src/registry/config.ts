@@ -829,6 +829,10 @@ export const ITEM_META: Record<string, ItemMeta> = {
 		description:
 			"Where focus lands in a modal container, and when it holds a screen reader and takes the escape scrub.",
 	},
+	"native-modal": {
+		title: "nativeModal",
+		description: "Whether a mounted view is inside a native modal screen, read from the host tree.",
+	},
 	"wrap-text-children": {
 		title: "wrapTextChildren",
 		description: "Wraps bare text children in an element React Native can render; asChild is left alone.",
@@ -859,6 +863,10 @@ export const ITEM_META: Record<string, ItemMeta> = {
 		title: "useModalAccessibility",
 		description:
 			"A modal container's VoiceOver containment and escape, with focus moved in on open and back to the trigger on close.",
+	},
+	"use-native-modal": {
+		title: "useNativeModal",
+		description: "Tells a component it is inside a native modal, and gives that modal a host for overlays to draw in.",
 	},
 	"use-reduce-transparency": {
 		title: "useReduceTransparency",

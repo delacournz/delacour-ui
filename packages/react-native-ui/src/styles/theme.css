@@ -301,6 +301,15 @@
 		 * OS, so nothing has to be loaded through `expo-font` and a consuming app
 		 * needs no plugin.
 		 *
+		 * Android names no family for body and heading text, on purpose. React
+		 * Native looks a named system family up as regular or bold only, so
+		 * `"sans-serif"` drew 500 and 600 at regular; with no family the system
+		 * font takes the numeric weight. `--font-platform-default` is declared
+		 * nowhere, and must not be: Uniwind resolves a reference to nothing to
+		 * `undefined`, while `initial`, `unset` and an empty value each reach
+		 * `fontFamily` as a string. `serif` and `monospace` have the same limit and
+		 * no unnamed way to ask for them, so 500 and 600 stay regular there.
+		 *
 		 * This cannot live in `tokens.css`: platform selection needs `@variant`,
 		 * and `@theme {}` accepts custom properties only. It also needs the
 		 * `noDuplicateCustomProperties` exemption `biome.jsonc` scopes to this
@@ -314,10 +323,10 @@
 		}
 
 		@variant android {
-			--font-sans: "sans-serif";
+			--font-sans: var(--font-platform-default);
 			--font-serif: "serif";
 			--font-mono: "monospace";
-			--font-heading: "sans-serif";
+			--font-heading: var(--font-platform-default);
 		}
 	}
 }

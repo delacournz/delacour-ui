@@ -68,7 +68,11 @@ export type SearchBarProps = Omit<
 	defaultValue?: string;
 	/** Every keystroke, and every clear or cancel that empties the field. */
 	onValueChange?: (value: string) => void;
-	/** Milliseconds `onDebouncedChange` waits after the last change. `0`, the default, reports every change at once. */
+	/**
+	 * Milliseconds `onDebouncedChange` waits after the last change. `0`, the
+	 * default, reports every change at once. A new `debounce` applies from the
+	 * next change; a search already waiting keeps its original wait.
+	 */
 	debounce?: number;
 	/**
 	 * The text once it settles — `debounce` ms after the last change. Fires at
@@ -80,7 +84,7 @@ export type SearchBarProps = Omit<
 	onSubmit?: (value: string) => void;
 	/** The clear button was pressed. Focus and the keyboard stay. */
 	onClear?: () => void;
-	/** Cancel was pressed. The text is emptied and the keyboard dismissed. */
+	/** Cancel was pressed. The text is emptied, unless read-only, and the keyboard dismissed. */
 	onCancel?: () => void;
 	/** The field gained or lost focus — swap a screen's content for results here. */
 	onFocusChange?: (isFocused: boolean) => void;
@@ -185,25 +189,32 @@ function SearchBarRoot({
 	const a11y = useFieldControlAccessibility({ accessibilityLabel, fallbackLabel: placeholder, isInvalid, isRequired });
 	const isReadOnly = readOnly === true || editable === false;
 
-	// The debouncer is a dispatcher, not a query, so it reads the latest
-	// callback through a ref and keeps one identity per `debounce`. A fresh
-	// debouncer per render would drop the pending timer on every keystroke.
+	// One debouncer for the life of the bar: a second one would drop the search
+	// the first has waiting. It reads the latest callback and delay through refs,
+	// so a new `debounce` applies from the next change. The refs are written
+	// before the `sync` effect below, which may push with the new delay.
 	const onDebouncedChangeRef = useRef(onDebouncedChange);
+	const debounceRef = useRef(debounce);
 	useEffect(() => {
 		onDebouncedChangeRef.current = onDebouncedChange;
+		debounceRef.current = debounce;
 	});
 
-	const debouncer = useMemo(
-		() =>
-			createDebouncer<string, ReturnType<typeof setTimeout>>({
-				cancelSchedule: clearTimeout,
-				delay: debounce,
-				onFire: (next) => onDebouncedChangeRef.current?.(next),
-				schedule: setTimeout,
-			}),
-		[debounce]
+	const [debouncer] = useState(() =>
+		createDebouncer<string, ReturnType<typeof setTimeout>>({
+			cancelSchedule: clearTimeout,
+			get delay() {
+				return debounceRef.current;
+			},
+			onFire: (next) => onDebouncedChangeRef.current?.(next),
+			schedule: setTimeout,
+		})
 	);
 	useEffect(() => () => debouncer.cancel(), [debouncer]);
+	// A controlled `value` can change from outside while a search is waiting.
+	// The echo of what was just typed matches the pending text and is ignored.
+	// A keystroke the parent refuses leaves `value` as it was, so the typed text stands.
+	useEffect(() => debouncer.sync(value), [debouncer, value]);
 
 	const handleChangeText = useCallback(
 		(next: string) => {
@@ -224,18 +235,21 @@ function SearchBarRoot({
 	}, [debouncer, onClear, setValue]);
 
 	// Cancel ends the search: the text goes, the keyboard goes. An empty field
-	// has nothing to report, so only a pending debounce is dropped.
+	// has nothing to report, so only a pending debounce is dropped. A read-only
+	// field keeps its text, and so its pending search.
 	const cancel = useCallback(() => {
-		if (value.length > 0) {
-			setValue("");
-			debouncer.fireNow("");
-		} else {
-			debouncer.cancel();
+		if (!isReadOnly) {
+			if (value.length > 0) {
+				setValue("");
+				debouncer.fireNow("");
+			} else {
+				debouncer.cancel();
+			}
 		}
 		fieldRef.current?.blur();
 		Keyboard.dismiss();
 		onCancel?.();
-	}, [debouncer, onCancel, setValue, value]);
+	}, [debouncer, isReadOnly, onCancel, setValue, value]);
 
 	useImperativeHandle(
 		ref,
@@ -375,9 +389,7 @@ function SearchBarRoot({
 					)}
 				</Input.Group>
 				{hasCancel ? (
-					<SearchBarCancelReveal isVisible={isCancelVisible} key={cancelLabel}>
-						{children ?? <SearchBarCancel />}
-					</SearchBarCancelReveal>
+					<SearchBarCancelReveal isVisible={isCancelVisible}>{children ?? <SearchBarCancel />}</SearchBarCancelReveal>
 				) : null}
 			</View>
 		</SearchBarProvider>
@@ -395,7 +407,7 @@ function SearchBarRoot({
  *
  * - **Clear** keeps focus and the keyboard, and reports `""` at once.
  * - **Cancel** — shown on focus by default — empties the text, blurs the
- *   field and dismisses the keyboard.
+ *   field and dismisses the keyboard. Read-only text is kept.
  * - **`debounce`** delays `onDebouncedChange` until typing pauses; the search
  *   key flushes it, and clear and Cancel report at once.
  * - **`isLoading`** swaps the clear button for a spinner.

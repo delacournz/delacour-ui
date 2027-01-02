@@ -187,8 +187,7 @@ function SubmitButton() {
 
 A dialog draws in the overlay foundation's `modal` band, above every bottom sheet and the
 navigator's header, so a dialog opened from inside a sheet appears over it, and Android back closes
-the dialog first. The reverse does not hold: a sheet opened from a dialog draws under it, so do not
-open a sheet from a dialog.
+the dialog first. The reverse works too: a sheet opened from a dialog draws over that dialog.
 
 <Preview id="dialog/over-sheet" />
 

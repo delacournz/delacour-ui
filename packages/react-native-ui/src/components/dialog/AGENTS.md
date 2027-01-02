@@ -50,7 +50,7 @@ It is drawn with the [overlay foundation](../overlay/AGENTS.md) — `Overlay.Por
   only while present, so the registry entry, the z-order and the back handler all follow presence
   — the foundation's contract. A re-open mid-exit reverses from wherever `progress` is.
 - **It draws in the `modal` band**, above every bottom sheet and the navigator's header. A sheet
-  opened *from* a dialog would draw under it; open a dialog from a sheet, never the reverse.
+  opened *from* a dialog joins the overlays and draws over it, and Android back closes it first.
 - **Every path to closed is one `setOpen(false)`** — the trigger, `Dialog.Close`, the scrim, the
   back button, the escape gesture and `useDialog().close()`. The root drops a set that does not
   change the value, so a second tap on the scrim while the card is already leaving does not report

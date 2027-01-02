@@ -81,12 +81,15 @@ export async function readConfig(configPath: string): Promise<ResolvedConfig> {
 		throw new Error(`${configPath} is not a valid config:\n${issues.join("\n")}`);
 	}
 
-	const root = dirname(configPath);
-	const detected = result.data.tests?.runner
-		? null
-		: await readTestRunner([root, absolute(root, result.data.app.root)]);
+	return resolveProjectConfig(result.data, configPath);
+}
 
-	return resolveConfig(result.data, root, configPath, detected);
+/** `config` as it reads once it is at `configPath`, whether or not it has been written there yet. */
+export async function resolveProjectConfig(config: Config, configPath: string): Promise<ResolvedConfig> {
+	const root = dirname(configPath);
+	const detected = config.tests?.runner ? null : await readTestRunner([root, absolute(root, config.app.root)]);
+
+	return resolveConfig(config, root, configPath, detected);
 }
 
 /**

@@ -129,8 +129,10 @@ once, it draws the store) and `<Toast>` (the card, compound, also usable inside 
   deliberate, so they still hide it.
 - **`entrance: "shake"` is for one showing.** It slides in like any toast and then runs `TOAST_SHAKE` once,
   after the slide (`resolveToastShakeDelay`), or at once on a toast already up. An update that does not
-  name an entrance is a `"slide"`, so a failure updated to a success does not shake again; showing the
-  same failure again does. It has its own shared value beside `dragX`, so a finger and a shake add up.
+  name an entrance is a `"slide"`, so a failure updated to a success does not shake again, and drops a
+  shake still waiting to run; showing the same failure again does shake. `SHAKEN` remembers the items that
+  have shaken, so a toast that unmounts under newer ones and comes back does not. The shake has its own
+  shared value beside `dragX`, so a finger and a shake add up.
   It is decoration, so it rests under `useCalmMotion`: Reduce Motion or the provider's `isMotionCalm`.
 - **`onPress` makes the message the button, not the card.** `Toast.Content` becomes a `Pressable` in the
   same element, beside the action and the ✕ rather than around them, so no press is nested in another

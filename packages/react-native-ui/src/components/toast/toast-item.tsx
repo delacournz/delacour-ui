@@ -52,6 +52,11 @@ const EXIT_EASING = Easing.in(Easing.cubic);
 const SETTLE_SPRING = { damping: 20, stiffness: 260, mass: 0.6 } as const;
 const DEPTH_MS = 220;
 const SWIPE_OUT_MS = 180;
+/**
+ * The showings that have shaken. It outlives the drawn toast, which unmounts while newer ones cover
+ * it: the store keeps the same item until an update replaces it, and then that is a new showing.
+ */
+const SHAKEN = new WeakSet<ToastItem>();
 
 export type ToastViewportItemProps = {
 	item: ToastItem;
@@ -179,10 +184,16 @@ export function ToastViewportItem({
 		presence.value = withDelay(delay, withTiming(1, { duration: OVERLAY_MOTION.enterMs, easing: ENTER_EASING }));
 	}, [isExiting, createdAt, batchIndex, presence, dragX, dragY, remove]);
 
-	// Once per revision, so showing the same failure again shakes it again.
+	// Once per revision, so showing the same failure again shakes it again, and a toast drawn again
+	// from the queue does not. An update that is no shake also drops one still waiting to run.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: revision is the trigger; the rest only changes with it
 	useEffect(() => {
-		if (entrance !== "shake" || isCalm || isExiting) return;
+		if (isExiting || SHAKEN.has(item)) return;
+		if (entrance !== "shake" || isCalm) {
+			shakeX.value = withTiming(0, { duration: TOAST_SHAKE.stepMs });
+			return;
+		}
+		SHAKEN.add(item);
 		const now = Date.now();
 		shakeX.value = withDelay(
 			resolveToastShakeDelay({ enteredAt: enteredAt.current ?? now, now }),

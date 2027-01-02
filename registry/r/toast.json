@@ -350,6 +350,10 @@
 				{
 					"from": "../overlay",
 					"to": "@registry/ui/overlay"
+				},
+				{
+					"from": "../overlay/overlay.variants",
+					"to": "@registry/ui/overlay/overlay.variants"
 				}
 			]
 		}

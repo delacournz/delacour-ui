@@ -9,6 +9,7 @@ import { CalmMotionProvider } from "../../hooks/use-calm-motion";
 import { LabelsProvider } from "../../hooks/use-labels";
 import { act, fireEvent, renderWithProviders, screen, within } from "../../test/render";
 import { OverlayProvider } from "../overlay";
+import { OVERLAY_MOTION } from "../overlay/overlay.variants";
 import { Toast } from "./toast";
 import { createToastOffsetStore, type ToastOffsetStore } from "./toast.offset";
 import { createToastApi, createToastStore, type ToastApi, type ToastStore } from "./toast.store";
@@ -1128,6 +1129,41 @@ describe("Toast options", () => {
 			show();
 		});
 		expect(await furthestX("pin", 600)).toBeGreaterThan(3);
+	});
+
+	test("an update that does not ask for a shake cancels one still waiting to run", async () => {
+		const harness = makeHarness();
+		await mountViewport(harness);
+		await act(async () => {
+			harness.toast.error("Wrong code", { id: "pin", entrance: "shake", duration: 0 });
+		});
+		await advance(50);
+		await act(async () => {
+			harness.toast.update("pin", { status: "success", title: "Signed in" });
+		});
+		expect(await furthestX("pin", 1000)).toBe(0);
+	});
+
+	test("a toast that comes back from the queue does not shake again", async () => {
+		const harness = makeHarness();
+		await mountViewport(harness);
+		await act(async () => {
+			harness.toast.error("Wrong code", { id: "pin", entrance: "shake", duration: 0 });
+		});
+		expect(await furthestX("pin", 1000)).toBeGreaterThan(3);
+		for (const id of ["a", "b", "c"]) {
+			await act(async () => {
+				harness.toast({ id, title: id, duration: 0 });
+			});
+		}
+		await advance(1000);
+		expect(screen.queryByTestId("toast-pin-motion")).toBeNull();
+		await act(async () => {
+			harness.store.dispatch({ type: "hide", id: "c" });
+		});
+		await advance(OVERLAY_MOTION.exitMs + 20);
+		expect(screen.getByTestId("toast-pin-motion", { includeHiddenElements: true })).toBeTruthy();
+		expect(await furthestX("pin", 1000)).toBe(0);
 	});
 
 	test("the shake rests under calm motion", async () => {

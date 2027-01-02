@@ -94,6 +94,7 @@ from anywhere in the page. The status bar stays covered and no content moves.
 ```
 
 - The bar stays at the top of the page, through a pull to refresh, and on a page too short to scroll.
+- A page that opens part-way down, as a list with `initialScrollIndex` does, opens with its bar.
 - It never hides while a screen reader is on, and returns if one is turned on.
 - Under Reduce Motion it fades instead of sliding.
 - It needs `placement="overlay"`, the default. A `static` bar takes its own space, so it stays.
@@ -452,13 +453,13 @@ Whole-screen states, each with its own navbar so a back gesture still works.
 
 ### `Screen.NavbarBackButton`
 
-A `Pressable`, so the vocabulary is inherited. `onPress` is **required** — this library takes no
-navigation dependency, so the app wires `router.back()` itself. There is no `Navbar.Action` either:
+A `Pressable`, so the vocabulary is inherited. Without an `onPress` it calls the back
+handed to `DelacourProvider`; see [Going back](#going-back). There is no `Navbar.Action` either:
 a navbar action is `<Button size="icon-sm" variant="secondary">`.
 
 <TypeTable
   type={{
-    onPress: { type: "() => void", description: "Required." },
+    onPress: { type: "() => void", description: "Where this button goes. Defaults to the app's back, from `DelacourProvider`'s `onBack`." },
     onBeforeBack: {
       type: "() => boolean",
       description: "Return false to cancel the navigation — an unsaved-changes guard.",

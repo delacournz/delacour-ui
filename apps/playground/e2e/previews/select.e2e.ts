@@ -43,7 +43,7 @@ capture("select/grouped-searchable", { types: true }, async (f) => {
 	await f.visible({ id: "select-grouped-option-zrh" });
 	await f.wait(900);
 	// Closing clears the search and leaves the value unchanged
-	await f.tap("select-grouped-close");
+	await f.tapCentre("select-grouped-close");
 	await f.hidden({ id: "select-grouped-search" });
 	await f.wait(500);
 });

@@ -150,6 +150,10 @@
 					"to": "@registry/ui/field/field.context"
 				},
 				{
+					"from": "../field/field.variants",
+					"to": "@registry/ui/field/field.variants"
+				},
+				{
 					"from": "../input",
 					"to": "@registry/ui/input"
 				},

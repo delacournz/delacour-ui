@@ -14,7 +14,7 @@ whole-screen states.
 | `index.ts` | → `@registry/ui/screen` |
 | `screen.tsx` | The `Object.assign` compound surface |
 | `screen.render.test.tsx` | Mounted under Jest — navbar, back button (veto, disabled), Loading/Error and retry, scroll bodies, parts outside a Screen throw |
-| `screen-root.tsx` | The root box and its provider — see below for why it is split out |
+| `screen-root.tsx` | The root box, its provider and the overlay host of a native modal — see below for why it is split out |
 | `screen-scroll-source.tsx` | The bridge publishing the screen's scroll values as a `ScrollSource` — internal |
 | `screen-navbar.tsx` | `Screen.Navbar`, plus its own nested surface |
 | `screen-navbar-title.tsx` | `Screen.Navbar.Title` |
@@ -47,6 +47,11 @@ whole-screen states.
 
 ## Design
 
+- **A screen in a native modal hosts the overlays opened from it.** `ScreenRoot` probes its own
+  box with `useNativeModalProbe` and, for the outermost `Screen` in a modal, turns on
+  `NativeModalHost`. The provider is mounted either way, so finding out does not remount the
+  screen. Both come from `hooks/use-native-modal.tsx`: importing `overlay/` would make every
+  `Screen` install `react-native-teleport`. See [Hosts](../overlay/AGENTS.md#hosts).
 - **The navbar and footer measure themselves into a Reanimated context**, and
   every scrollable reserves exactly that. This is the whole point of the
   component: no screen carries a hand-tuned padding number that is right on one

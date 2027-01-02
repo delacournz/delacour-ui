@@ -1,6 +1,7 @@
 import { DEFAULT_CONFIG, type DesignSystemConfig, normalizeConfig } from "@delacour/design-system/config";
 import { fontByName } from "@delacour/design-system/fonts";
 import { DELACOUR_AMBER_CONFIG, HOUSE_CONFIG } from "@delacour/design-system/house";
+import { resolveFonts } from "@delacour/design-system/resolve";
 
 /**
  * The half of the store `bun test` can reach.
@@ -140,4 +141,31 @@ export function configEquals(a: DesignSystemConfig, b: DesignSystemConfig): bool
 export function resolveMonoFamily(config: DesignSystemConfig): string | undefined {
 	const faces = [config.font, config.fontHeading].map(fontByName);
 	return faces.find((face) => face?.type === "mono")?.family;
+}
+
+/** The font variables a config sets. An `undefined` one names no family. */
+export type FontVariables = {
+	"--font-sans"?: string;
+	"--font-heading"?: string;
+	"--font-mono"?: string;
+};
+
+/**
+ * The families a config means on one platform.
+ *
+ * A rail that resolves to no family — `system`, or a heading inheriting it — is
+ * the platform's own font, the one `theme.css` ships in its `@variant ios` and
+ * `@variant android` blocks, so "reset" lands on exactly what a fresh install
+ * draws. On Android that is no family, so the key is present and `undefined`:
+ * `updateCSSVariables` merges, and a missing key would keep the last face chosen.
+ */
+export function resolveFontVariables(config: DesignSystemConfig, platform: "android" | "ios"): FontVariables {
+	const { sans, heading } = resolveFonts(config);
+	const system = platform === "ios" ? "System" : undefined;
+
+	return {
+		"--font-sans": sans ?? system,
+		"--font-heading": heading ?? system,
+		"--font-mono": resolveMonoFamily(config) ?? (platform === "ios" ? "Menlo" : "monospace"),
+	};
 }

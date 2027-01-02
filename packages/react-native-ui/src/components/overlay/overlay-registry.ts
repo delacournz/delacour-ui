@@ -1,4 +1,9 @@
-/** The band of the z-order an overlay draws in. */
+import { ROOT_OVERLAY_HOST } from "./overlay-host";
+
+/**
+ * What kind of overlay it is, and the band of the z-order that kind draws in.
+ * One opened over a higher band draws in that band and stays the kind it is.
+ */
 export type OverlayLayer = "modal" | "anchored" | "toast";
 
 export const OVERLAY_LAYERS = ["modal", "anchored", "toast"] as const satisfies readonly OverlayLayer[];
@@ -23,6 +28,10 @@ const BACK_CAPTURING_LAYERS: ReadonlySet<OverlayLayer> = new Set(["modal", "anch
 /** One overlay that is presented — open, or animating closed. */
 export type OverlayRegistryEntry = {
 	id: string;
+	/**
+	 * The kind of overlay: whether it holds the screen, takes back and hides what
+	 * is under it. For where it draws, read `band`.
+	 */
 	layer: OverlayLayer;
 	/** Open order across every layer; later is larger. */
 	seq: number;
@@ -38,6 +47,10 @@ export type OverlayRegistryEntry = {
 	 * takes the screen reader's containment from the modal under it.
 	 */
 	isPassive: boolean;
+	/** The teleport host it draws in. Absent, the root. */
+	hostName?: string;
+	/** The band it draws in, when that is higher than its own layer's. */
+	band?: OverlayLayer;
 };
 
 export type OverlayRegistryState = {
@@ -48,7 +61,16 @@ export type OverlayRegistryState = {
 export const INITIAL_OVERLAY_REGISTRY: OverlayRegistryState = { nextSeq: 1, open: [] };
 
 export type OverlayRegistryAction =
-	| { type: "open"; id: string; layer: OverlayLayer; isInApp?: boolean; isPassive?: boolean }
+	| {
+			type: "open";
+			id: string;
+			layer: OverlayLayer;
+			isInApp?: boolean;
+			isPassive?: boolean;
+			hostName?: string;
+			/** The band to draw in when it is not the layer's own: what a sheet was opened over. */
+			band?: OverlayLayer;
+	  }
 	| { type: "exiting"; id: string; isExiting: boolean }
 	| { type: "close"; id: string };
 
@@ -57,7 +79,9 @@ export type OverlayRegistryAction =
  *
  * An `open` stamps the next sequence number; an overlay already open is
  * re-stamped rather than duplicated, which brings it forward and keeps its
- * `isExiting`. `isInApp` defaults to false. An `exiting` marks an overlay that is animating closed, and
+ * `isExiting` and its `band`. A modal opened while another modal is raised to the
+ * `anchored` band — a sheet over a popover, or a dialog opened from that sheet —
+ * joins that band, or it would draw behind the one it was opened from. `isInApp` defaults to false and `hostName` to the root host. An `exiting` marks an overlay that is animating closed, and
  * keeps its place in the z-order. A `close` of an overlay that is not open, or an `exiting` that
  * changes nothing, returns the same state object, so an unmount racing an exit
  * causes no render.
@@ -85,6 +109,10 @@ export function reduceOverlayRegistry(
 			const previous = state.open.find((entry) => entry.id === action.id);
 			const others = state.open.filter((entry) => entry !== previous);
 			const isExiting = previous?.isExiting ?? false;
+			const isOverRaisedModal =
+				action.layer === "modal" &&
+				others.some((entry) => entry.layer === "modal" && !entry.isExiting && bandOf(entry) === "anchored");
+			const band = action.band ?? (isOverRaisedModal ? "anchored" : previous?.band);
 			return {
 				nextSeq: state.nextSeq + 1,
 				open: [
@@ -96,6 +124,8 @@ export function reduceOverlayRegistry(
 						isExiting,
 						isInApp: action.isInApp ?? false,
 						isPassive: action.isPassive ?? false,
+						hostName: action.hostName ?? ROOT_OVERLAY_HOST,
+						...(band !== undefined && { band }),
 					},
 				],
 			};
@@ -103,10 +133,12 @@ export function reduceOverlayRegistry(
 	}
 }
 
+const bandOf = (entry: OverlayRegistryEntry): OverlayLayer => entry.band ?? entry.layer;
+
 /**
  * The overlay's `zIndex` while presented, `0` otherwise.
  *
- * Its layer's base plus its rank among the open overlays of that layer — a rank,
+ * Its band's base plus its rank among the open overlays of that band — a rank,
  * not the raw sequence number, so a long session's thousandth dialog still sits
  * below the first popover.
  */
@@ -115,9 +147,9 @@ export function zIndexOfOverlay(state: OverlayRegistryState, id: string): number
 	if (entry === undefined) return 0;
 	let rank = 1;
 	for (const other of state.open) {
-		if (other.layer === entry.layer && other.seq < entry.seq) rank++;
+		if (bandOf(other) === bandOf(entry) && other.seq < entry.seq) rank++;
 	}
-	return OVERLAY_LAYER_BASE[entry.layer] + rank;
+	return OVERLAY_LAYER_BASE[bandOf(entry)] + rank;
 }
 
 /** The back-capturing overlay drawn on top, or `null` when none is presented. */
@@ -226,4 +258,33 @@ export function isModalOnTop(state: OverlayRegistryState | null, id: string | un
 		open: state.open.filter((candidate) => !candidate.isExiting && !candidate.isPassive),
 	};
 	return topOverlay(live) === id;
+}
+
+/**
+ * The band drawn in by the overlay on top that is neither leaving nor read past,
+ * or `null` when the app or a sheet is what the user is looking at.
+ *
+ * A bottom sheet's own band is under every overlay's, so one opened while a
+ * dialog is up would draw behind it. It asks this as it opens and joins that
+ * band, where the later open is on top. The band, not the layer: a dialog opened
+ * from a sheet over a popover is a `modal` drawn in the `anchored` band.
+ */
+export function liveTopBand(state: OverlayRegistryState): OverlayLayer | null {
+	const open = state.open.filter((entry) => !entry.isExiting && !entry.isPassive);
+	const top = topOverlay({ ...state, open });
+	const entry = open.find((candidate) => candidate.id === top);
+	return entry === undefined ? null : bandOf(entry);
+}
+
+/**
+ * The hosts holding a modal overlay that is not animating closed.
+ *
+ * Hiding the app's content covers the root host. A host inside a native modal is
+ * drawn over that modal's own screen, so it has to hold the screen reader
+ * itself; `Overlay.Host` and the window layer read this to know when.
+ */
+export function modalHostNames(state: OverlayRegistryState): readonly string[] {
+	return state.open
+		.filter((entry) => entry.layer === "modal" && !entry.isExiting)
+		.map((entry) => entry.hostName ?? ROOT_OVERLAY_HOST);
 }

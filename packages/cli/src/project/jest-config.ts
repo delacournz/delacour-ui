@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import type { ResolvedConfig } from "../config/resolve";
+import { indentOf } from "./jsonc";
 
 /**
  * Wires a project's Jest up for the render tests (`*.render.test.tsx`).
@@ -368,11 +369,6 @@ async function finish(
 
 	await write();
 	return { status: "patched", file };
-}
-
-/** The indent the file already uses, so a patched `package.json` diffs as a few lines. */
-function indentOf(raw: string): string {
-	return /^([ \t]+)"/m.exec(raw)?.[1] ?? "\t";
 }
 
 function listOf(setupFile: string | readonly string[]): readonly string[] {

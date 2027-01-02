@@ -321,6 +321,82 @@ describe("Checkbox.Group", () => {
 		expect(onChecked).toHaveBeenCalledWith(["email"]);
 	});
 
+	describe("inside a Field", () => {
+		test("a press on the row around a group toggles nothing", async () => {
+			const onChecked = jest.fn();
+			await renderWithProviders(
+				<Field testID="row">
+					<Field.Label>Channels</Field.Label>
+					<Checkbox.Group onChecked={onChecked}>
+						<Checkbox value="email">Email</Checkbox>
+						<Checkbox value="sms">SMS</Checkbox>
+					</Checkbox.Group>
+				</Field>
+			);
+			await pressGesture("row");
+			expect(onChecked).not.toHaveBeenCalled();
+			expect(screen.getByRole("checkbox", { name: "SMS" })).not.toBeChecked();
+		});
+
+		test("a grouped box unmounting leaves a lone box's registration alone", async () => {
+			const onCheckedChange = jest.fn();
+			const form = (hasSms: boolean) => (
+				<Field testID="row">
+					<Field.Label>Channels</Field.Label>
+					<Checkbox.Group>
+						<Checkbox value="email">Email</Checkbox>
+						{hasSms ? <Checkbox value="sms">SMS</Checkbox> : null}
+					</Checkbox.Group>
+					<Checkbox onCheckedChange={onCheckedChange}>All</Checkbox>
+				</Field>
+			);
+			const view = await renderWithProviders(form(true));
+			await view.rerender(form(false));
+			await pressGesture("row");
+			expect(onCheckedChange).toHaveBeenCalledWith(true);
+			expect(screen.getByRole("checkbox", { name: "Email" })).not.toBeChecked();
+		});
+
+		test("a Field per box inside a group still toggles that box from its own row", async () => {
+			const onChecked = jest.fn();
+			await renderWithProviders(
+				<Field testID="outer">
+					<Field.Label>Channels</Field.Label>
+					<Checkbox.Group onChecked={onChecked}>
+						<Field testID="email-row">
+							<Field.Label>Email</Field.Label>
+							<Checkbox value="email" />
+						</Field>
+						<Field testID="sms-row">
+							<Field.Label>SMS</Field.Label>
+							<Checkbox value="sms" />
+						</Field>
+					</Checkbox.Group>
+				</Field>
+			);
+			await pressGesture("outer");
+			expect(onChecked).not.toHaveBeenCalled();
+			await pressGesture("email-row");
+			expect(onChecked).toHaveBeenLastCalledWith(["email"]);
+			await pressGesture("sms-row");
+			expect(onChecked).toHaveBeenLastCalledWith(["email", "sms"]);
+		});
+
+		test("a Field per box works in a group that has no Field around it", async () => {
+			const onChecked = jest.fn();
+			await renderWithProviders(
+				<Checkbox.Group onChecked={onChecked}>
+					<Field testID="email-row">
+						<Field.Label>Email</Field.Label>
+						<Checkbox value="email" />
+					</Field>
+				</Checkbox.Group>
+			);
+			await pressGesture("email-row");
+			expect(onChecked).toHaveBeenLastCalledWith(["email"]);
+		});
+	});
+
 	describe("errors", () => {
 		const original = console.error;
 		beforeEach(() => {

@@ -84,7 +84,7 @@ version.
       description: "Brings copied components up to the registry. Replaces untouched files, three-way merges edited ones, and writes git conflict markers where both changed the same lines. Never discards an edit. Leaves an older native-components.json unchanged and names each option it predates with the parameter that answers it, so the agent asks the person.",
     },
     init_project: {
-      type: "(src?, packageName?, packagePath?, force?, install?) => string",
+      type: "(src?, packageName?, packagePath?, force?, overwrite?, install?) => string",
       description: "Sets the project up deliberately — a shared package in a monorepo, or a source directory that is not src. Not needed for a plain app; add_components handles that on its own.",
     },
     check_project: {

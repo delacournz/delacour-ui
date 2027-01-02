@@ -2106,7 +2106,8 @@
 				"use-calm-motion",
 				"use-controllable-state",
 				"use-labels",
-				"use-modal-accessibility"
+				"use-modal-accessibility",
+				"use-native-modal"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -3001,6 +3002,22 @@
 			]
 		},
 		{
+			"name": "native-modal",
+			"type": "registry:lib",
+			"title": "nativeModal",
+			"description": "Whether a mounted view is inside a native modal screen, read from the host tree.",
+			"registryDependencies": [],
+			"dependencies": [],
+			"expoDependencies": [],
+			"devDependencies": [],
+			"files": [
+				"lib/native-modal.ts"
+			],
+			"testDependencies": [
+				"@types/bun"
+			]
+		},
+		{
 			"name": "navigation-theme",
 			"type": "registry:lib",
 			"title": "navigationTheme",
@@ -3130,13 +3147,15 @@
 			],
 			"registryDependencies": [
 				"tv",
-				"use-modal-accessibility"
+				"use-modal-accessibility",
+				"use-native-modal"
 			],
 			"dependencies": [
 				"tailwind-variants"
 			],
 			"expoDependencies": [
 				"react-native-reanimated",
+				"react-native-screens",
 				"react-native-teleport",
 				"react-native-worklets"
 			],
@@ -3144,15 +3163,19 @@
 			"files": [
 				"ui/overlay/AGENTS.md",
 				"ui/overlay/index.ts",
+				"ui/overlay/overlay-host-view.tsx",
+				"ui/overlay/overlay-host.ts",
 				"ui/overlay/overlay-portal.tsx",
 				"ui/overlay/overlay-presence.ts",
 				"ui/overlay/overlay-registry.ts",
 				"ui/overlay/overlay-scrim.tsx",
 				"ui/overlay/overlay-teleport.ts",
+				"ui/overlay/overlay-window.tsx",
 				"ui/overlay/overlay.context.tsx",
 				"ui/overlay/overlay.tsx",
 				"ui/overlay/overlay.variants.ts",
 				"ui/overlay/use-overlay-back-handler.ts",
+				"ui/overlay/use-overlay-host.ts",
 				"ui/overlay/use-overlay-modal-accessibility.ts",
 				"ui/overlay/use-overlay-presence.ts"
 			],
@@ -3163,6 +3186,11 @@
 				"@types/bun"
 			],
 			"renderTestRegistryDependencies": [
+				"bottom-sheet",
+				"dialog",
+				"image-viewer",
+				"native-modal",
+				"screen",
 				"test-kit"
 			],
 			"renderTestDependencies": [
@@ -3911,6 +3939,7 @@
 				"use-keyboard-state-sync",
 				"use-labels",
 				"use-minimum-hit-target",
+				"use-native-modal",
 				"use-scroll-source",
 				"use-theme-color"
 			],
@@ -6105,7 +6134,9 @@
 				"test-kit"
 			],
 			"renderTestDependencies": [
-				"@jest/globals"
+				"@jest/globals",
+				"react-native-gesture-handler",
+				"react-native-reanimated"
 			]
 		},
 		{
@@ -6428,6 +6459,21 @@
 			"devDependencies": [],
 			"files": [
 				"hooks/use-modal-accessibility.ts"
+			]
+		},
+		{
+			"name": "use-native-modal",
+			"type": "registry:hook",
+			"title": "useNativeModal",
+			"description": "Tells a component it is inside a native modal, and gives that modal a host for overlays to draw in.",
+			"registryDependencies": [
+				"native-modal"
+			],
+			"dependencies": [],
+			"expoDependencies": [],
+			"devDependencies": [],
+			"files": [
+				"hooks/use-native-modal.tsx"
 			]
 		},
 		{

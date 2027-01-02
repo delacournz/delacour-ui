@@ -12,7 +12,7 @@
  */
 
 import { join } from "node:path";
-import type { DemoFrame } from "./config";
+import type { DemoFrame, Theme } from "./config";
 import { PLAYGROUND } from "./config";
 import type { PreviewEntryJson } from "./manifest";
 
@@ -46,6 +46,14 @@ export type Fragment = PreviewEntryJson;
 
 export function fragmentPath(id: string): string {
 	return join(FRAGMENTS_DIR, `${id}.json`);
+}
+
+/**
+ * Where a clip is recorded before it is cropped and encoded. Never beside the published file: the
+ * site serves that directory, and a run that is killed leaves its recording behind.
+ */
+export function rawClipPath(id: string, theme: Theme): string {
+	return join(PREVIEWS_STATE_DIR, "raw", id, `${theme}.mp4`);
 }
 
 export async function readPlan(): Promise<PlanFile | undefined> {

@@ -18,6 +18,7 @@ import { join, relative } from "node:path";
 const WEB = join(import.meta.dirname, "..", "..");
 const CONTENT = join(WEB, "content");
 const MANIFEST = join(import.meta.dirname, "manifest.ts");
+const MEDIA = join(WEB, "public", "previews");
 
 function manifestIds(): Set<string> {
 	if (!existsSync(MANIFEST)) return new Set();
@@ -78,5 +79,20 @@ describe("preview references", () => {
 			.filter(([, files]) => files.size > 1)
 			.map(([id, files]) => `${id} on ${[...files].join(", ")}`);
 		expect(shared).toEqual([]);
+	});
+});
+
+describe("preview media", () => {
+	const files = readdirSync(MEDIA, { recursive: true, withFileTypes: true })
+		.filter((entry) => entry.isFile() && entry.name !== ".DS_Store")
+		.map((entry) => relative(MEDIA, join(entry.parentPath, entry.name)));
+
+	test("finds the media", () => {
+		expect(files.length).toBeGreaterThan(100);
+	});
+
+	// Anything else in here is committed with the rest, ships with the site and stays in the history for good.
+	test("holds only what a capture publishes: a poster and a clip per theme", () => {
+		expect(files.filter((file) => !/[\\/](light|dark)\.(png|mp4)$/.test(file))).toEqual([]);
 	});
 });

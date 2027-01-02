@@ -677,6 +677,10 @@ publishes, both themes, and the spec writes it into the fragment once the files 
 The script fails the run if the media directory passes its size budget, naming the largest files.
 Raise `BUDGET_BYTES` in `scripts/previews/config.ts` deliberately or not at all.
 
+A clip is recorded under the gitignored `.previews/raw/` and encoded from there, and the spec deletes
+the recording whether or not the capture worked. `apps/web/src/previews/previews.test.ts` fails on
+anything in the media directory that is not a `light` or `dark` `.png` or `.mp4`: delete it.
+
 The stage `src/app/preview.tsx` renders is **not** in a demo's hash — only its source, meta, block
 and edge are. So a change to the harness alone re-captures nothing, and has to be published with
 `--force`.

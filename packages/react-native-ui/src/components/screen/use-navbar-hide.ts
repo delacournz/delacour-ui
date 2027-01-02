@@ -80,8 +80,7 @@ export function useNavbarHide({
 				duration: isCalm ? NAVBAR_CALM_FADE_MS : NAVBAR_HIDE_MS,
 				reduceMotion: ReduceMotion.Never,
 			});
-		},
-		[isCalm, isEnabled, top]
+		}
 	);
 
 	useAnimatedReaction(
@@ -92,8 +91,7 @@ export function useNavbarHide({
 		},
 		(next) => {
 			offset.value = next;
-		},
-		[isCalm, top]
+		}
 	);
 
 	useEffect(
@@ -104,7 +102,7 @@ export function useNavbarHide({
 		[offset, progress]
 	);
 
-	const opacity = useDerivedValue(() => Math.max(0, 1 - progress.value / (isCalm ? 1 : NAVBAR_SLIDE_FADE)), [isCalm]);
+	const opacity = useDerivedValue(() => Math.max(0, 1 - progress.value / (isCalm ? 1 : NAVBAR_SLIDE_FADE)));
 
 	return { offset, opacity };
 }

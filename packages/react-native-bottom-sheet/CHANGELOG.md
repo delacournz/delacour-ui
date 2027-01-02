@@ -1,5 +1,73 @@
 # @delacour/react-native-bottom-sheet
 
+## 0.12.0
+
+### Minor Changes
+
+- [#114](https://github.com/delacournz/delacour-ui/pull/114) [`7c2760e`](https://github.com/delacournz/delacour-ui/commit/7c2760e5dbca0b332c4f7191c0c27770675253a6) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Move every gesture to Gesture Handler 3's hooks, on Expo SDK 58
+
+  All three libraries now need `react-native-gesture-handler` 3 or newer — the version Expo SDK 58 bundles —
+  and their peer range says so. Every gesture in `react-native-ui` — `Pressable`, `Switch`, `Slider`, `Rating`, `Tabs`,
+  `Carousel`, `Calendar`, `Compare`, `ColorPicker`, `ContextMenu`, `Drawer`, `FlipCard`, `Flow`, `ImageViewer`,
+  `Marquee`, `Menu`, `NumberInput`, `Planner`, `ProgressButton`, `SectionRail`, `Signature`, `Sketch`,
+  `SlideButton`, `Sortable`, `SplitView`, `Splitter`, `StackCard`, `Swipe`, `Toast` and `CircularText` — the chart
+  scrub and the pie's slice tap, and the bottom-sheet engine's handle and content pans, are built on Gesture
+  Handler 3's hooks (`usePanGesture`, `useTapGesture`, `useLongPressGesture`, `usePinchGesture`, `useManualGesture`
+  and the `useSimultaneousGestures` / `useExclusiveGestures` / `useCompetingGestures` compositions) instead of the `Gesture.Pan()` builder.
+  What you see and feel is unchanged, with one fix: a press whose tap is cancelled — the finger slid off, or another gesture won — no longer fires
+  `onPress`.
+
+  Two public types change with it:
+
+  - `useTabsMotion().panGesture` is a Gesture Handler 3 `PanGesture`. Relate a horizontal scroller inside a
+    panel to it with the hook API:
+
+    ```diff
+    - const native = useMemo(() => Gesture.Native().blocksExternalGesture(panGesture), [panGesture]);
+    + const native = useNativeGesture({ block: panGesture });
+    ```
+
+  - `useScrubGesture({ blocks })` takes a Gesture Handler 3 gesture, and returns a `PanGesture` (or `null`).
+  - `Calendar`'s `yearListBlocksGesture` takes a Gesture Handler 3 `PanGesture` — the bottom-sheet engine's
+    `pans.content`, as `DatePicker` already passes it.
+  - `Input.Group` takes a `testID`, set on its box. A `Pressable`'s tap is `${testID}-press` to Gesture
+    Handler's test utilities, so a render test can press a touch-only row or box.
+  - The bottom-sheet engine's `SheetPans` are `PanGesture`s, and its scrollables relate to the content pan with
+    `useNativeGesture({ simultaneousWith })`.
+
+### Patch Changes
+
+- [#436](https://github.com/delacournz/delacour-ui/pull/436) [`d350b10`](https://github.com/delacournz/delacour-ui/commit/d350b10b7a1cf867220c23b4af3f12dbbb2dfb49) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Fix a bottom sheet that kept its old height, or closed itself, when its content grew while it was opening
+
+  - A sheet whose snap points move during an animation now goes on to the new height once the animation ends. Before, it
+    stayed at the old height and cut its content off.
+  - Content that more than doubled during the opening no longer makes the sheet report itself closed, call `onClose` and
+    unmount.
+
+- [#427](https://github.com/delacournz/delacour-ui/pull/427) [`fbf2e0e`](https://github.com/delacournz/delacour-ui/commit/fbf2e0e92145f8b9c2144cb1746fe97ba3f004fb) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Block touches under a clear `BottomSheet.Overlay` on Android
+
+  With no colour on the overlay (`bg-transparent`), or `opacity={0}`, a tap beside the sheet also pressed a Gesture Handler row behind
+  it. The overlay now blocks in any colour and at any opacity, with `pressBehavior="none"` too. `enableTouchThrough` still lets touches
+  through.
+
+  On iOS, an overlay at `opacity={0}` now blocks touches as well, where they used to reach the app. iOS sends it no press,
+  so a tap there does not close the sheet: use `bg-transparent` for a clear overlay that does.
+
+- [#415](https://github.com/delacournz/delacour-ui/pull/415) [`8475973`](https://github.com/delacournz/delacour-ui/commit/84759738b4653b10120815ad4661cad95a2aca60) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Fix a crash on Android when a sheet's scrollable mounted
+
+  The scroll lock animated `decelerationRate` with the string `"normal"`, which Android cannot cast from an
+  animated prop. It is now always a number.
+
+- [#418](https://github.com/delacournz/delacour-ui/pull/418) [`c5fcc7f`](https://github.com/delacournz/delacour-ui/commit/c5fcc7f531d88cfbe56c11feb6fed44fe7aca04e) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Call a callback ref with `null` on unmount even when another ref on the same view returns a cleanup function
+
+  The sheet's parts join your ref with their own. Once any of them returned a cleanup, a plain callback ref beside it was
+  never told that the view had gone.
+
+- [#418](https://github.com/delacournz/delacour-ui/pull/418) [`c5fcc7f`](https://github.com/delacournz/delacour-ui/commit/c5fcc7f531d88cfbe56c11feb6fed44fe7aca04e) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Open a sheet whose `Content`, `Handle` or sticky `Footer` is given an `onLayout`
+
+  The handler replaced the part's own measurement, so the sheet waited for a height that never came and stayed shut. It is
+  now called beside the measurement, on every layout.
+
 ## 0.11.0
 
 ### Minor Changes

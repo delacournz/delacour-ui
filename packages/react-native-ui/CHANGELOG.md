@@ -1,5 +1,291 @@
 # @delacour/react-native-ui
 
+## 0.12.0
+
+### Minor Changes
+
+- [#114](https://github.com/delacournz/delacour-ui/pull/114) [`7c2760e`](https://github.com/delacournz/delacour-ui/commit/7c2760e5dbca0b332c4f7191c0c27770675253a6) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Move every gesture to Gesture Handler 3's hooks, on Expo SDK 58
+
+  All three libraries now need `react-native-gesture-handler` 3 or newer — the version Expo SDK 58 bundles —
+  and their peer range says so. Every gesture in `react-native-ui` — `Pressable`, `Switch`, `Slider`, `Rating`, `Tabs`,
+  `Carousel`, `Calendar`, `Compare`, `ColorPicker`, `ContextMenu`, `Drawer`, `FlipCard`, `Flow`, `ImageViewer`,
+  `Marquee`, `Menu`, `NumberInput`, `Planner`, `ProgressButton`, `SectionRail`, `Signature`, `Sketch`,
+  `SlideButton`, `Sortable`, `SplitView`, `Splitter`, `StackCard`, `Swipe`, `Toast` and `CircularText` — the chart
+  scrub and the pie's slice tap, and the bottom-sheet engine's handle and content pans, are built on Gesture
+  Handler 3's hooks (`usePanGesture`, `useTapGesture`, `useLongPressGesture`, `usePinchGesture`, `useManualGesture`
+  and the `useSimultaneousGestures` / `useExclusiveGestures` / `useCompetingGestures` compositions) instead of the `Gesture.Pan()` builder.
+  What you see and feel is unchanged, with one fix: a press whose tap is cancelled — the finger slid off, or another gesture won — no longer fires
+  `onPress`.
+
+  Two public types change with it:
+
+  - `useTabsMotion().panGesture` is a Gesture Handler 3 `PanGesture`. Relate a horizontal scroller inside a
+    panel to it with the hook API:
+
+    ```diff
+    - const native = useMemo(() => Gesture.Native().blocksExternalGesture(panGesture), [panGesture]);
+    + const native = useNativeGesture({ block: panGesture });
+    ```
+
+  - `useScrubGesture({ blocks })` takes a Gesture Handler 3 gesture, and returns a `PanGesture` (or `null`).
+  - `Calendar`'s `yearListBlocksGesture` takes a Gesture Handler 3 `PanGesture` — the bottom-sheet engine's
+    `pans.content`, as `DatePicker` already passes it.
+  - `Input.Group` takes a `testID`, set on its box. A `Pressable`'s tap is `${testID}-press` to Gesture
+    Handler's test utilities, so a render test can press a touch-only row or box.
+  - The bottom-sheet engine's `SheetPans` are `PanGesture`s, and its scrollables relate to the content pan with
+    `useNativeGesture({ simultaneousWith })`.
+
+- [#433](https://github.com/delacournz/delacour-ui/pull/433) [`df4e881`](https://github.com/delacournz/delacour-ui/commit/df4e881ee4a2f2e6683ccb999d619094b390b1f6) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Add `hideOnScroll` and `hasBorder` to `Screen.Navbar`, and an app-wide back for `Screen.Navbar.BackButton`
+
+  - `hideOnScroll` slides the bar away as the page scrolls down and back on a small scroll up, from
+    anywhere in the page. It stays at the top, through a pull to refresh, on a page too short to scroll, and
+    while a screen reader is on; under Reduce Motion it fades. `useScreen().navbar.offset` says how far it has
+    slid, and `Screen.ScrollShadow` follows it.
+  - `hasBorder={false}` removes the bar's bottom line.
+  - `Screen.Navbar.BackButton`'s `onPress` is optional. Without one it calls `DelacourProvider`'s new `onBack`,
+    so an app hands its router over once: `<DelacourProvider onBack={() => router.back()}>`.
+    `NavigationBackProvider` and `useNavigationBack` do the same for part of an app.
+
+- [#420](https://github.com/delacournz/delacour-ui/pull/420) [`aeb82a1`](https://github.com/delacournz/delacour-ui/commit/aeb82a1f97de8a5995f60059341cb2594c710568) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Add `NumberPad`: digits on the screen, for a dialler, a PIN entry or an amount
+
+  Two layouts, `phone` with letters and `+` on a held `0`, and `numeric` with a backspace. Rows, keys, a backspace
+  that repeats and then clears, action keys and a value display compose into any other arrangement. Keys keep
+  their press when the finger rolls off, can type as it lands with `fireOn="pressIn"`, and a connected keyboard
+  types into the pad. `isMasked` keeps a PIN out of what is drawn and what a screen reader says.
+
+- [#415](https://github.com/delacournz/delacour-ui/pull/415) [`8475973`](https://github.com/delacournz/delacour-ui/commit/84759738b4653b10120815ad4661cad95a2aca60) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Draw overlays, sheets and toasts above native modal screens
+
+  A `BottomSheet`, `Dialog`, `Drawer`, `Select`, `Popover` or `toast` opened from an iOS route presented as
+  `modal`, `fullScreenModal` or `formSheet` drew behind it, or not at all. Each now draws above it with nothing
+  to write:
+
+  - A `Screen` inside a native modal hosts the overlays opened from it, and so does an open `ImageViewer`.
+  - On iOS toasts draw in the window layer `react-native-screens` provides, above every native modal, and stay up
+    when the modal they were raised in closes.
+  - A sheet opened from a dialog draws above that dialog, and so does a dialog opened from a sheet, however many
+    are stacked and whatever closed in between.
+
+  `Overlay.Host` is new, for a native modal with no `Screen` in it, such as a React Native `Modal`:
+
+  ```tsx
+  <Modal visible={isOpen}>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <Overlay.Host>
+        <Editor />
+      </Overlay.Host>
+    </GestureHandlerRootView>
+  </Modal>
+  ```
+
+  A sheet needs `OverlayProvider` for this, as dialogs already do. An explicit `hostName` and
+  `BottomSheet.Host` work as before.
+
+- [#419](https://github.com/delacournz/delacour-ui/pull/419) [`ea0c46d`](https://github.com/delacournz/delacour-ui/commit/ea0c46d48a010b6c6a430df1dc93b0a828a0ccd0) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Let a `Pressable` keep its press when the finger rolls off, and fire on press-in
+
+  `pressRetention="retain"` keeps a press whose finger has left the element, for small keys a fast thumb rolls
+  off. `pressRetentionDistance` bounds how far it may travel. `fireOn="pressIn"` calls `onPress` as the finger
+  lands. All three are off by default, so an existing pressable behaves as before.
+
+- [#412](https://github.com/delacournz/delacour-ui/pull/412) [`318ea87`](https://github.com/delacournz/delacour-ui/commit/318ea87c49718ad46eb6fdc0e6fd8dfc5d293bdd) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Add `Screen.BottomInsetProvider`, so screens clear a bar drawn outside them
+
+  A floating tab bar drawn by a navigator's layout sits over every `Screen` and inside none, so nothing
+  measured it and each screen needed its own padding. Whoever draws the bar now publishes what it occupies:
+
+  ```tsx
+  <Screen.BottomInsetProvider height={barHeight}>
+    <Slot />
+  </Screen.BottomInsetProvider>
+  ```
+
+  `height` is a number, or a shared or derived value for a bar that hides. The scrollables, `Screen.View`,
+  `Screen.Footer`, `Screen.ScrollShadow` and `Screen.ChatList` follow it on the UI thread, and it is never
+  added to an open keyboard. The nearest provider wins, and `height={0}` opts a screen out. With no
+  provider nothing changes.
+
+  `useScreenBottomInset()` reads the value for a scrollable of your own, with `resolveBottomEdge` and
+  `resolveBottomObstruction` for the arithmetic. `useScreenBottomEdge()` is the same for a list the keyboard
+  lifts, and holds still while the keyboard is up.
+
+### Patch Changes
+
+- [#428](https://github.com/delacournz/delacour-ui/pull/428) [`11571b9`](https://github.com/delacournz/delacour-ui/commit/11571b95dca7172cb757f6840d5afaf1431d58c1) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Let TalkBack read the text in a labelled field
+
+  On Android a field with an `accessibilityLabel`, or a `Field.Label`, was read as its name only: "Email. Edit box",
+  whatever it held. TalkBack now reads the text first and the name after it. This covers `Input`, `Textarea`, `SearchBar`,
+  `TagInput`, `Feedback.Field`, `BottomSheet.TextInput`, `ColorPicker.Input`, `MarkdownEditor.Input`, the text answers in
+  `Questionnaire`, and the searches in `Select` and `Combobox`, whether the name comes from a label or an `aria-label`. iOS
+  is unchanged.
+
+  On Android the name is now the field's hint while it holds text or shows a placeholder, so a test that finds the field
+  by its label there should use its `testID`.
+
+- [#422](https://github.com/delacournz/delacour-ui/pull/422) [`e2b9f0d`](https://github.com/delacournz/delacour-ui/commit/e2b9f0df2f72ff5044b36924765394bc5eb36c39) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Draw medium and semibold text at its real weight on Android
+
+  - Under the default theme, `font-medium` and `font-semibold` labels drew at regular on Android: buttons, tabs, item
+    titles, navbar titles. React Native looks a named system family up as regular or bold only, so `--font-sans` and
+    `--font-heading` no longer name one there. iOS is unchanged.
+  - `delacour theme` writes the same, and replaces the `"sans-serif"` an earlier version wrote.
+  - If your own CSS or `Uniwind.updateCSSVariables` sets either variable to `"sans-serif"` for Android, remove it.
+  - `font-mono` and `font-serif` still draw 500 and 600 at regular on Android.
+
+- [#429](https://github.com/delacournz/delacour-ui/pull/429) [`5977174`](https://github.com/delacournz/delacour-ui/commit/59771741248f55ee40e4572ea43119189eed0f46) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Ignore cancelled gestures in Menu, SectionRail and Planner, and fill a `ref` on Popover and Tooltip triggers
+
+  - A tap on a `Menu` or `ContextMenu` row that is cancelled after it activates no longer plays the haptic, runs
+    `onSelect` or closes the menu.
+  - A cancelled tap on `SectionRail.Trigger` no longer opens the panel, and a cancelled scrub no longer commits the
+    section under the finger.
+  - A cancelled swipe on `Planner.Grid` settles back without changing the month.
+  - A `ref` given to `Popover.Trigger` or `Tooltip.Trigger` is now filled, with `asChild` or without. The panel still
+    opens at the trigger.
+
+- [#427](https://github.com/delacournz/delacour-ui/pull/427) [`fbf2e0e`](https://github.com/delacournz/delacour-ui/commit/fbf2e0e92145f8b9c2144cb1746fe97ba3f004fb) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Block touches under a clear scrim on Android
+
+  A tap outside a `Popover` closed it and also pressed a row behind it. `Dialog`, `Drawer` and `Popover` with a clear
+  `scrimClassName` did the same. All of them now take the tap and pass nothing on.
+
+- [#411](https://github.com/delacournz/delacour-ui/pull/411) [`517429b`](https://github.com/delacournz/delacour-ui/commit/517429b764f6d8dfbc234def24a96d383fc62237) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - `Screen.Footer` lets touches through around its content
+
+  An `overlay` footer spans the screen, and its transparent margins took every touch: a row showing beside
+  a narrow footer, such as the last messages beside a pill-shaped composer, could not be tapped or dragged from. The footer's
+  own boxes are now `pointerEvents="box-none"`, so only its children take touches. A `static` footer is
+  unchanged.
+
+  Two props come with it:
+
+  - `touchBandHeight` keeps a full-width strip that does take touches, measured up from the bottom edge of the
+    footer's content, for a footer that wants a larger grab area than it paints.
+  - `contentClassName` styles the footer's content box, to cap its width on a tablet:
+    `contentClassName="w-full max-w-lg self-center"`.
+
+- [#417](https://github.com/delacournz/delacour-ui/pull/417) [`08741f9`](https://github.com/delacournz/delacour-ui/commit/08741f9d69b4a4781b1fe2181a5612e1e2a75d2c) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Fix Radio, Checkbox and ToggleButton wiring
+
+  - A disabled `Radio` looks disabled: its ring and its label fade, alone, as one member, or in a disabled group.
+  - `Radio` no longer declares `defaultSelected`. It was never read, so nothing changes at runtime, but code that passed
+    it to a lone `Radio` no longer type checks: drive it with `isSelected` and `onSelected`.
+    `Radio.Group`'s `defaultSelected` is unchanged.
+  - Pressing the label of a `Field` around a `Checkbox.Group` no longer toggles one of its boxes. A `Field` around a
+    single box inside the group still toggles that box.
+  - A `detached` `ToggleButton.Group` passes `feedback` to its toggles. A toggle's own `feedback` wins.
+  - A loading `ToggleButton` with `spinnerPlacement="only"` keeps the text of its `ToggleButton.Label` as its spoken
+    name.
+  - A loading `Button` or `ToggleButton` with `spinnerPlacement="only"` keeps its spoken name when its label mixes text
+    with variables or numbers, as in `Continue with {name}`. It had no name at all.
+
+- [#418](https://github.com/delacournz/delacour-ui/pull/418) [`c5fcc7f`](https://github.com/delacournz/delacour-ui/commit/c5fcc7f531d88cfbe56c11feb6fed44fe7aca04e) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Fix a dropped layout handler, an unreachable remove control, a leaked callback ref and stale announcements
+
+  - `Accordion.Content` opens when it is given an `onLayout`, and calls it on every layout. Before, the handler
+    replaced the panel's own measurement and the panel stayed closed. `Collapsible.Content`, `Calendar.Grid`,
+    `ColorPicker.Area` and `Slider.Thumb` had the same fault and measure themselves again too.
+  - `SlideButton` confirms on a full drag when it is given an `onLayout`, and a `FlipCard` with `trigger="swipe"` follows
+    the finger. Before, the handler replaced their measurement and the drag did nothing.
+  - A `Chip` with `onClose` and `accessible` but no press handler offers a `remove` accessibility action, as `Badge`
+    does. Before, a screen reader could not remove it. `TagInput` now uses that action instead of adding its own.
+  - A callback ref on a component that composes refs is called with `null` on unmount even when another ref on the same
+    view returns a cleanup function.
+  - `useAnnouncement` drops a message still waiting to be spoken when the message is cleared or `enabled` turns false,
+    and no longer cancels a message another component queued under the same `key`.
+
+- [#424](https://github.com/delacournz/delacour-ui/pull/424) [`de94c11`](https://github.com/delacournz/delacour-ui/commit/de94c113976c169ffda733e50c3b7cf33af563b1) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Grow a `Textarea` with its text inside `Input.Group`
+
+  `autoGrow` did nothing in a group whose parent has a height of its own, such as a message composer at the foot of a
+  screen: the field stayed at `rows` and scrolled. It now grows to `maxRows` there as it already did in a scroll view.
+  A `className="flex-none"` added to work around it can be removed.
+
+- [#421](https://github.com/delacournz/delacour-ui/pull/421) [`ae2403a`](https://github.com/delacournz/delacour-ui/commit/ae2403a1c3b31d8531e37b6b4faa230bc319baa3) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Keep the focus on a field when a sheet or a tour closes
+
+  A field on the page that was given the focus as a `BottomSheet`, `Select` or `Tour` closed, in `onOpenChange` or after
+  a pick, lost it at once and its keyboard with it, on iOS and Android. It now keeps both.
+
+- [#423](https://github.com/delacournz/delacour-ui/pull/423) [`a03288a`](https://github.com/delacournz/delacour-ui/commit/a03288aa4d586421e6d599c1aade2b91767e65ec) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Fix NumberInput's steppers under VoiceOver, and its value after a refused change
+
+  - A VoiceOver double-tap on a stepper now steps once through the stepper's own handler. Before, it fell back to a
+    synthesised touch on the hold gesture, and the rotor offered an action called "activate".
+  - When a controlled parent refuses a change, the next step starts from the value it kept. Before, steps went on from
+    the refused value, so a parent holding 1 heard 2, then 3, then 4. A focused field also goes back to showing the
+    value that was kept, and a refused entry can be typed again. A controlled parent must set `value` inside
+    `onValueChange`: one that waits for a save first now counts as refusing, and quick steps start from the old value.
+
+- [#417](https://github.com/delacournz/delacour-ui/pull/417) [`08741f9`](https://github.com/delacournz/delacour-ui/commit/08741f9d69b4a4781b1fe2181a5612e1e2a75d2c) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Stop `OtpInput` drawing the typed code a second time on Android
+
+  The hidden field's text was drawn in black over the first cell, with `isMasked` on too.
+
+- [#430](https://github.com/delacournz/delacour-ui/pull/430) [`4f84c5a`](https://github.com/delacournz/delacour-ui/commit/4f84c5aab01b71e1eaaf1880feeafcc63f6bbabe) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Draw a `Screen`'s scroll area in an iOS form sheet
+
+  A `Screen` with a scrollable, in a route presented as a `formSheet`, showed its navbar and footer with nothing between
+  them on iOS. The scroll area now fills the space and scrolls.
+
+- [#431](https://github.com/delacournz/delacour-ui/pull/431) [`25ad9da`](https://github.com/delacournz/delacour-ui/commit/25ad9dae87a61be6fa76daee6d9b2dcf771299c9) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Answer a screen reader's double-tap on every control that has a gesture of its own
+
+  A double-tap that nothing answers is not lost: iOS and Android both turn it into a touch at the centre of the
+  control. On a control that slides or draws, that touch changed something.
+
+  - `Rating.Stars`, `ColorPicker.Area`, `ColorPicker.Hue`, `ColorPicker.Alpha`, `Sketch.Canvas` and, on
+    Android, `Signature.Pad` no longer set a value or draw a dot on a double-tap. `Slider.Thumb` and
+    `Compare.Handle` no longer report a change that did not happen.
+  - `SectionRail.Trigger`, `ProgressButton`, `ContextMenu.Trigger`, `Message`, `Attachment`, `Flow.Node`,
+    `SplitView.DragArea` and a `FlipCard` with `trigger="swipe"` now answer VoiceOver's double-tap directly. A
+    `ContextMenu.Trigger` with no `onPress` and a swipe `FlipCard` did nothing on one before. The unnamed
+    "activate" entry is gone from the VoiceOver actions of the first five.
+  - `Swipe` passes `onAccessibilityTap` to the row, beside `accessibilityActions` and `onAccessibilityAction`.
+  - TalkBack says "Double-tap to draw, keeping your finger down" on `Sketch.Canvas` and on a `Signature.Pad` with no
+    typed-name route. The words are the new `drawAction` label of `sketch` and `signature`.
+
+- [#416](https://github.com/delacournz/delacour-ui/pull/416) [`3964f9b`](https://github.com/delacournz/delacour-ui/commit/3964f9bed73b54aeb4fd83bb970967752810d070) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Keep a `SearchBar`'s waiting search in step with its text
+
+  - With `debounce`, a controlled `value` changed from outside while a search is waiting now replaces it and restarts
+    the wait, so `onDebouncedChange` reports the new text rather than the old.
+  - Changing `debounce` while a search is waiting no longer drops it. It is reported once, after its original wait, and
+    the new delay applies from the next change.
+  - Cancel no longer empties a read-only field (`readOnly` or `editable={false}`). It keeps the text and any waiting
+    search, and still blurs, dismisses the keyboard and calls `onCancel`.
+  - Cancel follows its content's width. A larger `size` or longer custom Cancel content used to be squeezed into the width
+    measured when the bar first appeared.
+
+- [#413](https://github.com/delacournz/delacour-ui/pull/413) [`5a619cf`](https://github.com/delacournz/delacour-ui/commit/5a619cf0f8c082fd4a8b1060ad15ea21af143df2) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - `Slider`'s `onChange` fires for a drag, a tap and an assistive step only
+
+  A controlled `value` changed from outside — a timer, a reset, a loaded setting — used to come straight back
+  through `onChange`. It no longer does, and a value that changes mid-drag is never reported as the drag's.
+
+  A screen-reader step that a controlled parent does not accept no longer leaves the thumb on the rejected value.
+
+  A controlled value that changes as the finger lands is no longer drawn under it for a moment.
+
+- [#414](https://github.com/delacournz/delacour-ui/pull/414) [`426f9d2`](https://github.com/delacournz/delacour-ui/commit/426f9d2ee7b965d3ba57c22946440b6ba0c471f8) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Fix the Tabs indicator staying under the first tab, and six other Tabs, Calendar and Fab bugs
+
+  - The indicator slides to the selected tab again. Gesture Handler 3 reports every `Pressable`'s `onLayout`
+    position as 0, so `Tabs.List` now measures its triggers against the row. A trigger wrapped in a `View` of its
+    own is measured correctly too.
+  - A swipe steps over a disabled tab instead of selecting it.
+  - A tab change grabbed mid-spring and released on the old tab selects it again. Before, the panel on screen took no
+    touches.
+  - `Tabs.ScrollView` opens scrolled to a selected tab that is not the first, and follows it when the row's layout
+    moves it.
+  - Text returned by a function child of `Tabs.Trigger` is wrapped in a `Tabs.Label` instead of crashing.
+  - `Calendar` opens its year list scrolled to the visible year again.
+  - `Fab.Group` actions grow out of the trigger again instead of dropping from the top of the dial.
+
+- [#432](https://github.com/delacournz/delacour-ui/pull/432) [`92393d5`](https://github.com/delacournz/delacour-ui/commit/92393d59ecf633bdd0736c18a21e13f9cb681377) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Let a screen reader reach a `Toast`'s action
+
+  A toast was one accessible element, so VoiceOver and TalkBack could not move to its action or its close button.
+  Activating the message ran the action, and nothing said so. The message, the action and the close button are now
+  separate stops, and the message is still announced once.
+
+  - With a screen reader on, a toast with an action and no `duration` stays until it is answered or dismissed.
+  - The label, hint, role, state, value, live region and actions set on `Toast` go to `Toast.Content`, the element
+    that is read, as do `aria-label` and `aria-live`.
+  - In a toast you compose yourself, put the message in `Toast.Content`, which carries the live region, and keep the
+    controls outside it; one inside warns in development. Pass `duration: 0` if it has an action.
+
+- [#426](https://github.com/delacournz/delacour-ui/pull/426) [`ab0ea61`](https://github.com/delacournz/delacour-ui/commit/ab0ea6158f6b98c5ef82bb9cbb62808e65f71531) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Grow a `Textarea` that has no `value`
+
+  `autoGrow` did nothing on iOS unless the field was controlled, because React Native measured it by its props instead of
+  by what was typed. It now grows either way. On both platforms such a field also keeps its text and its height when the
+  theme or the text colour changes, and its character count goes back to zero on `ref.clear()`.
+
+- Updated dependencies [[`d350b10`](https://github.com/delacournz/delacour-ui/commit/d350b10b7a1cf867220c23b4af3f12dbbb2dfb49), [`fbf2e0e`](https://github.com/delacournz/delacour-ui/commit/fbf2e0e92145f8b9c2144cb1746fe97ba3f004fb), [`7c2760e`](https://github.com/delacournz/delacour-ui/commit/7c2760e5dbca0b332c4f7191c0c27770675253a6), [`8475973`](https://github.com/delacournz/delacour-ui/commit/84759738b4653b10120815ad4661cad95a2aca60), [`c5fcc7f`](https://github.com/delacournz/delacour-ui/commit/c5fcc7f531d88cfbe56c11feb6fed44fe7aca04e), [`c5fcc7f`](https://github.com/delacournz/delacour-ui/commit/c5fcc7f531d88cfbe56c11feb6fed44fe7aca04e)]:
+  - @delacour/react-native-bottom-sheet@0.12.0
+  - @delacour/react-native-charts@0.12.0
+
 ## 0.11.0
 
 ### Minor Changes

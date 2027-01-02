@@ -189,7 +189,7 @@ describe("Popover", () => {
 	])(
 		"a trigger $name that unmounts while its root stays is no longer measured, whatever its ref returns",
 		async ({ asChild }) => {
-			const cleanup = jest.fn();
+			const cleanup = jest.fn<() => void>();
 			const ref = jest.fn(() => cleanup);
 			let measured: RefObject<MeasurableNode | null> | undefined;
 			function Probe(): null {

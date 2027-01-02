@@ -176,6 +176,38 @@ describe("Popover", () => {
 		expect(ref.current).toBeNull();
 	});
 
+	test.each([
+		{ asChild: false, name: "on its own" },
+		{ asChild: true, name: "with asChild" },
+	])(
+		"a trigger $name that unmounts while its root stays is no longer measured, whatever its ref returns",
+		async ({ asChild }) => {
+			const cleanup = jest.fn();
+			const ref = jest.fn(() => cleanup);
+			let measured: RefObject<MeasurableNode | null> | undefined;
+			function Probe(): null {
+				measured = usePopoverContext().triggerNode;
+				return null;
+			}
+			const tree = (hasTrigger: boolean): ReactElement => (
+				<Popover>
+					{hasTrigger ? (
+						<Popover.Trigger asChild={asChild} ref={ref}>
+							{asChild ? <Button>Rename</Button> : <Text>Rename</Text>}
+						</Popover.Trigger>
+					) : null}
+					<Probe />
+				</Popover>
+			);
+			const { rerender } = await renderWithProviders(tree(true), { wrapper: Overlays });
+			expect(measured?.current).not.toBeNull();
+
+			await rerender(tree(false));
+			expect(cleanup).toHaveBeenCalledTimes(1);
+			expect(measured?.current).toBeNull();
+		}
+	);
+
 	test("Popover.Anchor renders its children and the trigger still opens the panel", async () => {
 		await renderWithProviders(
 			<Popover>

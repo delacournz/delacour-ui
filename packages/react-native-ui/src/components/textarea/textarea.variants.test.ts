@@ -7,6 +7,7 @@ import {
 	resolveTextareaCount,
 	resolveTextareaFieldClass,
 	resolveTextareaHeightStyle,
+	resolveTextareaNativeDefault,
 	resolveTextareaRows,
 	resolveTextareaRowsHeight,
 	resolveTextareaThresholdAnnouncement,
@@ -353,5 +354,14 @@ describe("textarea labels", () => {
 		expect(
 			resolveTextareaThresholdAnnouncement({ length: 280, maxLength: 280, previous: "warning" }, german)?.message
 		).toBe("Zeichenlimit erreicht");
+	});
+});
+
+describe("the text of a field with no value", () => {
+	test("is handed to a growing field only when it is uncontrolled", () => {
+		const given = { defaultValue: "a", ownText: "ab" };
+		expect(resolveTextareaNativeDefault({ ...given, autoGrow: true, isControlled: false })).toBe("ab");
+		expect(resolveTextareaNativeDefault({ ...given, autoGrow: true, isControlled: true })).toBe("a");
+		expect(resolveTextareaNativeDefault({ ...given, isControlled: false })).toBe("a");
 	});
 });

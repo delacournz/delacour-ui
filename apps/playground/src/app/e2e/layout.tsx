@@ -10,6 +10,7 @@ import { Pressable, View } from "react-native";
 import {
 	isLayoutCase,
 	LAYOUT_FIXTURE,
+	LAYOUT_GROWING_MAX_ROWS,
 	LAYOUT_INITIAL_SECTION,
 	LAYOUT_MAX_ROWS,
 	LAYOUT_SECTIONS,
@@ -180,10 +181,28 @@ function CalendarCase(): ReactElement {
 	);
 }
 
+/** No `value`: what is typed lives in the native field, which React Native does not always measure. */
+function TextareaCase(): ReactElement {
+	const [isMuted, setIsMuted] = useState(false);
+	return (
+		<>
+			<Textarea
+				accessibilityLabel="Notes"
+				autoGrow
+				className={isMuted ? "text-muted-foreground" : undefined}
+				maxRows={LAYOUT_GROWING_MAX_ROWS}
+				rows={1}
+				testID={LAYOUT_FIXTURE.growingField}
+			/>
+			<Trigger id={LAYOUT_FIXTURE.recolour} label="Change the colour" onPress={() => setIsMuted((value) => !value)} />
+		</>
+	);
+}
+
 /**
  * The fixture's column has a definite height, as a composer's screen does. In a scroll view the field grew anyway.
  *
- * Controlled, because an uncontrolled multiline `TextInput` never grows on iOS, in a group or out of one.
+ * Controlled, as a composer's field is. `TextareaCase` covers a field with no `value`.
  */
 function GroupTextareaCase(): ReactElement {
 	const [value, setValue] = useState("");
@@ -212,6 +231,7 @@ const CASES: Record<LayoutCase, () => ReactElement> = {
 	tabs: TabsCase,
 	"tabs-scroll": TabsScrollCase,
 	"tabs-swipe": TabsSwipeCase,
+	textarea: TextareaCase,
 };
 
 /**

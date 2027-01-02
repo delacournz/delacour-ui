@@ -56,12 +56,20 @@ export function ScreenRoot({
 	const { ref: probeRef, isInNativeModal } = useNativeModalProbe();
 	const rootRef = useMemo(() => composeRefs<ViewInstance>(probeRef, ref), [probeRef, ref]);
 
+	// **The root is `collapsable={false}`, and an empty view comes first in it, for a form sheet on iOS.**
+	// react-native-screens sizes the scroll view it finds in a sheet itself. It looks among the sheet's own
+	// views and then down the chain of first children, and takes a view ahead of the scroll view for a header.
+	// Without the first, React Native lifts the screen's parts out beside its background, the background passes
+	// for a header as tall as the sheet, and the scroll area is given no height. Without the second, the scroll
+	// area is stretched over the whole sheet, under a static navbar.
+	//
 	// The bridge republishes the scroll values as a `ScrollSource`, which is what
 	// lets the scroll family work inside a screen with no wiring.
 	return (
 		<ScreenProvider debug={debug} labels={labels} parentContext={parentContext}>
 			<ScreenScrollSourceBridge>
-				<View className={screenVariants().root({ className })} {...props} ref={rootRef}>
+				<View className={screenVariants().root({ className })} {...props} collapsable={false} ref={rootRef}>
+					<View className="absolute" collapsable={false} />
 					<NativeModalHost isEnabled={isInNativeModal}>{children}</NativeModalHost>
 				</View>
 			</ScreenScrollSourceBridge>

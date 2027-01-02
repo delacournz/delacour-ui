@@ -5905,6 +5905,7 @@
 				"forms"
 			],
 			"registryDependencies": [
+				"compose-refs",
 				"input",
 				"labels",
 				"text",

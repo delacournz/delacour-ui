@@ -65,6 +65,17 @@ const FONTS = ["--font-sans", "--font-serif", "--font-mono", "--font-heading"] a
 type Font = (typeof FONTS)[number];
 
 /**
+ * What Android's body and heading faces hold when a theme names none: a
+ * reference to a variable nothing declares, which Uniwind resolves to no
+ * `fontFamily` at all.
+ *
+ * Not `"sans-serif"`. React Native looks a named system family up as regular or
+ * bold only, so 500 and 600 drew at regular; the unnamed system font takes the
+ * numeric weight. `theme.css` says why it is not `initial` or empty.
+ */
+const ANDROID_SYSTEM_FAMILY = "var(--font-platform-default)";
+
+/**
  * The family each platform reads when a source names no real one.
  *
  * No single name works on both: iOS has Menlo and Georgia and not `monospace`,
@@ -72,12 +83,12 @@ type Font = (typeof FONTS)[number];
  * needs no `expo-font` call and no config plugin.
  */
 const PLATFORM_FONTS: Record<Font, { android: string; ios: string }> = {
-	"--font-sans": { ios: "System", android: "sans-serif" },
+	"--font-sans": { ios: "System", android: ANDROID_SYSTEM_FAMILY },
 	"--font-serif": { ios: "Georgia", android: "serif" },
 	"--font-mono": { ios: "Menlo", android: "monospace" },
 	// Follows `--font-sans`, so pairing a display face with body text is
 	// something an app opts into rather than something a converted theme decides.
-	"--font-heading": { ios: "System", android: "sans-serif" },
+	"--font-heading": { ios: "System", android: ANDROID_SYSTEM_FAMILY },
 };
 
 /** CSS generic families — a name, but never one a font file is loaded for. */
@@ -399,6 +410,11 @@ function undeclared(values: Record<string, string>): string[] {
 	return [...referenced].filter((name) => values[name] === undefined).sort();
 }
 
+/** A family as a person reads it, for a warning. */
+function describeFamily(family: string): string {
+	return family === ANDROID_SYSTEM_FAMILY ? "the system font" : family;
+}
+
 /** Pulls the font families out of the palette, one family name per platform. */
 function takeFonts(source: ThemeSource, warnings: string[]): Record<Font, { android: string; ios: string }> {
 	const fonts: Record<string, { android: string; ios: string }> = { ...PLATFORM_FONTS };
@@ -414,7 +430,8 @@ function takeFonts(source: ThemeSource, warnings: string[]): Record<Font, { andr
 			const ios = split.ios[name]?.replace(/^["']|["']$/g, "");
 			const android = split.android[name]?.replace(/^["']|["']$/g, "");
 			if (ios && android) {
-				fonts[name] = { ios, android };
+				// An earlier version wrote the generic family, which loses its weights.
+				fonts[name] = { ios, android: android === "sans-serif" ? ANDROID_SYSTEM_FAMILY : android };
 				continue;
 			}
 		}
@@ -429,7 +446,7 @@ function takeFonts(source: ThemeSource, warnings: string[]): Record<Font, { andr
 
 		if (GENERIC_FAMILIES.has(first.toLowerCase())) {
 			warnings.push(
-				`${name} names only generic families, so each platform keeps its own default (${PLATFORM_FONTS[name].ios} / ${PLATFORM_FONTS[name].android}).`
+				`${name} names only generic families, so each platform keeps its own default (${PLATFORM_FONTS[name].ios} / ${describeFamily(PLATFORM_FONTS[name].android)}).`
 			);
 			continue;
 		}
@@ -482,7 +499,10 @@ function render(theme: {
 					.join("\n")}\n\t\t}\n`;
 
 	const fontBlock = (platform: "android" | "ios") =>
-		FONTS.map((name) => `\t\t\t${name}: "${theme.fonts[name][platform]}";`).join("\n");
+		FONTS.map((name) => {
+			const family = theme.fonts[name][platform];
+			return `\t\t\t${name}: ${family === ANDROID_SYSTEM_FAMILY ? family : `"${family}"`};`;
+		}).join("\n");
 
 	return `/*
  * Written by \`delacour theme\`.
@@ -514,6 +534,10 @@ ${nativeBlock}	}
 		 * takes a single family name with no fallback list, and no one name works
 		 * on both platforms: iOS has Menlo and Georgia and not \`monospace\`,
 		 * Android the reverse.
+		 *
+		 * \`--font-platform-default\` is declared nowhere, on purpose: it leaves
+		 * Android's text with no family, which is what lets the system font draw
+		 * medium and semibold.
 		 */
 		@variant ios {
 ${fontBlock("ios")}

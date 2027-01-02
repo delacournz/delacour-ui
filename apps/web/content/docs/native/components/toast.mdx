@@ -146,6 +146,10 @@ apart.
 
 <Preview id="toast/stacking" />
 
+A toast draws above every dialog, sheet and popover, and on iOS above native modal screens, an open
+`Modal` and an [`ImageViewer`](/docs/native/components/image-viewer) too. A toast raised in a modal
+stays up when the modal closes. See [Hosts](/docs/native/components/overlay#hosts).
+
 ## Hiding
 
 A toast hides itself after `duration` ms: 4000, or 6000 with an action. `duration: 0` keeps it until

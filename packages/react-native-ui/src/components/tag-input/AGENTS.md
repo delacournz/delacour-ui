@@ -114,6 +114,9 @@ list.
 - **The tag count rides on the field's `accessibilityValue`.** A container
   `View` cannot carry a label without folding the chips into it on iOS, so the
   count is read with the field instead: "Recipients, 3 tags".
+  On Android the count joins the name in the hint: TalkBack reads a value's text in
+  place of what is being typed. See `resolveTextFieldAccessibility` in
+  [`Field`](../field/AGENTS.md).
 - **Haptics are one per commit, and the warning is throttled.** `selection` on
   add, `light` on remove and on arming, `warning` on refusal — at most once per
   `REJECT_HAPTIC_INTERVAL_MS`, so a paste refused ten times buzzes once. An

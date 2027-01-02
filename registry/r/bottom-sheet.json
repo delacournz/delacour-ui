@@ -145,7 +145,17 @@
 		{
 			"path": "packages/react-native-ui/src/components/bottom-sheet/bottom-sheet-modal.context.tsx",
 			"target": "bottom-sheet/bottom-sheet-modal.context.tsx",
-			"namespace": "ui"
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../overlay/overlay-host",
+					"to": "@registry/ui/overlay/overlay-host"
+				},
+				{
+					"from": "../overlay/overlay.context",
+					"to": "@registry/ui/overlay/overlay.context"
+				}
+			]
 		},
 		{
 			"path": "packages/react-native-ui/src/components/bottom-sheet/bottom-sheet-overlay.tsx",
@@ -155,7 +165,29 @@
 		{
 			"path": "packages/react-native-ui/src/components/bottom-sheet/bottom-sheet-portal.tsx",
 			"target": "bottom-sheet/bottom-sheet-portal.tsx",
-			"namespace": "ui"
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../lib/compose-refs",
+					"to": "@registry/lib/compose-refs"
+				},
+				{
+					"from": "../overlay/overlay-host",
+					"to": "@registry/ui/overlay/overlay-host"
+				},
+				{
+					"from": "../overlay/overlay-registry",
+					"to": "@registry/ui/overlay/overlay-registry"
+				},
+				{
+					"from": "../overlay/overlay.context",
+					"to": "@registry/ui/overlay/overlay.context"
+				},
+				{
+					"from": "../overlay/use-overlay-host",
+					"to": "@registry/ui/overlay/use-overlay-host"
+				}
+			]
 		},
 		{
 			"path": "packages/react-native-ui/src/components/bottom-sheet/bottom-sheet-provider.tsx",

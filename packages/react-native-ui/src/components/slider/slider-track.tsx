@@ -1,7 +1,7 @@
 import { type ReactElement, useCallback } from "react";
 import type { LayoutChangeEvent, ViewProps } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
-import Animated, { useAnimatedReaction, useSharedValue } from "react-native-reanimated";
+import Animated, { useSharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { playHaptic } from "../pressable";
 import { useSliderPart } from "./slider.context";
@@ -14,6 +14,9 @@ import {
 	snapToStep,
 	valueFromOffset,
 } from "./slider.variants";
+
+/** The pan's Gesture Handler test id, for `fireGestureHandler` in a render test. */
+export const SLIDER_GESTURE_TEST_ID = "delacour-slider-pan";
 
 export type SliderTrackProps = Omit<ViewProps, "children" | "style"> & {
 	/**
@@ -54,10 +57,11 @@ export type SliderTrackProps = Omit<ViewProps, "children" | "style"> & {
  * dragging a thumb to the far end routinely leaves the track's bounds, and the
  * value must keep tracking rather than the gesture giving up.
  *
- * The mirror back to React is deliberately thin. `positions` is written on the UI
- * thread at the display's refresh rate; only a *changed* set of snapped values is
- * scheduled across, so a whole-track drag at the default step is a few dozen
- * commits rather than one per frame.
+ * The report back to React is deliberately thin, and the drag makes it itself
+ * rather than anything watching `positions`: the root writes that too, and a value
+ * the caller passed in must not come back to them as `onChange`. Only a *changed*
+ * set of snapped values is scheduled across, so a whole-track drag at the default
+ * step is a few dozen commits rather than one per frame.
  */
 export function SliderTrack({ children, className, ...props }: SliderTrackProps): ReactElement {
 	const {
@@ -87,6 +91,10 @@ export function SliderTrack({ children, className, ...props }: SliderTrackProps)
 	const lastTick = useSharedValue(Number.NaN);
 	const lastTickPosition = useSharedValue(0);
 
+	// The values as the finger has them. `positions` is also written from the JS
+	// thread, and a write landing mid-drag must not be reported as the drag's.
+	const dragged = useSharedValue<number[]>([]);
+
 	const handleLayout = useCallback(
 		(event: LayoutChangeEvent) => {
 			trackSize.value = isVertical ? event.nativeEvent.layout.height : event.nativeEvent.layout.width;
@@ -107,14 +115,23 @@ export function SliderTrack({ children, className, ...props }: SliderTrackProps)
 		const position = along - thumb / 2;
 		const raw = valueFromOffset({ position, travel, minValue, maxValue, isVertical });
 		const snapped = snapToStep(raw, step, minValue, maxValue);
-		const current = positions.value;
+		const current = dragged.value;
 		const next = clampThumb(snapped, current, forIndex, minValue, maxValue);
 
 		if (next !== current[forIndex]) {
 			const updated = [...current];
 			updated[forIndex] = next;
-			positions.value = updated;
+			dragged.value = updated;
+			scheduleOnRN(commitValues, updated);
 		}
+
+		// Compared apart from the report: a JS-thread write can move the thumbs off
+		// the finger without the finger's own value changing.
+		const held = dragged.value;
+		const drawn = positions.value;
+		let isDrawn = held.length === drawn.length;
+		for (let entry = 0; isDrawn && entry < held.length; entry++) isDrawn = held[entry] === drawn[entry];
+		if (!isDrawn) positions.value = held;
 
 		// The grab itself always confirms, the way a press does. After that the
 		// ticks are the step crossings, rate-limited by distance travelled.
@@ -144,6 +161,7 @@ export function SliderTrack({ children, className, ...props }: SliderTrackProps)
 	};
 
 	const gesture = usePanGesture({
+		testID: SLIDER_GESTURE_TEST_ID,
 		enabled: !isDisabled,
 		minDistance: 0,
 		shouldCancelWhenOutside: false,
@@ -158,7 +176,8 @@ export function SliderTrack({ children, className, ...props }: SliderTrackProps)
 				position: along - thumb / 2,
 				travel: trackSize.value - thumb,
 			});
-			const index = nearestThumbIndex(positions.value, raw);
+			dragged.value = [...positions.value];
+			const index = nearestThumbIndex(dragged.value, raw);
 			activeIndex.value = index;
 			scheduleOnRN(setDragging, true);
 			applyTouch(along, index, true);
@@ -171,37 +190,16 @@ export function SliderTrack({ children, className, ...props }: SliderTrackProps)
 		},
 		onFinalize: () => {
 			"worklet";
+			// Nothing was grabbed, so there is no drag to end and `dragged` is stale.
+			if (activeIndex.value < 0) return;
 			activeIndex.value = -1;
 			// Order matters: the root must have stopped treating this as a live
 			// drag before `commitEnd` asks it to re-sync. `scheduleOnRN` keeps
 			// them in the order they were queued.
 			scheduleOnRN(setDragging, false);
-			scheduleOnRN(commitEnd, [...positions.value]);
+			scheduleOnRN(commitEnd, [...dragged.value]);
 		},
 	});
-
-	// The one hop from the UI thread back to React, and it is gated element-wise:
-	// `useAnimatedReaction` re-runs on every write, and `positions` is a fresh
-	// array each time, so identity says nothing about whether the value moved.
-	useAnimatedReaction(
-		() => positions.value,
-		(current, previous) => {
-			// The first run is the seed, not a change: `positions` starts equal to the
-			// slider's value, and reporting it would call `onChange` on mount.
-			if (previous === null) return;
-			if (current.length === previous.length) {
-				let changed = false;
-				for (let index = 0; index < current.length; index++) {
-					if (current[index] !== previous[index]) {
-						changed = true;
-						break;
-					}
-				}
-				if (!changed) return;
-			}
-			scheduleOnRN(commitValues, [...current]);
-		}
-	);
 
 	const slots = sliderVariants({ color, isDisabled, isInvalid, orientation, size });
 

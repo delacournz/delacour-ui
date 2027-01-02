@@ -20,7 +20,7 @@ package's first drag-driven control, and its first pan gesture.
 | `slider.types.ts` | Prop types shared by two or more parts |
 | `slider.variants.ts` | Pure `tv()` slots + the geometry worklets, no RN imports |
 | `slider.variants.test.ts` | |
-| `slider.render.test.tsx` | Mounted under Jest — adjustable thumb value and name, increment/decrement actions with step and clamp, callbacks, controlled/uncontrolled, range, disabled, parts outside a Slider. The drag is not reachable in Jest |
+| `slider.render.test.tsx` | Mounted under Jest — adjustable thumb value and name, increment/decrement actions with step and clamp, the pan through its test id (`SLIDER_GESTURE_TEST_ID`), callbacks, controlled/uncontrolled, range, disabled, parts outside a Slider |
 
 ## Design
 
@@ -195,7 +195,7 @@ package's first drag-driven control, and its first pan gesture.
   lies about its own range. A tie goes to the regular stop, so the extra one only
   ever appears at the very end of the drag.
 - **Snapping happens on the UI thread, and that is what bounds the re-renders.**
-  `positions` holds *snapped* values, so the mirror back to React fires on a
+  `positions` holds *snapped* values, so the drag reports back to React on a
   step crossing rather than on a frame — a full-width drag at the default step
   is a few dozen commits, not a hundred and twenty a second. `step={0}` is
   continuous and does re-render per frame; that is the trade for
@@ -208,14 +208,24 @@ package's first drag-driven control, and its first pan gesture.
   cannot be called in a loop — so the array is the shape. `positions.value[0] = x`
   updates nothing and fails **silently**: an array element has no setter behind
   it. Always build a new array and assign it.
-- **A drag stops the root syncing the shared value from React state.** The mirror
-  hop back would otherwise round-trip through a render and land on the thumb a
+- **A drag stops the root syncing the shared value from React state.** The hop
+  back would otherwise round-trip through a render and land on the thumb a
   frame late, dragging it backwards on every commit — a jitter only a fast drag
-  reveals. The guard is a ref, because nothing renders differently for it. Its
-  counterpart is `settledDrags`, a counter bumped on release whose only job is to
-  give the sync effect something to re-run on: a **controlled parent that rejects
-  a dragged value** leaves `current` unchanged, and without the token the thumb
-  would stay where the finger let go instead of snapping back.
+  reveals. The guard is a ref, because nothing renders differently for it, and
+  the write checks `activeIndex` on the UI thread too: the ref hears of a grab a
+  hop late, and a value passed in during that hop would be drawn under the
+  finger. The ref still has to be there for the other end of the drag, where
+  its last values are in flight to React after `activeIndex` has cleared. Its
+  counterpart is `settles`, a counter bumped on release and on every assistive
+  step, whose only job is to give the sync effect something to re-run on: a
+  **controlled parent that rejects a value** leaves `current` unchanged, and
+  without the token the thumb would stay on it instead of snapping back.
+- **`onChange` is user input only, so it is reported where the input happens** —
+  by the pan beside its write to `positions`, and by `updateValue`. Nothing
+  watches `positions`: the root writes it too, so a reset, a loaded value or a
+  timer would come back to the caller as a change. The pan keeps its own copy of
+  the values (`dragged`), so a JS-thread write that lands mid-drag is neither
+  reported as the drag's nor left on screen past the next touch event.
 - **The shape is the caller's, and it is locked on first render.** A slider given
   a number reports a number; one given an array reports an array. Switching warns
   in development and follows the caller, the lock-and-warn `useControllableState`
@@ -294,8 +304,8 @@ package's first drag-driven control, and its first pan gesture.
 - **A disabled slider ignored `isDisabled` on the assistive path.** The pan was `.enabled(!isDisabled)`
   but the thumb's increment/decrement handler was not gated, so VoiceOver could still move a disabled
   slider. The handler now returns early.
-- **`onChange` fired on mount.** `Slider.Track`'s `useAnimatedReaction` treated its first run
-  (`previous === null`) as a change and mirrored the seed back. It now returns on the seed.
-- **An assistive step reported `onChange` twice.** `updateValue` calls `setCurrent`, then writing
-  `positions` made the reaction mirror the same values through `commitValues`. The root remembers what
-  `updateValue` reported (`reportedRef`) and `commitValues` skips that one echo.
+- **`onChange` fired on mount, twice for an assistive step, and for a value passed in from outside.**
+  All three came from watching `positions` to report changes. The pan and `updateValue` now report for
+  themselves.
+- **A rejected assistive step stayed on screen.** `updateValue` writes `positions` itself, and a controlled
+  parent that kept its value gave the root nothing to sync from. The step now bumps `settles`.

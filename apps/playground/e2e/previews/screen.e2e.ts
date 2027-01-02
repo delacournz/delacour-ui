@@ -18,6 +18,14 @@ capture("screen/a-floating-tab-bar", async (f) => {
 	await f.swipe({ x: 0.5, y: 0.35 }, { y: 0.35 }, { durationMs: 700, momentum: false });
 });
 
+capture("screen/footer-pass-through", async (f) => {
+	// A drag that starts beside the pill, level with it, scrolls the list
+	await f.swipe({ x: 0.12, y: 0.91 }, { y: -0.35 }, { durationMs: 700, momentum: false });
+	await f.wait(600);
+	// And back to the top, so the clip loops without a jump cut
+	await f.swipe({ x: 0.12, y: 0.55 }, { y: 0.35 }, { durationMs: 700, momentum: false });
+});
+
 capture("screen/a-pushed-screen", async (f) => {
 	// Going back to the contacts list
 	await f.tap("back");

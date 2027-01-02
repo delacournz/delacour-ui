@@ -72,6 +72,7 @@ src/
 │   ├── aliases.ts        tsconfig paths → an import prefix per namespace
 │   ├── css.ts            the managed @source block, and reading it back for doctor
 │   ├── metro.ts          wrapping the export with withUniwindConfig
+│   ├── catalogs.ts       what a workspace's `catalog:` versions stand for
 │   ├── package-manager.ts  the expo install / pm add split, and NPM_RANGES (plain packages at the library's range)
 │   ├── jsonc.ts          tsconfig.json is JSONC and usually has comments
 │   ├── css-entry.ts      the Tailwind entry an app already has
@@ -79,6 +80,7 @@ src/
 │   ├── write-files.ts    plan every file before writing any of it
 │   ├── installed.ts      which registry items are on disk, from the index alone
 │   ├── formatter.ts      find and run the project's own Biome or Prettier, over stdin
+│   ├── biome.ts          what the project's own Biome says about the copied files, for doctor
 │   ├── git.ts            whether a file has changes git has not got
 │   ├── exports-map.ts, package-scaffold.ts, shared-package.ts   the shared-package layout
 │   └── uniwind-env.ts    the type-shim constants
@@ -443,6 +445,37 @@ file holding the `@source` globs, the app imports the one without them, every co
 unstyled, and `doctor` reports that nothing imports the entry it was told about. Both fixture apps
 under `test/fixtures/` cover a branch of it.
 
+The managed block opens with an `@import`, so `patchGlobalCss` puts it after the entry's last import
+above the first rule, never at the end of the file: CSS allows no import below a rule, and Biome fails the
+file for it. `afterImports` reads the entry statement by statement, because an `@import` in a comment, a
+string or a rule is not one. A block an older CLI appended below a rule or an `@source` is moved on the next
+`init --force`; one that is already valid stays put, so imports of the project's own below it keep their order.
+
+### `init` plans before it writes, and stops at a file that is not its own
+
+The inner `add` ran with `overwrite: true`, so `init` in a package that already had a `theme.css` or a hook
+of the same name replaced it without a word. `add` is now two steps — `planCopy` (fetch, resolve, compare;
+writes nothing) and `applyCopy` — and `init` takes the first against a config it has resolved in memory
+(`resolveProjectConfig`), before the config, Metro or the CSS entry is touched. `settleExistingFiles` then
+reads each differing file off the **lock**:
+
+| On disk | `init` |
+| --- | --- |
+| not in the lock | the project's own: ask at a terminal, else throw `ExistingFilesError` with nothing written |
+| in the lock, hash matches | an older copy: refreshed |
+| in the lock, edited | kept, and listed — `init --force` used to reset an edited `theme.css` |
+
+`--overwrite` replaces all three. It throws rather than returning `null` so a script exits non-zero and an
+MCP reply carries the file names. Do not move a write above `planCopy`: a half-set-up package answers
+the next `init` with "already exists".
+
+### A shared package's `exports` are merged, and only generated entries are removed
+
+`mergeExports` keeps everything the package had — conditions, patterns, `null`s, its own order — and adds the
+generated entries. An entry counts as the CLI's when its key and target are exactly what `buildExportsMap`
+gives for a file in a configured directory; one of those missing from the regenerated map is a deleted
+component and goes. A name both want stays the package's, in `SyncResult.kept` → `AddResult.keptExports`.
+
 ### The root layout is printed, not described
 
 Two of the three follow-ups are edits to one file, so `init` prints that file whole —
@@ -584,6 +617,15 @@ corrupts both. `ui/output.ts` routes every error to stderr and drops everything 
 `runChecks()` returns the results and prints nothing; `doctor()` prints them. The MCP server calls
 the first — writing a report to stdout would corrupt the protocol.
 
+### The Biome check runs the project's Biome
+
+`project/biome.ts` lints the copied directories with the project's own binary and keeps the errors on files
+the lock records, instead of reading `biome.json`: `extends` hides settings, and a rule may be one only that
+project turned on. It warns and never fails. `init.mdx`'s `biome.json` block is the documented answer,
+and `test/init-add.test.ts` pastes that block over a stock config and lints everything `add --all` copies,
+so a component that breaks another recommended rule fails there: fix the component, or add the rule to the
+block and say why.
+
 ### `theme` exists because Uniwind cannot read a `.dark {}` block
 
 The palette `react-native-ui` paints from is shadcn's, name for name, so almost everything in a web app's
@@ -650,9 +692,16 @@ A pinned package already in `package.json` **below** its range counts as missing
 again at the range (`DependencyPlan.outdated` says which, and from what). A name alone was the test
 once: a project on `tailwind-variants` 3 took an update whose `lib/tv.ts` imports
 `tailwind-variants/config`, an entry only 4 has, and every suite reaching a `tv()` failed with
-`Cannot find module`. `belowRange` reads an exact version, `^`, `~` or `>=`; a `catalog:`,
+`Cannot find module`. `belowRange` reads an exact version, `^`, `~` or `>=`; a
 `workspace:`, tag or URL is left alone, and so is a version **above** the range — moving someone's
 dependency back a major is not the CLI's call.
+
+**A `catalog:` is compared at the version it stands for.** `project/catalogs.ts` reads the workspace root's
+catalogs — Bun's in `package.json`, pnpm's in `pnpm-workspace.yaml`, Yarn's in `.yarnrc.yml` — into
+`ProjectInfo.catalogs`. One below the range is in `outdated` with its `catalog` spec but **not** in `missing`:
+`bun add x@^4` replaces the app's `catalog:` with a range of its own and leaves the workspace on two
+versions, so the report says to raise the catalog instead. The YAML is read line by line, because two levels of
+`name: version` do not justify a parser in the bundle; a `catalog:` that resolves to nothing is left alone.
 
 ### `update` reads an old ref out of git when the registry is a directory
 

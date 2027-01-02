@@ -6105,7 +6105,9 @@
 				"test-kit"
 			],
 			"renderTestDependencies": [
-				"@jest/globals"
+				"@jest/globals",
+				"react-native-gesture-handler",
+				"react-native-reanimated"
 			]
 		},
 		{

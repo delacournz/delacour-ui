@@ -3428,6 +3428,7 @@
 				"overlays"
 			],
 			"registryDependencies": [
+				"compose-refs",
 				"icon",
 				"icons",
 				"labels",
@@ -6170,6 +6171,7 @@
 				"overlays"
 			],
 			"registryDependencies": [
+				"compose-refs",
 				"overlay",
 				"popover",
 				"pressable",

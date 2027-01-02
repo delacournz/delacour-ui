@@ -8,6 +8,7 @@
 		"overlays"
 	],
 	"registryDependencies": [
+		"compose-refs",
 		"icon",
 		"icons",
 		"labels",
@@ -137,6 +138,10 @@
 			"target": "popover/popover-trigger.tsx",
 			"namespace": "ui",
 			"rewrites": [
+				{
+					"from": "../../lib/compose-refs",
+					"to": "@registry/lib/compose-refs"
+				},
 				{
 					"from": "../../lib/slot",
 					"to": "@registry/lib/slot"

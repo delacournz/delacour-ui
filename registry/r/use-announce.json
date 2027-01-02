@@ -30,6 +30,10 @@
 			"namespace": "hooks",
 			"rewrites": [
 				{
+					"from": "../lib/announce",
+					"to": "@registry/lib/announce"
+				},
+				{
 					"from": "../test/render",
 					"to": "@registry/lib/test/render"
 				}

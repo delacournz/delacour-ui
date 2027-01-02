@@ -9,7 +9,7 @@ this package must not have removed.
 | --- | --- |
 | `slot.tsx` | `Slot` — renders its props into its single child; what backs every `asChild` |
 | `merge-props.ts` | Child props win; event handlers chain slot-first; `style` arrays flatten with the child last |
-| `compose-refs.ts` | Fans one node out to several refs, honouring React 19 cleanup returns |
+| `compose-refs.ts` | Fans one node out to several refs, honouring React 19 cleanup returns — once one ref returns a cleanup, the composed one detaches every ref |
 | `use-controllable-state.ts` | Controlled or uncontrolled from one hook; the mode is locked in on first render |
 
 ## What changed in the copy

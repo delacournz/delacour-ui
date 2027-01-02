@@ -1,6 +1,6 @@
 import { createContext, type ReactElement, type ReactNode, use } from "react";
 import type { ButtonSize } from "../button/button.variants";
-import type { HapticFeedback } from "../pressable";
+import type { HapticFeedback, PressableFeedback } from "../pressable";
 import type {
 	ToggleButtonGroupLayout,
 	ToggleButtonGroupOrientation,
@@ -88,6 +88,8 @@ export type ToggleButtonGroupContextValue = {
 	isDisabled?: boolean;
 	/** A default a member may override. */
 	haptic?: false | HapticFeedback;
+	/** A default a member may override. */
+	feedback?: PressableFeedback;
 };
 
 const ToggleButtonGroupContext = createContext<ToggleButtonGroupContextValue | null>(null);

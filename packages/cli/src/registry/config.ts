@@ -793,6 +793,10 @@ export const ITEM_META: Record<string, ItemMeta> = {
 		title: "navigationTheme",
 		description: "Maps the theme's tokens onto the colours React Navigation asks for.",
 	},
+	"bottom-inset": {
+		title: "bottomInset",
+		description: "How much of the bottom of the screen the safe area, a floating bar and the keyboard cover.",
+	},
 	"scroll-edges": {
 		title: "scrollEdges",
 		description: "Where an affordance at a scrollable's edges sits, and which way its gradient runs.",
@@ -823,6 +827,10 @@ export const ITEM_META: Record<string, ItemMeta> = {
 		title: "modalAccessibility",
 		description:
 			"Where focus lands in a modal container, and when it holds a screen reader and takes the escape scrub.",
+	},
+	"native-modal": {
+		title: "nativeModal",
+		description: "Whether a mounted view is inside a native modal screen, read from the host tree.",
 	},
 	"wrap-text-children": {
 		title: "wrapTextChildren",
@@ -855,9 +863,21 @@ export const ITEM_META: Record<string, ItemMeta> = {
 		description:
 			"A modal container's VoiceOver containment and escape, with focus moved in on open and back to the trigger on close.",
 	},
+	"use-native-modal": {
+		title: "useNativeModal",
+		description: "Tells a component it is inside a native modal, and gives that modal a host for overlays to draw in.",
+	},
 	"use-reduce-transparency": {
 		title: "useReduceTransparency",
 		description: "Whether iOS's Reduce Transparency is on, live, so a blur can swap for an opaque wash.",
+	},
+	"use-screen-bottom-edge": {
+		title: "useScreenBottomEdge",
+		description: "The bottom edge a keyboard-lifted list clears, held still while the keyboard is up.",
+	},
+	"use-screen-bottom-inset": {
+		title: "useScreenBottomInset",
+		description: "What a bar drawn outside every screen occupies, for a scrollable that has to clear it.",
 	},
 	"use-scroll-source": {
 		title: "useScrollSource",

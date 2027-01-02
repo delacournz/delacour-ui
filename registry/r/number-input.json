@@ -110,6 +110,10 @@
 				{
 					"from": "../pressable",
 					"to": "@registry/ui/pressable"
+				},
+				{
+					"from": "../pressable/pressable.variants",
+					"to": "@registry/ui/pressable/pressable.variants"
 				}
 			]
 		},

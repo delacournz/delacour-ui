@@ -76,7 +76,12 @@ export function FolderIndex({ title, items, unit = "variations" }: FolderIndexPr
 			<Screen.ScrollArea contentContainerClassName={LIST_GAP}>
 				<ListGroup>
 					{items.map((item) => (
-						<ListGroup.Item haptic="selection" key={item.title} onPress={() => router.push(item.href)}>
+						<ListGroup.Item
+							haptic="selection"
+							key={item.title}
+							onPress={() => router.push(item.href)}
+							testID={`folder-index-${String(item.href)}`}
+						>
 							<ListGroup.ItemPrefix>
 								<Icon icon={item.icon} />
 							</ListGroup.ItemPrefix>

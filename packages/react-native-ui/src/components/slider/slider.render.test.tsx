@@ -1,17 +1,63 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
+import { State } from "react-native-gesture-handler";
+import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { LabelsProvider } from "../../hooks/use-labels";
-import { fireEvent, renderWithProviders, screen } from "../../test/render";
+import { act, fireEvent, renderWithProviders, screen } from "../../test/render";
 import { Field } from "../field";
 import { Slider } from "./slider";
+import { type SliderContextValue, useSlider } from "./slider.context";
+import { SLIDER_GESTURE_TEST_ID } from "./slider-track";
 
 const increment = { nativeEvent: { actionName: "increment" } };
 const decrement = { nativeEvent: { actionName: "decrement" } };
 
+/** Jest lays nothing out, so a drag needs its two lengths written: 100 points of travel, one per unit. */
+const TRACK_LENGTH = 120;
+const THUMB_LENGTH = 20;
+
+let slider: SliderContextValue;
+
+/** Hands the test the slider's own state — `positions` is where the thumb is drawn. */
+function Probe() {
+	slider = useSlider();
+	return null;
+}
+
+/** Lets the reactions and the hops between the threads run. */
+async function settle() {
+	await act(async () => {
+		await new Promise((resolve) => setTimeout(resolve, 50));
+	});
+}
+
+/** The touch that puts a horizontal thumb's centre on `value`. */
+const at = (value: number) => ({ x: value + THUMB_LENGTH / 2 });
+
+/** Presses at the first value and moves through the rest, then lifts. */
+async function drag(...values: number[]) {
+	slider.trackSize.value = TRACK_LENGTH;
+	slider.thumbSize.value = THUMB_LENGTH;
+	await act(async () => {
+		fireGestureHandler(getByGestureTestId(SLIDER_GESTURE_TEST_ID), values.map(at));
+	});
+	await settle();
+}
+
+/** One pan event on its own, for a test that has to act while the finger is still down. */
+async function touch(state: State, oldState: State | undefined, value: number) {
+	const pan = getByGestureTestId(SLIDER_GESTURE_TEST_ID);
+	if (!("detectorCallbacks" in pan)) throw new Error("The slider's pan is not a hook gesture.");
+	const event = { handlerData: at(value), handlerTag: pan.handlerTag, state };
+	await act(async () => {
+		pan.detectorCallbacks.jsEventHandler?.(oldState === undefined ? event : { ...event, oldState });
+	});
+	await settle();
+}
+
 /**
- * A drag is a Gesture Handler pan running worklets on the UI thread, which Jest
- * cannot drive, so these cover the assistive path instead: the `adjustable`
- * thumb's increment and decrement actions, which run the same snap and clamp.
- * The drag, `onChange` during a drag and haptics are verified in the playground.
+ * The value is driven two ways here: the `adjustable` thumb's increment and
+ * decrement actions, and the track's pan through Gesture Handler's test utilities.
+ * How the thumb looks as it moves, and the haptics, are verified on a simulator.
  */
 function Unnamed(props: Partial<React.ComponentProps<typeof Slider>>) {
 	return (
@@ -27,6 +73,7 @@ function Unnamed(props: Partial<React.ComponentProps<typeof Slider>>) {
 function Single(props: Partial<React.ComponentProps<typeof Slider>>) {
 	return (
 		<Slider {...props}>
+			<Probe />
 			<Slider.Output testID="output" />
 			<Slider.Track>
 				<Slider.Fill />
@@ -39,6 +86,7 @@ function Single(props: Partial<React.ComponentProps<typeof Slider>>) {
 function Range(props: Partial<React.ComponentProps<typeof Slider>>) {
 	return (
 		<Slider defaultValue={[20, 60]} {...props}>
+			<Probe />
 			<Slider.Track>
 				<Slider.Fill />
 				<Slider.Thumb accessibilityLabel="Min" index={0} />
@@ -72,6 +120,7 @@ describe("Slider", () => {
 			const onChange = jest.fn();
 			const onChangeEnd = jest.fn();
 			await renderWithProviders(<Single defaultValue={30} onChange={onChange} onChangeEnd={onChangeEnd} />);
+			await settle();
 			expect(onChange).not.toHaveBeenCalled();
 			expect(onChangeEnd).not.toHaveBeenCalled();
 		});
@@ -177,6 +226,117 @@ describe("Slider", () => {
 			expect(thumb).toBeDisabled();
 			await fireEvent(thumb, "accessibilityAction", increment);
 			expect(onChange).not.toHaveBeenCalled();
+		});
+	});
+
+	describe("user input", () => {
+		test("a value passed in from outside moves the thumb and reports nothing", async () => {
+			const onChange = jest.fn();
+			const onChangeEnd = jest.fn();
+			const view = await renderWithProviders(<Single onChange={onChange} onChangeEnd={onChangeEnd} value={30} />);
+			await settle();
+			await view.rerender(<Single onChange={onChange} onChangeEnd={onChangeEnd} value={60} />);
+			await settle();
+			expect(slider.positions.value).toEqual([60]);
+			expect(onChange).not.toHaveBeenCalled();
+			expect(onChangeEnd).not.toHaveBeenCalled();
+		});
+
+		test("an assistive step reports once", async () => {
+			const onChange = jest.fn();
+			const onChangeEnd = jest.fn();
+			await renderWithProviders(<Single defaultValue={30} onChange={onChange} onChangeEnd={onChangeEnd} />);
+			await settle();
+			await fireEvent(screen.getByRole("adjustable"), "accessibilityAction", increment);
+			await settle();
+			expect(onChange.mock.calls).toEqual([[31]]);
+			expect(onChangeEnd.mock.calls).toEqual([[31]]);
+		});
+
+		test("a drag reports each step it crosses, and its end once", async () => {
+			const onChange = jest.fn();
+			const onChangeEnd = jest.fn();
+			await renderWithProviders(<Single defaultValue={30} onChange={onChange} onChangeEnd={onChangeEnd} step={10} />);
+			await settle();
+			await drag(40, 42, 50, 60);
+			expect(onChange.mock.calls).toEqual([[40], [50], [60]]);
+			expect(onChangeEnd.mock.calls).toEqual([[60]]);
+			expect(screen.getByRole("adjustable")).toHaveAccessibilityValue({ now: 60 });
+		});
+
+		test("a press that moves nothing reports only its end", async () => {
+			const onChange = jest.fn();
+			const onChangeEnd = jest.fn();
+			await renderWithProviders(<Single defaultValue={30} onChange={onChange} onChangeEnd={onChangeEnd} />);
+			await settle();
+			await drag(30);
+			expect(onChange).not.toHaveBeenCalled();
+			expect(onChangeEnd.mock.calls).toEqual([[30]]);
+		});
+
+		test("a write that lands mid-drag is not reported as the drag's", async () => {
+			const onChange = jest.fn();
+			const onChangeEnd = jest.fn();
+			await renderWithProviders(<Range onChange={onChange} onChangeEnd={onChangeEnd} />);
+			await settle();
+			slider.trackSize.value = TRACK_LENGTH;
+			slider.thumbSize.value = THUMB_LENGTH;
+			await touch(State.BEGAN, State.UNDETERMINED, 70);
+			await touch(State.ACTIVE, State.BEGAN, 70);
+			slider.positions.value = [0, 100];
+			await settle();
+			await touch(State.ACTIVE, undefined, 71);
+			expect(slider.positions.value).toEqual([20, 71]);
+			slider.positions.value = [0, 100];
+			await touch(State.ACTIVE, undefined, 71);
+			expect(slider.positions.value).toEqual([20, 71]);
+			await touch(State.END, State.ACTIVE, 71);
+			expect(onChange.mock.calls).toEqual([[[20, 70]], [[20, 71]]]);
+			expect(onChangeEnd.mock.calls).toEqual([[[20, 71]]]);
+		});
+
+		test("a value passed in as the finger lands waits for the drag to end", async () => {
+			const view = await renderWithProviders(<Single value={30} />);
+			await settle();
+			// Grabbed on the UI thread, before the root has heard of it on the JS thread.
+			slider.activeIndex.value = 0;
+			await view.rerender(<Single value={60} />);
+			await settle();
+			expect(slider.positions.value).toEqual([30]);
+			await touch(State.END, State.ACTIVE, 30);
+			expect(slider.positions.value).toEqual([60]);
+		});
+
+		test("a controlled slider that keeps its value takes the thumb back after a drag", async () => {
+			const onChange = jest.fn();
+			await renderWithProviders(<Single onChange={onChange} step={10} value={30} />);
+			await settle();
+			await drag(40, 50);
+			expect(onChange.mock.calls).toEqual([[40], [50]]);
+			expect(slider.positions.value).toEqual([30]);
+		});
+
+		test("a controlled slider that keeps its value takes the thumb back after an assistive step", async () => {
+			const onChange = jest.fn();
+			await renderWithProviders(<Single onChange={onChange} value={30} />);
+			await settle();
+			await fireEvent(screen.getByRole("adjustable"), "accessibilityAction", increment);
+			await settle();
+			expect(onChange.mock.calls).toEqual([[31]]);
+			expect(slider.positions.value).toEqual([30]);
+			await fireEvent(screen.getByRole("adjustable"), "accessibilityAction", increment);
+			await settle();
+			expect(onChange.mock.calls).toEqual([[31], [31]]);
+			expect(slider.positions.value).toEqual([30]);
+		});
+
+		test("a drag moves the nearer thumb of a range", async () => {
+			const onChange = jest.fn();
+			await renderWithProviders(<Range onChange={onChange} step={10} />);
+			await settle();
+			await drag(10);
+			await drag(80);
+			expect(onChange.mock.calls).toEqual([[[10, 60]], [[10, 80]]]);
 		});
 	});
 

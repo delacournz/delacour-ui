@@ -7,7 +7,7 @@ import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 /**
- * The two routes this must not float over.
+ * The three routes this must not float over.
  *
  * `/preview` is what `bun run previews` deep-links to for every demo in both
  * themes. Anything floating over the app at capture time is baked into all 120
@@ -17,11 +17,16 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
  * `/theme` is the screen this pushes: a button that pushes the screen you are
  * already on stacks duplicate cards behind you.
  *
+ * `/native-modals/form-sheet-host` writes its own `Overlay.Host`. On Android that
+ * host is inside the route, under anything at the app's root, so this would cover
+ * the sheet's close button.
+ *
  * The gate is a pathname check rather than a prop because this mounts once in
  * `_layout.tsx`, above the `Stack` that owns the route.
  */
 const CAPTURE_ROUTE = "/preview";
 const CUSTOMIZER_ROUTE = "/theme";
+const HOSTED_ROUTE = "/native-modals/form-sheet-host";
 
 /**
  * The gap between the button and the safe area, in points.
@@ -58,7 +63,7 @@ export function ThemeTrigger(): ReactElement | null {
 	const insets = useSafeAreaInsets();
 	const router = useRouter();
 
-	if (pathname === CAPTURE_ROUTE || pathname.startsWith(CUSTOMIZER_ROUTE)) return null;
+	if (pathname === CAPTURE_ROUTE || pathname === HOSTED_ROUTE || pathname.startsWith(CUSTOMIZER_ROUTE)) return null;
 
 	return (
 		<View className="absolute right-5 bottom-0 z-50" style={{ marginBottom: insets.bottom + FLOAT_GAP }}>

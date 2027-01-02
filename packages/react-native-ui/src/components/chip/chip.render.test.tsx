@@ -244,6 +244,67 @@ describe("Chip", () => {
 			expect(onAccessibilityAction).toHaveBeenCalledTimes(1);
 		});
 
+		test("a static chip the caller made accessible hides the control and offers a remove action", async () => {
+			const onClose = jest.fn();
+			await renderWithProviders(
+				<Chip accessible closeTestID="close" onClose={onClose} testID="chip">
+					React
+				</Chip>
+			);
+			const chip = screen.getByTestId("chip");
+			expect(chip.props.accessibilityActions).toEqual([{ label: "Remove", name: "remove" }]);
+			expect(screen.getByTestId("close", { includeHiddenElements: true })).toHaveProp("accessible", false);
+			await fireEvent(chip, "accessibilityAction", REMOVE);
+			expect(onClose).toHaveBeenCalledTimes(1);
+		});
+
+		test("a disabled accessible static chip ignores the remove action", async () => {
+			const onClose = jest.fn();
+			await renderWithProviders(
+				<Chip accessible isDisabled onClose={onClose} testID="chip">
+					React
+				</Chip>
+			);
+			const chip = screen.getByTestId("chip");
+			expect(chip.props.accessibilityActions).toEqual([{ label: "Remove", name: "remove" }]);
+			await fireEvent(chip, "accessibilityAction", REMOVE);
+			expect(onClose).not.toHaveBeenCalled();
+		});
+
+		test("an accessible static chip keeps the caller's own actions", async () => {
+			const onAccessibilityAction = jest.fn();
+			const onClose = jest.fn();
+			await renderWithProviders(
+				<Chip
+					accessibilityActions={[{ label: "Edit", name: "edit" }]}
+					accessible
+					onAccessibilityAction={onAccessibilityAction}
+					onClose={onClose}
+					testID="chip"
+				>
+					React
+				</Chip>
+			);
+			const chip = screen.getByTestId("chip");
+			expect(chip.props.accessibilityActions).toEqual([
+				{ label: "Edit", name: "edit" },
+				{ label: "Remove", name: "remove" },
+			]);
+			await fireEvent(chip, "accessibilityAction", { nativeEvent: { actionName: "edit" } });
+			expect(onAccessibilityAction).toHaveBeenCalledTimes(1);
+			expect(onClose).not.toHaveBeenCalled();
+		});
+
+		test("a static chip that is not accessible offers no remove action", async () => {
+			await renderWithProviders(
+				<Chip closeTestID="close" onClose={() => {}} testID="chip">
+					React
+				</Chip>
+			);
+			expect(screen.getByTestId("chip").props.accessibilityActions).toBeUndefined();
+			expect(screen.getByTestId("close")).toHaveProp("accessible", true);
+		});
+
 		test("pressing the hidden control removes without toggling or pressing the chip", async () => {
 			const onClose = jest.fn();
 			const onPress = jest.fn();

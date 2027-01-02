@@ -181,7 +181,7 @@ Inside a `Field`, the label names the field and tapping the label focuses it.
   type={{
     value: { type: "number | null", description: "Controlled value. null is empty." },
     defaultValue: { type: "number | null", default: "null" },
-    onValueChange: { type: "(value: number | null) => void", description: "Fires on a committed change only." },
+    onValueChange: { type: "(value: number | null) => void", description: "Fires on a committed change only. A controlled parent sets value before it returns; one that sets it later reads as refusing the change." },
     min: { type: "number", default: "-Infinity" },
     max: { type: "number", default: "Infinity" },
     step: { type: "number", default: "1", description: "Must be above 0." },

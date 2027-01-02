@@ -20,17 +20,17 @@ export type RadioLabelProps = TextPresetProps;
  *
  * **It does not redden while invalid.** The ring already carries that, and a
  * `Field.Error` under the group says what is actually wrong; five labels turning
- * red would read as five wrong answers. Disabled needs nothing here either: the
+ * red would read as five wrong answers. Disabled is handed to the variants: the
  * `label` slot carries its own `opacity-50`, and the `indicator` slot carries a
  * matching one, so the ring and the label fade together as one control. Neither
  * fade may move to the `root` — see {@link radioVariants}.
  */
 export function RadioLabel({ className, size, ...props }: RadioLabelProps): ReactElement {
-	const { size: radioSize, variant, isSelected, isInvalid } = useRadioPart("Radio.Label");
+	const { size: radioSize, variant, isSelected, isInvalid, isDisabled } = useRadioPart("Radio.Label");
 
 	return (
 		<Text.Label
-			className={radioVariants({ isInvalid, isSelected, size: radioSize, variant }).label({ className })}
+			className={radioVariants({ isDisabled, isInvalid, isSelected, size: radioSize, variant }).label({ className })}
 			size={size ?? RADIO_LABEL_TEXT_SIZE[radioSize]}
 			{...props}
 		/>

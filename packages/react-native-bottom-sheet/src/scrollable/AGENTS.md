@@ -27,7 +27,7 @@ so both see every touch. The rule for who moves is the sheet's state:
 - **Below the highest snap point — locked.** Every scroll event is answered with
   `scrollTo(ref, 0, scrollLockedAt, false)` and the offset the pan reads is
   pinned there, so the list consumes nothing and the pan moves the sheet. The
-  indicator is hidden, `bounces` is off and `decelerationRate` is `0`, so a
+  indicator is hidden, `bounces` is off and `decelerationRate` is `0` (always a number, through `resolveDecelerationRate`: Android throws on an animated `"normal"`), so a
   fling has no momentum for the lock to fight.
 - **At the highest snap point — unlocked.** The list scrolls. The pan treats the
   offset the list *began* the gesture with as a budget the finger spends

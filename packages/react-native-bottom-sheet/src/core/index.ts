@@ -9,6 +9,7 @@ export {
 	selectAnimation,
 } from "./animation/select-animation";
 export { backdropInteractive, backdropOpacity } from "./backdrop/backdrop-opacity";
+export { overlayFrame } from "./backdrop/overlay-frame";
 export { type BodyClipInput, bodyClip, bodyInset, scrollContentHeight } from "./footer/body-inset";
 export { bandNow, bottomBand, footerHeight } from "./footer/bottom-band";
 export { type FooterTopInput, footerTop } from "./footer/footer-top";
@@ -72,7 +73,12 @@ export {
 	type SheetOverlayKind,
 } from "./modal-accessibility";
 export { type ErrorResult, err, ok, type Result, type SuccessResult } from "./result";
-export { type ContentPanInput, contentPanDrivesSheet, shouldLockScroll } from "./scroll/scroll-lock";
+export {
+	type ContentPanInput,
+	contentPanDrivesSheet,
+	resolveDecelerationRate,
+	shouldLockScroll,
+} from "./scroll/scroll-lock";
 export {
 	type ListDragInput,
 	type ListOwnsReleaseInput,

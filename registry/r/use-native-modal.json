@@ -1,0 +1,26 @@
+{
+	"$schema": "https://raw.githubusercontent.com/delacournz/delacour-ui/main/registry/item.schema.json",
+	"name": "use-native-modal",
+	"type": "registry:hook",
+	"title": "useNativeModal",
+	"description": "Tells a component it is inside a native modal, and gives that modal a host for overlays to draw in.",
+	"registryDependencies": [
+		"native-modal"
+	],
+	"dependencies": [],
+	"expoDependencies": [],
+	"devDependencies": [],
+	"files": [
+		{
+			"path": "packages/react-native-ui/src/hooks/use-native-modal.tsx",
+			"target": "use-native-modal.tsx",
+			"namespace": "hooks",
+			"rewrites": [
+				{
+					"from": "../lib/native-modal",
+					"to": "@registry/lib/native-modal"
+				}
+			]
+		}
+	]
+}

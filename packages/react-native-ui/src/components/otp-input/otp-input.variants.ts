@@ -56,10 +56,12 @@ export const otpInputVariants = tv({
 		row: "shrink flex-row items-center",
 		/**
 		 * The one real `TextInput`, stretched over the row so a tap anywhere lands on it. Its text,
-		 * caret and selection are transparent rather than the view being `opacity-0`, which some
-		 * iOS versions treat as hidden and stop offering a code from Messages for.
+		 * caret and selection cannot be seen, rather than the view being `opacity-0`, which some
+		 * iOS versions treat as hidden and stop offering a code from Messages for. The text is
+		 * see-through white and never `text-transparent`, which Android draws in black — see
+		 * "The hidden text is see-through white" in AGENTS.md.
 		 */
-		field: "absolute inset-0 bg-transparent p-0 text-transparent",
+		field: "absolute inset-0 bg-transparent p-0 text-[#ffffff00]",
 		group: "shrink flex-row items-center",
 		slot: "shrink items-center justify-center overflow-hidden border",
 		char: "text-center font-sans text-foreground",

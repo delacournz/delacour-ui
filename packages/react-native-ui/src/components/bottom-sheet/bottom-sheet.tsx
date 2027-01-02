@@ -3,7 +3,7 @@ import {
 	BottomSheet as Headless,
 	type BottomSheetProps as HeadlessBottomSheetProps,
 } from "@delacour/react-native-bottom-sheet";
-import type { ReactElement } from "react";
+import { type ReactElement, useId } from "react";
 import { Presets } from "react-native-pulsar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useKeyboardAnimationGuard } from "../../hooks/use-keyboard-state-sync";
@@ -21,6 +21,7 @@ import { BottomSheetFlatList } from "./bottom-sheet-flat-list";
 import { BottomSheetFooter } from "./bottom-sheet-footer";
 import { BottomSheetHandle } from "./bottom-sheet-handle";
 import { BottomSheetLegendList } from "./bottom-sheet-legend-list";
+import { BottomSheetOverlayIdContext } from "./bottom-sheet-modal.context";
 import { BottomSheetOverlay } from "./bottom-sheet-overlay";
 import { BottomSheetPortal } from "./bottom-sheet-portal";
 import { BottomSheetProvider } from "./bottom-sheet-provider";
@@ -75,7 +76,8 @@ const closeHaptic = Presets.System.impactLight;
  *   there; `Screen.Footer` runs the same repair for the same reason.
  * - **Android back skips the sheet while an overlay is over it.** Under an
  *   `OverlayProvider`, `closeOnBack` is off while a modal or anchored overlay
- *   is open, so back closes the dialog and leaves the sheet under it.
+ *   is over it, so back closes the dialog and leaves the sheet under it. A sheet
+ *   opened from the dialog is on top, and closes first.
  *
  * `topInset` is left at the engine's zero, so a `%` snap point is a fraction of the
  * whole window — the same fraction it was before this rewrite.
@@ -91,24 +93,29 @@ function BottomSheetRoot({
 	const overlays = useOptionalOverlay();
 	useKeyboardAnimationGuard();
 
-	// Every overlay draws over every sheet, so while one that answers back is
-	// open the sheet must not. Sheets and overlays keep separate registries,
-	// and `BackHandler` calls the newest listener first: the engine
+	// While an overlay that answers back is over the sheet, the sheet must not.
+	// A sheet opened from a dialog is over that dialog, and in the overlay
+	// registry itself: at the top of it, back is the sheet's. Listener order
+	// cannot decide this. `BackHandler` calls the newest first, and the engine
 	// re-subscribes whenever its methods change, so after any parent render
 	// the sheet's listener would be newer than the dialog's.
-	const isUnderOverlay = overlays !== null && topOverlay(overlays.state) !== null;
+	const overlayId = useId();
+	const top = overlays === null ? null : topOverlay(overlays.state);
+	const isUnderOverlay = top !== null && top !== overlayId;
 
 	// The haptics go before the spread, not into destructuring defaults: a
 	// default also replaces an explicit `undefined`, which is the opt-out.
 	return (
 		<BottomSheetLabelsContext.Provider value={labels}>
-			<Headless
-				onCloseHaptic={closeHaptic}
-				onSnapPointHaptic={snapPointHaptic}
-				{...props}
-				bottomInset={bottomInset ?? insets.bottom}
-				closeOnBack={closeOnBack && !isUnderOverlay}
-			/>
+			<BottomSheetOverlayIdContext.Provider value={overlayId}>
+				<Headless
+					onCloseHaptic={closeHaptic}
+					onSnapPointHaptic={snapPointHaptic}
+					{...props}
+					bottomInset={bottomInset ?? insets.bottom}
+					closeOnBack={closeOnBack && !isUnderOverlay}
+				/>
+			</BottomSheetOverlayIdContext.Provider>
 		</BottomSheetLabelsContext.Provider>
 	);
 }

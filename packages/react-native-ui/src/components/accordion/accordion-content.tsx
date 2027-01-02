@@ -37,8 +37,11 @@ export type AccordionContentProps = Omit<ViewProps, "style"> & {
  * **It reports its first measurement and never starts the travel itself.** The
  * item owns the spring alone; see `onMeasured` on the item context for the race
  * that rule exists to close.
+ *
+ * A caller's `onLayout` runs beside the measuring handler, on every layout, and
+ * never replaces it: a panel that is not measured never opens.
  */
-export function AccordionContent({ className, children, ...props }: AccordionContentProps): ReactElement {
+export function AccordionContent({ className, children, onLayout, ...props }: AccordionContentProps): ReactElement {
 	const { size } = useAccordionPart("Accordion.Content");
 	const { contentHeight, isExpanded, onMeasured, progress } = useAccordionItemPart("Accordion.Content");
 	const slots = accordionVariants({ size });
@@ -56,6 +59,7 @@ export function AccordionContent({ className, children, ...props }: AccordionCon
 	const handleLayout = useCallback(
 		(event: LayoutChangeEvent) => {
 			contentHeight.value = event.nativeEvent.layout.height;
+			onLayout?.(event);
 
 			// The panel reports its first measurement and stops there — it must not
 			// start the travel itself. `onLayout` is dispatched from the native side
@@ -71,7 +75,7 @@ export function AccordionContent({ className, children, ...props }: AccordionCon
 			setMeasured(true);
 			onMeasured();
 		},
-		[contentHeight, isMeasured, onMeasured]
+		[contentHeight, isMeasured, onLayout, onMeasured]
 	);
 
 	// Height and opacity off the one `progress`, never off a timing of their own —

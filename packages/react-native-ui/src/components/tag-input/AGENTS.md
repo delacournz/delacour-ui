@@ -96,9 +96,10 @@ list.
 - **The placeholder shows only while there are no tags.** Beside a chip it
   would read as a value.
 - **A tag is one accessibility element with a `remove` action.** The chip is
-  `accessible`, named by its text, and offers `remove` labelled
-  `removeAccessibilityLabel(tag)` — VoiceOver's Actions rotor, TalkBack's
-  actions menu. The visible close glyph still takes a tap. Adds, removals and
+  `accessible`, named by its text, and [`Chip`](../chip/AGENTS.md) then hides its
+  close control and offers `remove`, labelled `removeAccessibilityLabel(tag)` —
+  VoiceOver's Actions rotor, TalkBack's actions menu. The tag adds no action of
+  its own, or the menu would list `remove` twice. The visible close glyph still takes a tap. Adds, removals and
   refusals are announced through `announce`, an injectable seam defaulting to
   `AccessibilityInfo.announceForAccessibility`; `rejectMessages` overrides the
   wording per reason.
@@ -113,6 +114,9 @@ list.
 - **The tag count rides on the field's `accessibilityValue`.** A container
   `View` cannot carry a label without folding the chips into it on iOS, so the
   count is read with the field instead: "Recipients, 3 tags".
+  On Android the count joins the name in the hint: TalkBack reads a value's text in
+  place of what is being typed. See `resolveTextFieldAccessibility` in
+  [`Field`](../field/AGENTS.md).
 - **Haptics are one per commit, and the warning is throttled.** `selection` on
   add, `light` on remove and on arming, `warning` on refusal — at most once per
   `REJECT_HAPTIC_INTERVAL_MS`, so a paste refused ten times buzzes once. An

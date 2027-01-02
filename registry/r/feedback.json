@@ -91,6 +91,10 @@
 					"to": "@registry/ui/field/field-control"
 				},
 				{
+					"from": "../field/field.variants",
+					"to": "@registry/ui/field/field.variants"
+				},
+				{
 					"from": "../input/input.variants",
 					"to": "@registry/ui/input/input.variants"
 				}

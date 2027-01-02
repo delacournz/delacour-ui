@@ -296,7 +296,7 @@ house hold up on a whole screen", which no single-component gallery can say.
 
 | Route | What it is |
 | --- | --- |
-| `/shell` | A navbar over a tab's content and a tab bar in a sticky `Screen.Footer` — `Tabs` with no panels, glyph over label |
+| `/shell` | A navbar over a tab's content, and a tab bar the shell draws over the screen and publishes through `Screen.BottomInsetProvider` — `Tabs` with no panels, glyph over label |
 | `/settings` | Kicker over tray groups: a profile row, switch `Item`s, navigation `ListGroup.Item`s, an etched sign-out |
 | `/sign-in` | Etched fields in an etched `Card`, validation from `blocks/sign-in.ts`, the primary etched button in the footer |
 | `/otp` | Six etched `Input`s behaving as one field; the rules are `blocks/otp.ts` |
@@ -716,6 +716,22 @@ Publishing from a Release variant is the follow-up.
 | A clip of a motionless screen | Every step found its target and the demo did not move: the `testID` is on a wrapper, not the part that answers the touch |
 | `preview-ready` never attached | The deep link did not land — the id in `capture()` is not a demo, or the app warden launched is not this worktree's; read `screen-at-failure.txt` in the batch directory |
 
+## Device interaction specs
+
+`e2e/interactions/` holds what only a device can answer about a touch: which view takes it, on each
+platform's own hit testing. The specs open a demo on `/preview` in the repacked `simulator` build, so
+there is no Metro. A repack does not notice an edit under `packages/`, so force one first:
+
+```bash
+cd apps/playground
+warden repack ios --force && warden e2e interactions --all --platform ios
+warden repack android --force && warden e2e interactions --all --platform android
+```
+
+Signoff and CI do not run them. Run both platforms after a change to what takes a touch, and put the
+result in the pull request. A demo they open needs `capture: { frame: "device" }`, or `/preview`
+shrinks it to its content.
+
 ## The components suite
 
 `warden e2e components --all` (`--platform android` for the other platform) checks what only a layout
@@ -728,6 +744,8 @@ disabled one, that a list opens where it should, that a `Textarea` grows with it
 | `src/app/e2e/layout.tsx` | The fixture route, one component per `?case=`. Reached by deep link only |
 | `src/lib/layout-fixture.ts` | The case names and testIDs, shared by the route and the spec |
 | `e2e/components/layout.e2e.ts` | The spec. It compares frames, never screenshots |
+| `src/app/e2e/scrim.tsx`, `src/lib/scrim-fixture.ts` | The scrim fixture: a row that counts its presses under a clear sheet overlay, a clear dialog scrim or a popover |
+| `e2e/components/scrim.e2e.ts` | A tap on a clear scrim never reaches the row behind. Run it on Android, where Gesture Handler does its own search for the view under a touch |
 | `src/app/e2e/press.tsx`, `src/lib/press-fixture.ts`, `e2e/components/press.e2e.ts` | The same three for `Pressable`: retention, its bound, and `fireOn`, each beside a default key given the same drag |
 
 It runs the `simulator` build kind: a Release build with this worktree's JS repacked in, and no Metro.

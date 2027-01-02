@@ -91,12 +91,13 @@ and `Chip.CloseButton`.
   inner detector and never also toggles the chip. It presses with `fade` —
   a spring on a glyph that small reads as a jitter — and inherits the current
   surface's colour, so it turns with the label on selection.
-- **On a pressable chip, removal is an accessibility action, not a second
+- **On a pressable or `accessible` chip, removal is an accessibility action, not a second
   element.** iOS folds every descendant of an accessible view into one element,
   so a close control inside a button or toggle chip was unreachable by swipe and
   its label was read as part of the chip's — "React Native, Remove React
   Native". `resolveChipCloseExposure` decides: a static chip leaves the close
-  control as its own element; a pressable one hides it
+  control as its own element; a pressable one, or a static one the caller made
+  `accessible` (as on [`Badge`](../badge/AGENTS.md)), hides it
   (`accessibilityElementsHidden`, `no-hide-descendants`) and adds a `remove`
   action, labelled by `closeAccessibilityLabel`, that calls `onClose` —
   VoiceOver's Actions rotor, TalkBack's actions menu. A caller's own

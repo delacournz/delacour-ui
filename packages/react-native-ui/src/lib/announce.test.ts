@@ -4,6 +4,7 @@ import {
 	type AnnounceLiveRegion,
 	type AnnounceRoute,
 	createAnnouncer,
+	isAnnouncementSilent,
 	resolveAnnounceRoute,
 	resolveLiveRegion,
 } from "./announce";
@@ -88,6 +89,17 @@ function harness(interval = 500) {
 	};
 	return { announcer, spoken, advance, timers };
 }
+
+describe("isAnnouncementSilent", () => {
+	test("no message, or a blank one, is silence", () => {
+		for (const message of [null, undefined, "", "  "]) expect(isAnnouncementSilent(message, true)).toBe(true);
+	});
+
+	test("the opt-out is silence whatever the message", () => {
+		expect(isAnnouncementSilent("Saved", false)).toBe(true);
+		expect(isAnnouncementSilent("Saved", true)).toBe(false);
+	});
+});
 
 describe("createAnnouncer", () => {
 	test("the default window is half a second", () => {
@@ -212,6 +224,20 @@ describe("createAnnouncer", () => {
 		expect(timers.size).toBe(0);
 		advance(1000);
 		expect(spoken.map((s) => s.message)).toEqual(["a"]);
+	});
+
+	test("cancel by an owner leaves a message another owner queued", () => {
+		const { announcer, spoken, advance } = harness();
+		announcer.announce({ key: "k", message: "a", owner: "one" });
+		announcer.announce({ key: "k", message: "b", owner: "two" });
+		announcer.cancel("k", "one");
+		advance(500);
+		expect(spoken.map((s) => s.message)).toEqual(["a", "b"]);
+
+		announcer.announce({ key: "k", message: "c", owner: "one" });
+		announcer.cancel("k", "one");
+		advance(1000);
+		expect(spoken.map((s) => s.message)).toEqual(["a", "b"]);
 	});
 
 	test("reset forgets every window and pending message", () => {

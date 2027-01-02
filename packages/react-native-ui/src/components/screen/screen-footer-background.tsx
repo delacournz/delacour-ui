@@ -19,7 +19,7 @@ export type ScreenFooterBackgroundProps = {
  * keyboard lifts it. An `overlay` footer floats over content that deliberately
  * scrolls under it, so it gets neither.
  *
- * Rendered INSIDE `KeyboardStickyView` so it travels with the translation. On
+ * Rendered INSIDE the footer's sticky view so it travels with the translation. On
  * the positioned outer view it would stay behind while the buttons moved.
  *
  * Separated from the footer itself because it reads `scrollY`, which changes

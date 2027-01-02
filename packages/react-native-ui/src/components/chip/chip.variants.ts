@@ -394,8 +394,8 @@ export function resolveChipMode({
  * - `none` — there is no `onClose`.
  * - `element` — a static chip is not an accessibility element itself, so the
  *   close control is announced on its own, as a button.
- * - `action` — a pressable chip is one accessibility element, and iOS folds its
- *   descendants into it: the close control is unreachable by swipe and its
+ * - `action` — a pressable chip, or a static one the caller made `accessible`,
+ *   is one accessibility element, and iOS folds its descendants into it: the close control is unreachable by swipe and its
  *   label is read as part of the chip's. It is hidden, and removal is offered as
  *   a `remove` accessibility action on the chip instead — VoiceOver's Actions
  *   rotor, TalkBack's actions menu.
@@ -403,9 +403,18 @@ export function resolveChipMode({
 export type ChipCloseExposure = "none" | "element" | "action";
 
 /** See {@link ChipCloseExposure}. Pure, so it is unit-testable. */
-export function resolveChipCloseExposure({ mode, hasClose }: { mode: ChipMode; hasClose: boolean }): ChipCloseExposure {
+export function resolveChipCloseExposure({
+	mode,
+	hasClose,
+	accessible,
+}: {
+	mode: ChipMode;
+	hasClose: boolean;
+	/** The caller's `accessible` on a static root: `true` merges its children into one element. */
+	accessible?: boolean | undefined;
+}): ChipCloseExposure {
 	if (!hasClose) return "none";
-	return mode === "static" ? "element" : "action";
+	return mode !== "static" || accessible === true ? "action" : "element";
 }
 
 export type ChipVariantProps = VariantProps<typeof chipVariants>;

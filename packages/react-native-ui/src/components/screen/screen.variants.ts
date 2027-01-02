@@ -1,4 +1,5 @@
 import type { VariantProps } from "tailwind-variants";
+import { resolveBottomEdge, resolveBottomObstruction } from "../../lib/bottom-inset";
 import { DELACOUR_DEFAULT_LABELS, type ScreenLabels } from "../../lib/labels";
 import { tv } from "../../lib/tv";
 
@@ -130,6 +131,8 @@ export const screenVariants = tv({
 		 * untouched.
 		 */
 		footerContent: "gap-2 px-screen-gutter",
+		/** The strip that takes touches beside the content. Never taller than the footer itself. */
+		footerTouchBand: "absolute right-0 bottom-0 left-0 max-h-full",
 		loading: "flex-1 items-center justify-center",
 		errorContent: "flex-1 items-center justify-center gap-3 px-screen-gutter",
 		errorTitle: "text-center font-semibold text-foreground text-lg",
@@ -293,8 +296,8 @@ export function resolveScreenEdgePadding(
  *
  * - CLOSED: the footer's top edge sits `c + m + b` above the screen bottom, and
  *   the list's content bottom IS the screen bottom. Reserve = `c + m + b`.
- * - OPEN: `KeyboardStickyView` translates by `-(K - b)` (its `offset.opened` is
- *   the inset), so the footer's `b` band ends up BEHIND the keyboard and its top
+ * - OPEN: the footer's sticky view translates by `-(K - b)` (`resolveFooterLift`),
+ *   so the footer's `b` band ends up BEHIND the keyboard and its top
  *   edge is `keyboardTop - (c + m)`. A footer given a `keyboardOffset` `o` — a
  *   bar riding the keyboard under it — translates by `-(K - b + o)` instead, and
  *   its top edge is `keyboardTop - (c + m + o)`. The list lifts by `(K - b)`, because
@@ -342,11 +345,73 @@ export const CHAT_COMPOSER_GAP = 16;
  * space. Identical whether the keyboard is open or closed — see the block above.
  *
  * @param measuredContentHeight - `footer.height` / `footer.initialHeight`, what `Screen.Footer` measures
- * @param safeAreaBottom - `useSafeAreaInsets().bottom`
+ * @param bottomEdge - the band under the footer: `useSafeAreaInsets().bottom`, or `resolveBottomEdge` with a bar floating over the screen
  */
-export function footerOccupancy(measuredContentHeight: number, safeAreaBottom: number): number {
+export function footerOccupancy(measuredContentHeight: number, bottomEdge: number): number {
 	"worklet";
-	return measuredContentHeight + SCREEN_FOOTER_PADDING + SCREEN_FLOATING_BOTTOM_GAP + safeAreaBottom;
+	return measuredContentHeight + SCREEN_FOOTER_PADDING + SCREEN_FLOATING_BOTTOM_GAP + bottomEdge;
+}
+
+/**
+ * `pointerEvents` for each of the footer's own boxes.
+ *
+ * An `overlay` footer spans the screen and paints nothing itself, so a touch
+ * beside its children belongs to the content showing through. Every box between
+ * the screen and the children needs it: one that takes touches takes them for
+ * all. A `static` footer is opaque chrome and keeps the default.
+ */
+export function resolveFooterPointerEvents(placement: ScreenPlacement): "box-none" | undefined {
+	return placement === "overlay" ? "box-none" : undefined;
+}
+
+/**
+ * Height of the footer's touch band from its bottom edge, or 0 for no band.
+ *
+ * `height` is measured up from the bottom of the footer's CONTENT, so it can be
+ * written as the content's own height and mean the same on every phone; the gap
+ * and the safe-area band under the content are always part of the band. Only an
+ * `overlay` footer lets touches through, so only it has any use for one.
+ */
+export function resolveFooterTouchBand(state: {
+	/** The `touchBandHeight` prop. */
+	height: number;
+	placement: ScreenPlacement;
+	/** `useSafeAreaInsets().bottom`. */
+	safeAreaBottom: number;
+	/** `useScreenBottomInset()`: what a bar floating over the screen occupies. @default 0 */
+	bottomInset?: number;
+}): number {
+	"worklet";
+	if (state.placement !== "overlay" || state.height <= 0) return 0;
+	const bottomEdge = resolveBottomEdge({
+		bottomInset: state.bottomInset ?? 0,
+		safeAreaBottom: state.safeAreaBottom,
+	});
+	return state.height + SCREEN_FLOATING_BOTTOM_GAP + bottomEdge;
+}
+
+/**
+ * A sticky footer's `translateY`, 0 or negative.
+ *
+ * It rises by what the keyboard covers beyond the footer's own bottom band (the
+ * safe area, or a floating bar), which parks that band behind the keyboard and
+ * the footer's content directly above it. The band is shifted rather than
+ * animated away because animating padding leaves a visible gap mid-transition.
+ */
+export function resolveFooterLift(state: {
+	/** `resolveBottomEdge`: the band under the footer's content. */
+	bottomEdge: number;
+	/** Negative while the keyboard is open. */
+	keyboardHeight: number;
+	/** 0 closed through 1 open. */
+	keyboardProgress: number;
+	/** The `keyboardOffset` prop: a bar riding the keyboard, under the footer. */
+	keyboardOffset: number;
+}): number {
+	"worklet";
+	const covered = resolveBottomObstruction(state) - state.bottomEdge;
+	// `0 - x`, because negating a closed keyboard's 0 yields -0.
+	return 0 - (covered + state.keyboardOffset * state.keyboardProgress);
 }
 
 /**
@@ -367,6 +432,11 @@ export function footerOccupancy(measuredContentHeight: number, safeAreaBottom: n
  *
  * A footer height of 0 means no footer is mounted, so the fade sits on the
  * screen edge — `footerOccupancy(0, b)` would float it by a footer's chrome.
+ *
+ * A bar floating over the screen counts as an overlay footer would: the fade
+ * sits on its top edge and is painted solid beneath. With no footer the anchor is
+ * the bar's own height, not the larger of it and the safe area, so a bar sliding
+ * away takes the fade to the screen edge without a jump at the end.
  */
 export function resolveScrollShadowBottom(state: {
 	/** `footer.height` — the measured content, 0 with no footer mounted. */
@@ -376,12 +446,16 @@ export function resolveScrollShadowBottom(state: {
 	footerPlacement: ScreenPlacement;
 	/** `useSafeAreaInsets().bottom`. */
 	safeAreaBottom: number;
+	/** `useScreenBottomInset()`: what a bar floating over the screen occupies. @default 0 */
+	bottomInset?: number;
 }): { anchor: number; fill: boolean } {
 	"worklet";
-	if (state.footerHeight <= 0) return { anchor: 0, fill: false };
+	const bottomInset = state.bottomInset ?? 0;
+	if (state.footerHeight <= 0) return { anchor: bottomInset, fill: bottomInset > 0 };
 
+	const bottomEdge = resolveBottomEdge({ bottomInset, safeAreaBottom: state.safeAreaBottom });
 	return {
-		anchor: footerOccupancy(state.footerHeight, state.safeAreaBottom) + state.footerOverlayHeight,
+		anchor: footerOccupancy(state.footerHeight, bottomEdge) + state.footerOverlayHeight,
 		fill: state.footerPlacement === "overlay",
 	};
 }
@@ -421,6 +495,9 @@ export type ScreenScrollInsetMode = (typeof SCREEN_SCROLL_INSET_MODES)[number];
  * With no footer mounted the reserve is the bare safe-area band, which fades out
  * as the keyboard covers it — the inset is meaningless behind a keyboard.
  *
+ * A bar floating over the screen takes the safe-area band's place in all of it,
+ * and like that band it is behind an open keyboard, never added to it.
+ *
  * Pure, so the whole matrix is unit-testable. See AGENTS.md.
  */
 export function resolveScrollBottomInset(state: {
@@ -434,31 +511,42 @@ export function resolveScrollBottomInset(state: {
 	keyboardProgress: number;
 	/** Negative while the keyboard is open. */
 	keyboardHeight: number;
+	/** `useScreenBottomInset()`: what a bar floating over the screen occupies. @default 0 */
+	bottomInset?: number;
 }): number {
 	"worklet";
 	const hasFooter = state.footerHeight > 0;
+	const bottomEdge = resolveBottomEdge({
+		bottomInset: state.bottomInset ?? 0,
+		safeAreaBottom: state.safeAreaBottom,
+	});
 
 	if (state.mode === "chat") {
 		// A chat list is LIFTED by the keyboard rather than padded for it, so no
 		// keyboard band belongs here — and the occupancy is correct in both
-		// keyboard states, which is why the safe-area inset is not faded either.
-		const reserve = hasFooter ? footerOccupancy(state.footerHeight, state.safeAreaBottom) : state.safeAreaBottom;
+		// keyboard states, which is why the bottom edge is not faded either.
+		const reserve = hasFooter ? footerOccupancy(state.footerHeight, bottomEdge) : bottomEdge;
 		return reserve + CHAT_COMPOSER_GAP;
 	}
 
-	const fadingSafeArea = state.safeAreaBottom * (1 - state.keyboardProgress);
 	// `keyboardHeight` is negative while open, so the band is its negation —
 	// clamped, because negating a closed keyboard's 0 yields -0, and a -0 height
 	// reaching a native view is a surprise waiting to happen.
-	//
-	// `keyboard-aware` omits the band entirely: `KeyboardAwareScrollView` adds
-	// that padding itself, and adding it twice leaves a keyboard-sized gap.
-	const keyboardBand = state.mode === "keyboard-aware" ? 0 : Math.max(0, -state.keyboardHeight);
+	const keyboardBand = Math.max(0, -state.keyboardHeight);
+	// `keyboard-aware` omits the keyboard: `KeyboardAwareScrollView` adds that
+	// padding itself, and adding it twice leaves a keyboard-sized gap.
+	const addedByScroller = state.mode === "keyboard-aware" ? keyboardBand : 0;
 
-	if (!hasFooter) return fadingSafeArea + keyboardBand;
-	if (state.footerPlacement === "static") return keyboardBand;
+	if (hasFooter && state.footerPlacement === "static") return keyboardBand - addedByScroller;
 
-	return footerOccupancy(state.footerHeight, fadingSafeArea) + keyboardBand;
+	const obstruction =
+		resolveBottomObstruction({
+			bottomEdge,
+			keyboardHeight: state.keyboardHeight,
+			keyboardProgress: state.keyboardProgress,
+		}) - addedByScroller;
+
+	return hasFooter ? footerOccupancy(state.footerHeight, obstruction) : obstruction;
 }
 
 /**
@@ -500,17 +588,23 @@ export function resolveScreenViewPadding(state: {
 	footerPlacement: ScreenPlacement;
 	safeAreaTop: number;
 	safeAreaBottom: number;
+	/** `useScreenBottomInset()`: what a bar floating over the screen occupies. @default 0 */
+	bottomInset?: number;
 }): { paddingTop: number; paddingBottom: number } {
 	"worklet";
+	const bottomEdge = resolveBottomEdge({
+		bottomInset: state.bottomInset ?? 0,
+		safeAreaBottom: state.safeAreaBottom,
+	});
 	const hasNavbar = state.navbarHeight > 0;
 	const paddingTop = hasNavbar ? (state.navbarPlacement === "overlay" ? state.navbarHeight : 0) : state.safeAreaTop;
 
 	const hasFooter = state.footerHeight > 0;
 	const paddingBottom = hasFooter
 		? state.footerPlacement === "overlay"
-			? footerOccupancy(state.footerHeight, state.safeAreaBottom)
+			? footerOccupancy(state.footerHeight, bottomEdge)
 			: 0
-		: state.safeAreaBottom;
+		: bottomEdge;
 
 	return { paddingBottom, paddingTop: paddingTop };
 }

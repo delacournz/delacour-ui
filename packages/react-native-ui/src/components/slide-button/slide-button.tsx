@@ -125,6 +125,7 @@ function SlideButtonRoot({
 	labels: labelsProp,
 	announce = true,
 	accessibilityLabel,
+	onLayout,
 	...props
 }: SlideButtonProps): ReactElement {
 	const [completed, setCompleted] = useControllableState({
@@ -262,8 +263,9 @@ function SlideButtonRoot({
 			travel.value = nextTravel;
 			if (pinned.value) offset.value = nextTravel;
 			else if (offset.value > nextTravel) offset.value = nextTravel;
+			onLayout?.(event);
 		},
-		[handleWidth, offset, pinned, travel]
+		[handleWidth, offset, onLayout, pinned, travel]
 	);
 
 	const settle = (target: number, velocity: number) => {

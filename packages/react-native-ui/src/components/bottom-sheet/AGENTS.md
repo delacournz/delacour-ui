@@ -25,7 +25,7 @@ navigator. `DelacourProvider` cannot mount it without importing the engine. See
 | `bottom-sheet.render.test.tsx` | Mounted under Jest — trigger and Close open/shut it, defaultOpen, controlled isOpen, handle's adjustable role and escape, title, scrim semantics, parts outside the root throw, a fragment-wrapped handle, the app hidden under a modal sheet (scrim or not), panel modal and escape, trigger expanded, back left to an open overlay |
 | `bottom-sheet-trigger.tsx` | `BottomSheet.Trigger` — this library's `Pressable`, or `asChild` to donate the press |
 | `bottom-sheet-portal.tsx` | `BottomSheet.Portal` — the engine's portal, in the host the overlay layer resolves; joins the overlay registry when opened over a dialog |
-| `bottom-sheet-overlay.tsx` | `BottomSheet.Overlay` — the engine's scrim in `bg-overlay`, opacity 1; the scrim: visual and touch only |
+| `bottom-sheet-overlay.tsx` | `BottomSheet.Overlay` — the engine's scrim in `bg-overlay`, opacity 1; the scrim: visual and touch only. Blocks touches in any colour, `bg-transparent` included: the engine's touch blocker |
 | `bottom-sheet-provider.tsx` | `BottomSheetProvider` — the engine's provider, sharing teleport with `OverlayProvider`, hiding the app under a modal sheet |
 | `bottom-sheet-modal.context.tsx` | **Leaf.** The modal-sheet registry context, the host context and `useHoldScreenReader` |
 | `bottom-sheet-container.tsx` | `BottomSheet.Container` — the panel; writes `Background` and `Handle` when the caller writes neither |

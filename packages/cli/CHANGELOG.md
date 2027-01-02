@@ -1,5 +1,26 @@
 # delacour
 
+## 0.12.0
+
+### Patch Changes
+
+- [#422](https://github.com/delacournz/delacour-ui/pull/422) [`e2b9f0d`](https://github.com/delacournz/delacour-ui/commit/e2b9f0df2f72ff5044b36924765394bc5eb36c39) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Draw medium and semibold text at its real weight on Android
+
+  - Under the default theme, `font-medium` and `font-semibold` labels drew at regular on Android: buttons, tabs, item
+    titles, navbar titles. React Native looks a named system family up as regular or bold only, so `--font-sans` and
+    `--font-heading` no longer name one there. iOS is unchanged.
+  - `delacour theme` writes the same, and replaces the `"sans-serif"` an earlier version wrote.
+  - If your own CSS or `Uniwind.updateCSSVariables` sets either variable to `"sans-serif"` for Android, remove it.
+  - `font-mono` and `font-serif` still draw 500 and 600 at regular on Android.
+
+- [#409](https://github.com/delacournz/delacour-ui/pull/409) [`23b2b92`](https://github.com/delacournz/delacour-ui/commit/23b2b92bc5f5fc500c9e3a07fd7991f4d9664af5) Thanks [@UrbanChrisy](https://github.com/UrbanChrisy)! - Make `init` and `add` safe in a package that already has files of its own.
+
+  - `init` compares everything before it writes, and stops at a theme, hook or helper that was there first. `--overwrite` replaces them.
+  - A shared package's `exports` are merged rather than replaced.
+  - The styles block goes after the last `@import` in an existing CSS entry, not below its rules.
+  - A `catalog:` dependency is compared at the version the workspace catalog gives it, and one too old is reported.
+  - `doctor` runs the project's own Biome over the copied files and names the settings they need. The docs have the block to paste.
+
 ## 0.11.0
 
 ### Minor Changes

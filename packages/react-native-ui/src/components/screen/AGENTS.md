@@ -323,6 +323,9 @@ the page. It is not `ScrollHeader`, whose large title collapses at the top and o
   at `height - offset`, as `ScrollShadow`'s top fade does.
 - **The offset is clamped to where the page can rest**, so a pull to refresh, its settle and a bounce
   at either end are not scrolls.
+- **A body's first move is where it opens, not a scroll.** A list with an `initialScrollIndex`, or a
+  bar measured after the page has moved, goes from 0 to its offset in one step, and counting that
+  opened the page with no title and no back button. A finger loses one frame to this.
 - **A recycling list correcting itself is not a scroll.** Rows above the viewport that measure taller
   than estimated grow the content and the offset by the same amount, in one frame or the next. Rows
   below it grow the content and move nothing. Taking growth out of every move read a scroll down as
@@ -473,9 +476,10 @@ the first row is still leaving.
 - **`Screen.Navbar.BackButton` reaches the minimum touch target with `hitSlop`, not padding.** The
   glyph is 20pt, so the control tops itself up to 44pt (48dp under `isMaterialHitTarget`) without
   moving a pixel; a caller's own `hitSlop` wins.
-- **`Screen.Navbar.BackButton` takes an `onPress`.** This library has no
-  navigation dependency and must not gain one for a chevron. The app wires
-  `router.back()`. `Screen.Footer`'s `isFocused` prop is the same trade: an app
+- **`Screen.Navbar.BackButton` is handed its back.** This library has no
+  navigation dependency and must not gain one for a chevron. The app passes
+  `router.back()` once, as `DelacourProvider`'s `onBack`, or per button as
+  `onPress`. `Screen.Footer`'s `isFocused` prop is the same trade: an app
   with a router passes `useIsFocused()`, and without one the footer behaves as
   focused.
 

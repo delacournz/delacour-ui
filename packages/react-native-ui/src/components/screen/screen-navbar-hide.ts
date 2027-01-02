@@ -34,6 +34,8 @@ export type NavbarHideState = {
 	delta: number;
 	/** What the content grew by in the last frame with no move to match it. The move may be one frame late. */
 	growth: number;
+	/** Whether this body has moved since it arrived. Its first move is where it opens, not a scroll. */
+	hasMoved: boolean;
 	/** The last offset, within the range the page can rest in. */
 	offset: number;
 	/** Distance since the scroll last turned: positive down, negative up. */
@@ -46,6 +48,7 @@ export const NAVBAR_HIDE_REST: NavbarHideState = {
 	contentHeight: 0,
 	delta: 0,
 	growth: 0,
+	hasMoved: false,
 	isHidden: false,
 	offset: 0,
 	travel: 0,
@@ -60,6 +63,10 @@ export const NAVBAR_HIDE_REST: NavbarHideState = {
  * - **The top always has its bar.** Content starts below the bar, so hiding it
  *   within `reach` of the top would uncover an empty gap. A page that cannot
  *   scroll is always at the top.
+ * - **Where a page opens is not a scroll.** A list with an `initialScrollIndex`,
+ *   or a bar measured after the page has moved, jumps from 0 to its offset in one
+ *   step. So a body's first move only says where it starts. A finger loses the
+ *   one frame, which is a few points.
  * - **A list correcting itself is not a scroll.** When rows above the viewport
  *   turn out taller than estimated, a recycling list grows its content and moves
  *   its offset by the same amount, in one frame or the next. Rows below it grow
@@ -74,10 +81,14 @@ export function stepNavbarHide(previous: NavbarHideState, input: NavbarHideInput
 	const offset = Math.min(end, Math.max(0, scrollY));
 
 	if (bodyId !== previous.bodyId) {
-		return { bodyId, contentHeight, delta: 0, growth: 0, isHidden: false, offset, travel: 0 };
+		return { bodyId, contentHeight, delta: 0, growth: 0, hasMoved: false, isHidden: false, offset, travel: 0 };
 	}
 
 	const moved = offset - previous.offset;
+	if (!previous.hasMoved) {
+		return { ...previous, contentHeight, hasMoved: moved !== 0, isHidden: false, offset };
+	}
+
 	const grown = contentHeight - previous.contentHeight;
 	let delta = moved;
 	let growth = grown;
@@ -88,7 +99,7 @@ export function stepNavbarHide(previous: NavbarHideState, input: NavbarHideInput
 	}
 
 	if (!isEnabled || offset <= reach) {
-		return { bodyId, contentHeight, delta, growth, isHidden: false, offset, travel: 0 };
+		return { bodyId, contentHeight, delta, growth, hasMoved: true, isHidden: false, offset, travel: 0 };
 	}
 
 	let { isHidden, travel } = previous;
@@ -98,5 +109,5 @@ export function stepNavbarHide(previous: NavbarHideState, input: NavbarHideInput
 	if (!isHidden && travel >= NAVBAR_HIDE_DISTANCE) isHidden = true;
 	else if (isHidden && travel <= -NAVBAR_SHOW_DISTANCE) isHidden = false;
 
-	return { bodyId, contentHeight, delta, growth, isHidden, offset, travel };
+	return { bodyId, contentHeight, delta, growth, hasMoved: true, isHidden, offset, travel };
 }

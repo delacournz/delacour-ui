@@ -139,6 +139,21 @@ describe("stepNavbarHide", () => {
 		expect(run([{ bodyId: "other", scrollY: 1400 }]).isHidden).toBe(false);
 	});
 
+	test("a page that opens part-way down has its bar, and a scroll from there hides it", () => {
+		expect(run([1400]).isHidden).toBe(false);
+		expect(run([1400, ...drag(1400, 1440)]).isHidden).toBe(true);
+	});
+
+	test("a bar or a body measured after the page has scrolled leaves the bar shown", () => {
+		expect(run([{ reach: 56 }], { reach: 0, scrollY: 1000 }).isHidden).toBe(false);
+		const unmeasured = { contentHeight: 0, layoutHeight: 0, scrollY: 1000 };
+		expect(run([{ contentHeight: 3000, layoutHeight: 800 }], unmeasured).isHidden).toBe(false);
+	});
+
+	test("another body that then jumps to its own opening offset keeps the bar", () => {
+		expect(run([...drag(0, 1000), { bodyId: "other", scrollY: 0 }, 1400]).isHidden).toBe(false);
+	});
+
 	test("turned off, by a screen reader or the prop, it is shown and stays shown", () => {
 		expect(run([...drag(0, 1000), { isEnabled: false }]).isHidden).toBe(false);
 		expect(run(drag(0, 1000), { isEnabled: false }).isHidden).toBe(false);

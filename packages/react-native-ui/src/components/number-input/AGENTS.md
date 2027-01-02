@@ -93,7 +93,12 @@ Root plus `NumberInput.Field`, `.Decrement` and `.Increment`, and
   release, on a limit, when the stepper disables, and on unmount.
 - **A step reads the last committed value, not the last render.** A hold can
   outrun a controlled parent's re-render, so `latest` is a ref that each commit
-  writes and each render resets — a parent that rejects a change still wins.
+  writes. Each commit is numbered and renders once, and the render carrying the
+  newest number resets the ref and an untyped draft to the rendered value. So a
+  parent that refuses a change wins even when it does not render: the next step
+  starts from the value it kept, and a focused field goes back to showing it.
+  The cost: a parent that accepts late, after a save, looks the same as one that
+  refuses, so quick steps are lost until its value arrives. Set it at once.
 - **Haptics: one per step, a different one at a limit.** `selection` per applied
   step, `light` when a step reaches or bumps a bound — once, since the hold stops
   there. From tick 15 a repeat lands every 45ms, which reads as a buzz, so every
@@ -139,9 +144,11 @@ Root plus `NumberInput.Field`, `.Decrement` and `.Increment`, and
   resolved once on the root (`labels` prop, then `LabelsProvider`, then English) and shared through
   context. A stepper's own `accessibilityLabel` still wins. `resolveStepAnnouncement` takes the labels
   as a trailing parameter defaulting to English.
-- **A stepper declares `activate`.** VoiceOver's double-tap then runs the
-  stepper's handler rather than synthesising a touch the hold gesture would read
-  as a press-in with no press-out.
+- **A stepper wires its own screen reader activation**, through `Pressable`'s
+  `resolvePressableActivation`: `onAccessibilityTap` on iOS, a listed `activate` on
+  Android only. iOS never sends a double-tap to `activate`; listing it there only
+  put the word "activate" in the rotor and left the double-tap to a synthesised
+  touch on the hold gesture. At a limit the double-tap is swallowed.
 - **The keyboard follows what the value can hold.** Whole non-negative numbers
   get the digit pad, decimals the decimal pad. Neither iOS pad has a minus, so
   a field that can go negative falls back to numbers-and-punctuation there;

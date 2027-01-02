@@ -195,6 +195,10 @@
 				{
 					"from": "../button",
 					"to": "@registry/ui/button"
+				},
+				{
+					"from": "../text",
+					"to": "@registry/ui/text"
 				}
 			]
 		}

@@ -15,8 +15,7 @@
  */
 import { beforeAll, type Device, describe, expect, type Locator, type Screen, test } from "@delacour/warden-e2e";
 import { $ } from "bun";
-
-const ROUTES = "dlc-ui-playground://native-modals";
+import { IS_ANDROID, openNativeModals, touch } from "./helpers";
 
 /** Most of the screen's width, in each platform's units: points on iOS, pixels on Android. */
 const SWIPE_DISTANCE = { android: 800, ios: 330 } as const;
@@ -30,9 +29,6 @@ const DRAWN_SHARE = 0.01;
 
 const OPEN_ATTEMPTS = 3;
 const OPEN_TIMEOUT_MS = 4000;
-
-/** Read from the runner's environment, since a skip is decided before there is a device. */
-const IS_ANDROID = process.env.WARDEN_PLATFORM === "android";
 
 type Presentation = {
 	name: string;
@@ -49,31 +45,6 @@ const PRESENTATIONS: readonly Presentation[] = [
 ];
 
 test.use({ actionTimeout: 15_000, assertionTimeout: 8_000, launch: "none", systemAlerts: "accept", timeout: 150_000 });
-
-/**
- * Android 17 asks for this on a fresh install, over the dev launcher. The link to
- * Metro then closes the prompt and is dropped with it, so the app never loads.
- * Older versions have no such permission, and refuse the grant.
- */
-async function grantLocalNetwork(): Promise<void> {
-	if (!IS_ANDROID) return;
-	const { WARDEN_BUNDLE_ID: app = "nz.co.delacour.ui.playground", WARDEN_UDID: serial = "" } = process.env;
-	await $`adb -s ${serial} shell pm grant ${app} android.permission.ACCESS_LOCAL_NETWORK`.quiet().nothrow();
-}
-
-/**
- * Touches the middle of a control in an overlay, once its entrance has ended.
- *
- * At a point rather than with `tap()`, which refuses a control it thinks is
- * covered and decides that by tree order; overlays are ordered by `zIndex`.
- */
-async function touch(screen: Screen, device: Device, control: Locator): Promise<void> {
-	await control.waitFor();
-	await device.settle();
-	const box = await control.boundingBox();
-	if (box === null) throw new Error("the control has no frame");
-	await screen.tapAt({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
-}
 
 type Box = { x: number; y: number; width: number; height: number };
 
@@ -132,12 +103,7 @@ for (const { name, hasHost } of PRESENTATIONS) {
 		const id = (part: string) => `${name}-${part}`;
 
 		beforeAll(async ({ app, device, screen }) => {
-			await grantLocalNetwork();
-			// The home screen's own control. The dev launcher shows the app's name too, and
-			// a link opened while the launcher is still loading the bundle cancels the load.
-			await app.open({ wait: { timeout: 90_000, until: screen.getByTestId("theme-toggle") } });
-			await device.settle({ quietMs: 500, timeout: 5000 });
-			await device.openLink(ROUTES, { until: screen.getByTestId("present-modal"), waitMs: 20_000 });
+			await openNativeModals(app, device, screen, { until: "present-modal" });
 			if (name !== "pushed") {
 				// One press, then the wait. `tap({ until })` presses again when the route is slow
 				// to open, and by then a form sheet covers the button.

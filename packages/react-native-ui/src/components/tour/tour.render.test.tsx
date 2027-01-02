@@ -4,6 +4,7 @@ import { AccessibilityInfo } from "react-native";
 import { LabelsProvider } from "../../hooks/use-labels";
 import { fireEvent, renderWithProviders, screen } from "../../test/render";
 import { Button } from "../button";
+import { Text } from "../text";
 import { Tour, type TourProps } from "./tour";
 import { useTour } from "./tour.context";
 
@@ -53,6 +54,18 @@ describe("Tour", () => {
 	test("shows no card while closed", async () => {
 		await renderWithProviders(<Steps />);
 		expect(screen.queryByTestId("tour-card")).not.toBeOnTheScreen();
+	});
+
+	test("the view that hides the page is native from the start, so showing the page does not move it", async () => {
+		await renderWithProviders(
+			<Tour>
+				<Text testID="page">page</Text>
+			</Tour>
+		);
+		expect(screen.getByTestId("page").parent?.props).toMatchObject({
+			collapsable: false,
+			importantForAccessibility: "auto",
+		});
 	});
 
 	test("defaultOpen shows the first step announced as a header with position, title and description", async () => {

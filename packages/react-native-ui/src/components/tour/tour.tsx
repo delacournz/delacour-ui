@@ -213,6 +213,10 @@ function TourRoot({
 
 	// The app beneath is hidden from assistive technology only while a non-interactive tour covers
 	// it — an interactive tour's spotlit control has to stay reachable.
+	//
+	// The view that hides it is `collapsable={false}`, so it is native whether it hides the app or not.
+	// One that came and went would move the page to another native parent, and a field focused as the
+	// tour closed would lose the focus.
 	const isAppHidden = overlay !== null && !isInteractive;
 	const handleRequestClose = (): void => {
 		if (isDismissible) skip();
@@ -225,6 +229,7 @@ function TourRoot({
 					<View
 						accessibilityElementsHidden={isAppHidden}
 						className="grow"
+						collapsable={false}
 						importantForAccessibility={isAppHidden ? "no-hide-descendants" : "auto"}
 					>
 						{children}

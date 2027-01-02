@@ -96,7 +96,9 @@ imports an overlay never resolves it. The consequence is the same one thing to d
   Jest mock renders a portal in place, inside that `View`, so hiding it would hide the dialog too
   and every query for it would fail. The test kit sets the global `TELEPORT_INLINE` symbol to say
   so, and the provider then leaves the app visible. It is a symbol on `globalThis`, not an import, so
-  the test kit installs without Overlay. **Not for a modal drawn in the app.** A portal with
+  the test kit installs without Overlay. **The `View` is `collapsable={false}`**, so hiding and showing the
+  app never moves it in the native tree, which would take the focus from a field given it as the
+  overlay closes; `BottomSheetProvider`'s is the same. **Not for a modal drawn in the app.** A portal with
   `isInline`, or in any host but the root and the window layer (`isBesideApp`), may be inside that
   `View`, so it registers with `isInApp` and does not hide the app. Its host holds the screen reader
   instead: `accessibilityViewIsModal` on the host while a modal is open in it. It still stacks and takes the back button.

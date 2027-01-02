@@ -22,6 +22,8 @@ export default function NativeModalsLayout(): ReactElement {
 			<Stack.Screen name="full-screen" options={{ presentation: "fullScreenModal" }} />
 			<Stack.Screen name="form-sheet" options={FORM_SHEET} />
 			<Stack.Screen name="form-sheet-host" options={FORM_SHEET} />
+			<Stack.Screen name="focus" />
+			<Stack.Screen name="focus-modal" options={{ presentation: "modal" }} />
 		</Stack>
 	);
 }

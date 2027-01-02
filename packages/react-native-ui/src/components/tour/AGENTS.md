@@ -124,7 +124,9 @@ and a card beside it explains it; Next, Back and Skip move through the steps. Co
   a frame after the tour closes, once the `Modal` has gone.
 - **The app is hidden only in non-interactive mode** (`importantForAccessibility=
   "no-hide-descendants"` and `accessibilityElementsHidden` on the wrapper around `children`). An
-  interactive tour's spotlit control has to stay reachable.
+  interactive tour's spotlit control has to stay reachable. **The wrapper is `collapsable={false}`**,
+  so hiding and showing the page does not move it to another native parent, which would blur a field
+  focused as the tour closes. The playground's `focus` spec holds it on a device.
 - **Escape skips when dismissible**: Android back through the Modal's `onRequestClose`, VoiceOver's
   two-finger scrub through the card's `onAccessibilityEscape`, and a tap on the dim. With
   `isDismissible={false}` the dim still swallows touches but does nothing.

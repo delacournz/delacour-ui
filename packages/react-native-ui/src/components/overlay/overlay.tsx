@@ -132,12 +132,18 @@ function OverlayRoot({ children }: OverlayProviderProps): ReactElement {
 	// layer — does not hide it, since that would hide the modal too. Where teleport draws inline
 	// — the Jest mock does — every overlay is inside this view, so it stays
 	// visible.
+	//
+	// `collapsable={false}` keeps this a native view whether it hides the app or
+	// not. One that came and went would move the app to another native parent,
+	// and a field focused as a dialog closed would lose the focus. `onTouchStart`
+	// has the same effect today; this does not depend on it.
 	const isAppHidden = hidesAppContent(state) && !isTeleportInline();
 	const registry = (
 		<OverlayContext.Provider value={value}>
 			<NativeModalHostContext.Provider value={OverlayNativeModalHost}>
 				<View
 					accessibilityElementsHidden={isAppHidden}
+					collapsable={false}
 					importantForAccessibility={isAppHidden ? "no-hide-descendants" : "auto"}
 					onTouchStart={onTouchStart}
 					style={styles.fill}

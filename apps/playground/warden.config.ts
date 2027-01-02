@@ -39,6 +39,23 @@ const COMPONENTS_SPEC = {
 } satisfies WardenE2eSpec;
 
 /**
+ * Every overlay over every native modal presentation, on either platform:
+ * `warden e2e overlays --platform ios` or `--platform android`. By hand and
+ * before a release of anything under `overlay/`; CI has no simulator.
+ */
+const OVERLAYS_SUITE = {
+	app: { kind: "dev" },
+	isolate: "device",
+	metro: { launchArgs: DEV_MENU_OFF, prewarm: true, readyTimeout: "5m" },
+	project: "playground",
+	shutdown: "idle",
+	spec: { bundleId: BUNDLE_ID },
+	specsDir: "e2e/overlays",
+	unmapped: "run",
+	unmatched: "skip",
+} as const;
+
+/**
  * warden for the playground: the dev client `warden dev ios` installs, and the
  * `previews` suite `bun run previews` drives — one spec per component under
  * `e2e/previews/`, on the dev client against a Metro warden starts for the
@@ -85,6 +102,7 @@ export default {
 			unmatched: "skip",
 			unmapped: "run",
 		},
+		overlays: OVERLAYS_SUITE,
 		components: {
 			project: "playground",
 			specsDir: "e2e/components",

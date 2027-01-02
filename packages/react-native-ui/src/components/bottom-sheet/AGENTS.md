@@ -24,10 +24,10 @@ navigator. `DelacourProvider` cannot mount it without importing the engine. See
 | `bottom-sheet.variants.test.ts` | Every token the slots name exists in both themes; the rules below, pinned |
 | `bottom-sheet.render.test.tsx` | Mounted under Jest — trigger and Close open/shut it, defaultOpen, controlled isOpen, handle's adjustable role and escape, title, scrim semantics, parts outside the root throw, a fragment-wrapped handle, the app hidden under a modal sheet (scrim or not), panel modal and escape, trigger expanded, back left to an open overlay |
 | `bottom-sheet-trigger.tsx` | `BottomSheet.Trigger` — this library's `Pressable`, or `asChild` to donate the press |
-| `bottom-sheet-portal.tsx` | `BottomSheet.Portal` — the engine's portal, plus whether it teleports to `"root"` |
+| `bottom-sheet-portal.tsx` | `BottomSheet.Portal` — the engine's portal, in the host the overlay layer resolves; joins the overlay registry when opened over a dialog |
 | `bottom-sheet-overlay.tsx` | `BottomSheet.Overlay` — the engine's scrim in `bg-overlay`, opacity 1; the scrim: visual and touch only. Blocks touches in any colour, `bg-transparent` included: the engine's touch blocker |
 | `bottom-sheet-provider.tsx` | `BottomSheetProvider` — the engine's provider, sharing teleport with `OverlayProvider`, hiding the app under a modal sheet |
-| `bottom-sheet-modal.context.tsx` | **Leaf.** The modal-sheet registry context, the root-host context and `useHideAppWhileModal` |
+| `bottom-sheet-modal.context.tsx` | **Leaf.** The modal-sheet registry context, the host context and `useHoldScreenReader` |
 | `bottom-sheet-container.tsx` | `BottomSheet.Container` — the panel; writes `Background` and `Handle` when the caller writes neither |
 | `bottom-sheet-background.tsx` | `BottomSheet.Background` — `bg-popover`, top corners rounded, every corner when detached |
 | `bottom-sheet-handle.tsx` | `BottomSheet.Handle` — the engine's row with the pill inside it |
@@ -65,7 +65,7 @@ could reach.
 </BottomSheet>
 
 <BottomSheetProvider />          // once, in the app root
-<BottomSheet.Host name="modal" /> // last in a native modal screen
+<Overlay.Host>…</Overlay.Host>   // around a native modal with no Screen in it
 ```
 
 `Container` is the panel that moves; `Content` is the static body inside it.
@@ -142,8 +142,9 @@ read those before touching behaviour, because behaviour is not here.
   separate registries, and `BackHandler` calls the newest listener first. The
   engine re-subscribes when its methods change, so after a parent render the
   sheet's listener is newer than a dialog's. The root turns `closeOnBack` off
-  while `topOverlay()` of the `OverlayProvider` registry is set, so back closes
-  the dialog and not the sheet under it.
+  while `topOverlay()` of the `OverlayProvider` registry is an entry other than the
+  sheet's own, so back closes the dialog and not the sheet under it. A sheet opened
+  from a dialog is that top entry, so it closes first.
 - **`Footer.sticky` defaults to `false`**, matching `Screen.Footer`, and this is
   the one engine default the skin overrides. A pinned footer takes
   `padding={BOTTOM_SHEET_FOOTER_PADDING}` through the engine's prop rather
@@ -152,19 +153,28 @@ read those before touching behaviour, because behaviour is not here.
   the test asserts it carries no vertical padding.
 - **A modal sheet hides the app from screen readers, scrim or not.** The engine's
   panel `accessibilityViewIsModal` hides only its siblings in the teleport host,
-  not the app, and sheets are not in `OverlayProvider`'s registry. So while a
+  not the app, and a sheet is in `OverlayProvider`'s registry only when opened over an overlay. So while a
   sheet is open, `modal` (the engine's root prop, default true) and the top of its
-  host, and presented in the `"root"` host, `Container` registers with
+  host, and presented beside the app (the `"root"` host or the window layer), `Container` registers with
   `BottomSheetProvider`, which sets `accessibilityElementsHidden` and
   `importantForAccessibility="no-hide-descendants"` on the view around its
-  children. The `"root"` host draws beside that view, so the sheet stays
-  reachable. An inline sheet, a sheet in another `BottomSheet.Host` (inside the
-  app view), `modal={false}` and an `Overlay` with `enableTouchThrough` (the
+  children. Both draw beside that view, so the sheet stays
+  reachable. A sheet in an `Overlay.Host` holds that host instead. An inline sheet, a
+  sheet in a `BottomSheet.Host` (inside the app view), `modal={false}` and an `Overlay` with `enableTouchThrough` (the
   overlay registers its kind with the engine, which makes the sheet non-modal)
   do not hide anything. Under Jest's
   inline teleport (`isTeleportInline()`) it hides nothing, as `OverlayProvider`
   does. Focus in (title) and out (trigger), the escape scrub and the trigger's
   `expanded` state are the engine's; see its components `AGENTS.md`. On Android the engine returns focus to the trigger 120ms after the close settles, so this provider has un-hidden the app by then.
+- **A sheet draws where a dialog written in its place would.** `Portal` resolves its host
+  through `overlay/`'s `useOverlayHost`, so a sheet in a native modal draws in the
+  modal with nothing written — see [Hosts](../overlay/AGENTS.md#hosts). `hostName` and an
+  enclosing `BottomSheet.Host` still win (`explicitSheetHost`). It needs `OverlayProvider`: under
+  `BottomSheetProvider` alone a sheet goes to the engine's nearest host, as before.
+- **A sheet opened over a dialog draws over it.** While an overlay is up, an opening sheet
+  registers with it, under the id `BottomSheetRoot` puts in `BottomSheetOverlayIdContext`, and
+  takes its `zIndex`. A sheet opened first stays under
+  the dialog that comes after.
 - **The overlay's opacity is 1**, because `--overlay` carries its own alpha and
   the two theme variants carry different ones. `BOTTOM_SHEET_OVERLAY_OPACITY`
   and `BOTTOM_SHEET_BACKDROP_INDICES` restate the engine's defaults so a test

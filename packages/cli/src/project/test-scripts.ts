@@ -3,6 +3,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import type { ResolvedConfig } from "../config/resolve";
 import type { TestRunner } from "../registry/test-runner";
+import { indentOf } from "./jsonc";
 
 /**
  * The `package.json` scripts that run the copied tests, added when tests are copied.
@@ -105,9 +106,4 @@ function testDirectories(config: ResolvedConfig, root: string): string[] {
 
 function escapeRegex(text: string): string {
 	return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-/** The indent the file already uses, so the patched `package.json` diffs as a few lines. */
-function indentOf(raw: string): string {
-	return /^([ \t]+)"/m.exec(raw)?.[1] ?? "\t";
 }

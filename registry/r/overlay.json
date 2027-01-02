@@ -9,13 +9,15 @@
 	],
 	"registryDependencies": [
 		"tv",
-		"use-modal-accessibility"
+		"use-modal-accessibility",
+		"use-native-modal"
 	],
 	"dependencies": [
 		"tailwind-variants"
 	],
 	"expoDependencies": [
 		"react-native-reanimated",
+		"react-native-screens",
 		"react-native-teleport",
 		"react-native-worklets"
 	],
@@ -35,6 +37,22 @@
 		{
 			"path": "packages/react-native-ui/src/components/overlay/index.ts",
 			"target": "overlay/index.ts",
+			"namespace": "ui"
+		},
+		{
+			"path": "packages/react-native-ui/src/components/overlay/overlay-host-view.tsx",
+			"target": "overlay/overlay-host-view.tsx",
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../hooks/use-native-modal",
+					"to": "@registry/hooks/use-native-modal"
+				}
+			]
+		},
+		{
+			"path": "packages/react-native-ui/src/components/overlay/overlay-host.ts",
+			"target": "overlay/overlay-host.ts",
 			"namespace": "ui"
 		},
 		{
@@ -68,6 +86,11 @@
 			"namespace": "ui"
 		},
 		{
+			"path": "packages/react-native-ui/src/components/overlay/overlay-window.tsx",
+			"target": "overlay/overlay-window.tsx",
+			"namespace": "ui"
+		},
+		{
 			"path": "packages/react-native-ui/src/components/overlay/overlay.context.tsx",
 			"target": "overlay/overlay.context.tsx",
 			"namespace": "ui"
@@ -75,7 +98,13 @@
 		{
 			"path": "packages/react-native-ui/src/components/overlay/overlay.tsx",
 			"target": "overlay/overlay.tsx",
-			"namespace": "ui"
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../hooks/use-native-modal",
+					"to": "@registry/hooks/use-native-modal"
+				}
+			]
 		},
 		{
 			"path": "packages/react-native-ui/src/components/overlay/overlay.variants.ts",
@@ -92,6 +121,17 @@
 			"path": "packages/react-native-ui/src/components/overlay/use-overlay-back-handler.ts",
 			"target": "overlay/use-overlay-back-handler.ts",
 			"namespace": "ui"
+		},
+		{
+			"path": "packages/react-native-ui/src/components/overlay/use-overlay-host.ts",
+			"target": "overlay/use-overlay-host.ts",
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../hooks/use-native-modal",
+					"to": "@registry/hooks/use-native-modal"
+				}
+			]
 		},
 		{
 			"path": "packages/react-native-ui/src/components/overlay/use-overlay-modal-accessibility.ts",
@@ -111,6 +151,11 @@
 		}
 	],
 	"tests": [
+		{
+			"path": "packages/react-native-ui/src/components/overlay/overlay-host.test.ts",
+			"target": "overlay/overlay-host.test.ts",
+			"namespace": "ui"
+		},
 		{
 			"path": "packages/react-native-ui/src/components/overlay/overlay-presence.test.ts",
 			"target": "overlay/overlay-presence.test.ts",
@@ -141,6 +186,41 @@
 	],
 	"renderTests": [
 		{
+			"path": "packages/react-native-ui/src/components/overlay/overlay-host.render.test.tsx",
+			"target": "overlay/overlay-host.render.test.tsx",
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../hooks/use-native-modal",
+					"to": "@registry/hooks/use-native-modal"
+				},
+				{
+					"from": "../../lib/native-modal",
+					"to": "@registry/lib/native-modal"
+				},
+				{
+					"from": "../../test/render",
+					"to": "@registry/lib/test/render"
+				},
+				{
+					"from": "../bottom-sheet",
+					"to": "@registry/ui/bottom-sheet"
+				},
+				{
+					"from": "../dialog",
+					"to": "@registry/ui/dialog"
+				},
+				{
+					"from": "../image-viewer",
+					"to": "@registry/ui/image-viewer"
+				},
+				{
+					"from": "../screen",
+					"to": "@registry/ui/screen"
+				}
+			]
+		},
+		{
 			"path": "packages/react-native-ui/src/components/overlay/overlay.render.test.tsx",
 			"target": "overlay/overlay.render.test.tsx",
 			"namespace": "ui",
@@ -153,6 +233,11 @@
 		}
 	],
 	"renderTestRegistryDependencies": [
+		"bottom-sheet",
+		"dialog",
+		"image-viewer",
+		"native-modal",
+		"screen",
 		"test-kit"
 	],
 	"renderTestDependencies": [

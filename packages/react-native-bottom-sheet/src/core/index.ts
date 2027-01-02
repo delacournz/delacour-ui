@@ -73,7 +73,12 @@ export {
 	type SheetOverlayKind,
 } from "./modal-accessibility";
 export { type ErrorResult, err, ok, type Result, type SuccessResult } from "./result";
-export { type ContentPanInput, contentPanDrivesSheet, shouldLockScroll } from "./scroll/scroll-lock";
+export {
+	type ContentPanInput,
+	contentPanDrivesSheet,
+	resolveDecelerationRate,
+	shouldLockScroll,
+} from "./scroll/scroll-lock";
 export {
 	type ListDragInput,
 	type ListOwnsReleaseInput,

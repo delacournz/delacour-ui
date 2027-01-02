@@ -46,7 +46,7 @@ export type RadioIndicatorProps = Omit<ViewProps, "children"> & {
  * `System` snapping straight to the target is exactly the right degradation.
  */
 export function RadioIndicator({ className, children, dotProps, ...props }: RadioIndicatorProps): ReactElement {
-	const { size, variant, isSelected, isInvalid } = useRadioPart("Radio.Indicator");
+	const { size, variant, isSelected, isInvalid, isDisabled } = useRadioPart("Radio.Indicator");
 	// Seeded from the current state rather than from zero, so a group that mounts
 	// with a selection does not animate every dot in on its first paint.
 	const progress = useSharedValue(isSelected ? 1 : 0);
@@ -62,7 +62,7 @@ export function RadioIndicator({ className, children, dotProps, ...props }: Radi
 		transform: [{ scale: progress.value }],
 	}));
 
-	const slots = radioVariants({ isInvalid, isSelected, size, variant });
+	const slots = radioVariants({ isDisabled, isInvalid, isSelected, size, variant });
 
 	const renderChildren = () => {
 		if (typeof children === "function") {

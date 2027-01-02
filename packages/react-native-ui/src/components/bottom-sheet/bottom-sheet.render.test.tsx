@@ -9,7 +9,7 @@ import { Overlay, OverlayProvider } from "../overlay";
 import { TELEPORT_INLINE } from "../overlay/overlay-teleport";
 import { Text } from "../text";
 import { BottomSheet, type BottomSheetProps } from "./bottom-sheet";
-import { teleportsToRoot } from "./bottom-sheet-portal";
+import { explicitSheetHost } from "./bottom-sheet-portal";
 import { BottomSheetProvider } from "./bottom-sheet-provider";
 
 function Providers({ children }: { children: ReactNode }): ReactElement {
@@ -328,11 +328,11 @@ describe("BottomSheetProvider and screen readers", () => {
 		});
 	});
 
-	test("only a portal teleported to the root host counts", () => {
-		expect(teleportsToRoot({ inline: false, hostName: undefined, nearest: "root" })).toBe(true);
-		expect(teleportsToRoot({ inline: true, hostName: undefined, nearest: "root" })).toBe(false);
-		expect(teleportsToRoot({ inline: false, hostName: undefined, nearest: null })).toBe(false);
-		expect(teleportsToRoot({ inline: false, hostName: "modal", nearest: "root" })).toBe(false);
+	test("a hostName or a BottomSheet.Host is kept; the root leaves the choice to the overlay layer", () => {
+		expect(explicitSheetHost({ hostName: "mine", nearest: "root" })).toBe("mine");
+		expect(explicitSheetHost({ hostName: undefined, nearest: "modal" })).toBe("modal");
+		expect(explicitSheetHost({ hostName: undefined, nearest: "root" })).toBeUndefined();
+		expect(explicitSheetHost({ hostName: undefined, nearest: null })).toBeUndefined();
 	});
 });
 

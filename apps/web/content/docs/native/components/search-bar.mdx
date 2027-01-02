@@ -30,7 +30,7 @@ export default function Example() {
 
 ## Debounce and submit
 
-`onDebouncedChange` fires `debounce` ms after the last keystroke, at once on the search key, and with `""` at once on clear or Cancel.
+`onDebouncedChange` fires `debounce` ms after the last keystroke, at once on the search key, and with `""` at once on clear or Cancel. Change `value` yourself while a search is waiting, and the new text replaces the waiting one and the wait restarts. If your handler leaves `value` unchanged — it trims a trailing space, say — the typed text is still reported. Change `debounce` while a search is waiting, and that search keeps its original wait; the next change uses the new one.
 
 <Preview id="search-bar/debounced-filter-list" />
 
@@ -46,7 +46,7 @@ export default function Example() {
 
 ## Cancel modes
 
-`cancel` is `focus` by default; `always` keeps the action on screen and `never` leaves the field the full width.
+`cancel` is `focus` by default; `always` keeps the action on screen and `never` leaves the field the full width. On a read-only field, Cancel keeps the text and only dismisses the keyboard.
 
 <Preview id="search-bar/with-cancel" />
 

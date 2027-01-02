@@ -41,7 +41,7 @@ actually landed on, after any flip.
 | `popover.variants.test.ts` | Slots, `isUnstyled`, tokens in both themes, the arrow inset against `--radius` |
 | `popover.render.test.tsx` | Mounted under Jest — open/close and `onOpenChange`, controlled and uncontrolled, trigger `expanded` state, dialog label, Close parts, Anchor, outside-root errors. Placement is not reachable: Jest has no layout, `measureInWindow` never reports |
 | `use-anchor-measure.ts` | **Leaf.** `useAnchorMeasure` — `measureInWindow` on enable and on window-size change |
-| `use-anchored-content.ts` | **Leaf.** `useAnchoredContent` — the off-screen measure frame, the resolve, presence, the animated style |
+| `use-anchored-content.ts` | **Leaf.** `useAnchoredContent` — the off-screen measure frame, the resolve against the overlay host's own frame, presence, the animated style |
 | `popover-arrow.tsx` | **Leaf.** `AnchoredArrow` (placement passed in) and `Popover.Arrow` (placement read from the panel) |
 | `popover-trigger.tsx` | `Popover.Trigger` — `Pressable`, or `asChild` to donate the press; the default anchor |
 | `popover-anchor.tsx` | `Popover.Anchor` — a non-collapsing `View`, or `asChild` |

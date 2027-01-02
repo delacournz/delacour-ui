@@ -131,6 +131,9 @@ is part of the context's own shape, so it lives beside it.
   between stops on the *next* stop in the direction asked rather than a whole
   step past it. Five buttons would make a screen-reader user visit every star to
   learn one number.
+- **A double-tap on the stars does nothing.** Unanswered, both platforms turn it into a touch at the
+  centre, and the rating jumped to its middle star. `wireActivation` answers and drops it
+  ([`Pressable`](../pressable/AGENTS.md)).
 - **A read-only rating is an `image` with the same value** — something to read,
   not something to set, and no actions.
 - **`Rating.Output` is hidden from assistive technology**, because the row already

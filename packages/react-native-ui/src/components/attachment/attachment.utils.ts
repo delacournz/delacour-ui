@@ -358,12 +358,11 @@ export type AttachmentAccessibilityAction = {
  * Remove and retry are actions on the one element rather than elements of their
  * own: iOS folds every descendant of an accessible view into it, so a button
  * inside could never be reached by swipe. The press target is a child of the
- * root rather than the root, so `activate` and `longpress` are declared here
- * too and routed to the handlers.
+ * root rather than the root, so `longpress` is declared here too and routed to
+ * the handler. The double-tap is not listed here: `wireActivation` adds it.
  */
 export function resolveAttachmentActions({
 	status,
-	hasPress,
 	hasLongPress,
 	hasRemove,
 	hasRetry,
@@ -371,7 +370,6 @@ export function resolveAttachmentActions({
 	labels = DELACOUR_DEFAULT_LABELS.attachment,
 }: {
 	status: AttachmentStatus;
-	hasPress?: boolean;
 	hasLongPress?: boolean;
 	hasRemove?: boolean;
 	hasRetry?: boolean;
@@ -379,7 +377,6 @@ export function resolveAttachmentActions({
 	labels?: AttachmentLabels;
 }): AttachmentAccessibilityAction[] {
 	const actions: AttachmentAccessibilityAction[] = [];
-	if (hasPress) actions.push({ name: "activate" });
 	if (hasLongPress) actions.push({ name: "longpress" });
 	if (hasRetry && status.type === "error") actions.push({ label: labels.retryUpload, name: "retry" });
 	if (hasRemove) actions.push({ label: removeLabel, name: "remove" });

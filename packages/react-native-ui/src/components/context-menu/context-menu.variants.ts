@@ -42,11 +42,11 @@ export const CONTEXT_MENU_PREVIEW_MS = 160;
 /** The label a screen reader reads for the long-press action. */
 export const CONTEXT_MENU_SHOW_LABEL = DELACOUR_DEFAULT_LABELS.contextMenu.show;
 
-/** The trigger's screen-reader actions: `activate`, and `longpress` named by `labels.show`. */
+/** The trigger's listed screen-reader action, `longpress` named by `labels.show`. `wireActivation` adds the double-tap. */
 export function resolveContextMenuActions(
 	labels: ContextMenuLabels = DELACOUR_DEFAULT_LABELS.contextMenu
 ): ReadonlyArray<{ name: string; label?: string }> {
-	return [{ name: "activate" }, { label: labels.show, name: "longpress" }];
+	return [{ label: labels.show, name: "longpress" }];
 }
 
 export const CONTEXT_MENU_ACCESSIBILITY_ACTIONS = resolveContextMenuActions();

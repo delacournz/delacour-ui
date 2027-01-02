@@ -4,6 +4,7 @@ import Animated, { useAnimatedStyle, useDerivedValue, withSpring } from "react-n
 import { IconChevronGrabberHorizontal, IconChevronGrabberVertical } from "../../icons/central";
 import { cn } from "../../lib/cn";
 import { Icon } from "../icon";
+import { wireActivation } from "../pressable/wire-activation";
 import { useComparePart } from "./compare.context";
 import {
 	COMPARE_GRAB_SCALE,
@@ -93,7 +94,6 @@ export function CompareHandle({ className, children, testID }: CompareHandleProp
 
 	return (
 		<Animated.View
-			accessibilityActions={ACCESSIBILITY_ACTIONS}
 			accessibilityLabel={accessibilityLabel}
 			accessibilityRole="adjustable"
 			accessibilityState={{ disabled: isDisabled }}
@@ -105,7 +105,11 @@ export function CompareHandle({ className, children, testID }: CompareHandleProp
 			}}
 			accessible
 			className={classes.handle}
-			onAccessibilityAction={handleAccessibilityAction}
+			{...wireActivation({
+				actions: ACCESSIBILITY_ACTIONS,
+				isWired: !isDisabled,
+				onAction: handleAccessibilityAction,
+			})}
 			style={[bandStyle, isVertical ? BAND_HEIGHT : BAND_WIDTH]}
 			testID={testID}
 		>

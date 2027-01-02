@@ -133,7 +133,8 @@ parts: `Background`, `Node`, `Handle`, `Edge`, `Group`, `Controls`, `MiniMap`, a
   with `selected` state and actions for everything a finger can do: activate (when `onPress`),
   move up/down/left/right by `accessibilityMoveStep` (when draggable), one "Connect …" per valid
   pairing of its source handles with another node's target handles, and delete (when
-  `onDelete`). Each reports through the same callback the gesture uses.
+  `onDelete`). Each reports through the same callback the gesture uses. A double-tap is
+  `activate` on Android and `onAccessibilityTap` on iOS, where the labelled entry is only a rotor item.
 - **Connect actions are opaque names** (`connect-0`) mapped back to connections, so an id with a
   space or colon never has to survive a round trip through an action name.
 - **A group is one stop, and its children are not inside it.** The box draws as a sibling of its

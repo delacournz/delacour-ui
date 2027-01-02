@@ -15,6 +15,7 @@ import { useCalmMotion } from "../../hooks/use-calm-motion";
 import { useLabels } from "../../hooks/use-labels";
 import { warnInteractiveChildInAccessible } from "../../lib/interactive-child";
 import type { MessageLabels } from "../../lib/labels";
+import { wireActivation } from "../pressable/wire-activation";
 import { type MessageContextValue, MessageProvider } from "./message.context";
 import type { MessageStatus } from "./message.types";
 import {
@@ -183,7 +184,7 @@ function MessageRoot({
 	const actions = resolveMessageAccessibilityActions(
 		{
 			hasLongPress: onLongPress !== undefined,
-			hasPress: onPress !== undefined,
+			hasPress: false,
 			hasRetry: onRetry !== undefined && status?.type === "failed",
 		},
 		labels
@@ -201,12 +202,16 @@ function MessageRoot({
 	const accessibility = isCompound
 		? { accessible: false }
 		: {
-				accessibilityActions: actions.length > 0 ? actions : undefined,
 				accessibilityLabel: label || undefined,
 				accessibilityRole: onPress ? ("button" as const) : ("text" as const),
 				accessibilityState: { selected: isSelected },
 				accessible: true,
-				onAccessibilityAction,
+				...wireActivation({
+					actions: actions.length > 0 ? actions : undefined,
+					isWired: onPress !== undefined,
+					onAction: onAccessibilityAction,
+					onActivate: onPress,
+				}),
 			};
 
 	return (

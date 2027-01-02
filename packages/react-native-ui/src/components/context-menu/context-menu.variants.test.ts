@@ -124,16 +124,12 @@ describe("resolveContextMenuAccessibility", () => {
 		expect(resolveContextMenuAccessibility({ hasPress: false, isDisabled: false, isOpen: false }).role).toBe("none");
 	});
 
-	test("offers activate and a labelled long-press", () => {
-		expect(CONTEXT_MENU_ACCESSIBILITY_ACTIONS).toEqual([
-			{ name: "activate" },
-			{ label: "Show menu", name: "longpress" },
-		]);
+	test("offers a labelled long-press, and leaves the double-tap to wireActivation", () => {
+		expect(CONTEXT_MENU_ACCESSIBILITY_ACTIONS).toEqual([{ label: "Show menu", name: "longpress" }]);
 	});
 
 	test("resolveContextMenuActions names the long-press from labels", () => {
 		expect(resolveContextMenuActions({ show: "Menü anzeigen" })).toEqual([
-			{ name: "activate" },
 			{ label: "Menü anzeigen", name: "longpress" },
 		]);
 		expect(resolveContextMenuActions()).toEqual(CONTEXT_MENU_ACCESSIBILITY_ACTIONS);

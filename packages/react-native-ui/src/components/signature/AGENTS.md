@@ -139,11 +139,13 @@ standalone SVG document, or as a PNG.
 - **`type` is on the pad itself.** Whenever `onRequestAlternative` is set, drawn or
   empty, the pad lists a `type` custom action after undo, redo and clear. A screen
   reader user then does not have to hunt for the link in the toolbar.
-- **On iOS a double tap never draws.** With nothing answering `accessibilityActivate`,
-  UIKit synthesises a touch at the element's centre, and the pan, which starts a stroke
-  on touch-down, would leave a dot. An interactive pad therefore always answers the
-  double tap, doing nothing when there is no route. Double-tap-and-hold still passes
-  a held touch through, which is how a screen reader user draws.
+- **A double tap never draws.** Unanswered, both platforms send a touch to the element's
+  centre, and the pan, which starts a stroke on touch-down, would leave a dot. An
+  interactive pad therefore always answers the double tap — `onAccessibilityTap` on iOS, a
+  listed `activate` on Android — doing nothing when there is no route. Double-tap-and-hold still passes
+  a held touch through, which is how a screen reader user draws. The swallowed `activate` is labelled
+  (`drawAction`), so TalkBack says "Double-tap to draw, keeping your finger down" and not
+  "Double-tap to activate".
 - **A `Field`'s validity is spoken through the hint.** React Native 0.88 has no
   `aria-invalid`, so "Invalid: <error>" and the description lead the hint, through
   `useFieldControlAccessibility`, and "required" ends the name. A caller's

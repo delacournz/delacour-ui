@@ -1,6 +1,7 @@
 import { BottomSheetProvider } from "@delacour/react-native-bottom-sheet";
-import { describe, expect, jest, test } from "@jest/globals";
+import { afterEach, describe, expect, jest, test } from "@jest/globals";
 import type { ReactElement, ReactNode } from "react";
+import { Platform } from "react-native";
 import { getAnimatedStyle as getAnimatedStyleUntyped } from "react-native-reanimated";
 import { LabelsProvider } from "../../hooks/use-labels";
 import { fireEvent, renderWithProviders, screen, waitFor } from "../../test/render";
@@ -433,5 +434,44 @@ describe("ColorPicker", () => {
 
 		await waitFor(() => expect(opacity()).toBe(1));
 		if (props.onLayout) expect(props.onLayout.mock.calls).toEqual([[first], [second]]);
+	});
+});
+
+describe("ColorPicker.Area and a screen reader's double-tap", () => {
+	const originalOS = Platform.OS;
+	const setPlatform = (os: typeof Platform.OS): void => {
+		Object.defineProperty(Platform, "OS", { configurable: true, get: () => os });
+	};
+	afterEach(() => setPlatform(originalOS));
+
+	test.each(["ios", "android"] as const)("%s: a double-tap is answered and changes nothing", async (os) => {
+		setPlatform(os);
+		const onChange = jest.fn();
+		await renderWithProviders(<Picker onValueChange={onChange} onValueCommit={onChange} />);
+		const control = screen.getByRole("adjustable", { name: AREA });
+		if (os === "ios") {
+			expect(control.props.onAccessibilityTap).toEqual(expect.any(Function));
+			await fireEvent(control, "accessibilityTap");
+		} else {
+			expect(control.props.accessibilityActions).toContainEqual({ name: "activate" });
+			await fireEvent(control, "accessibilityAction", { nativeEvent: { actionName: "activate" } });
+		}
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	test("Android: `activate` on the hue track is not taken for a step down", async () => {
+		setPlatform("android");
+		const onChange = jest.fn();
+		await renderWithProviders(<Picker onValueChange={onChange} onValueCommit={onChange} />);
+		const hue = screen.getByRole("adjustable", { name: "Hue" });
+		expect(hue.props.accessibilityActions).toContainEqual({ name: "activate" });
+		await adjust("Hue", "activate");
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	test("iOS: the hue track answers a double-tap", async () => {
+		setPlatform("ios");
+		await renderWithProviders(<Picker />);
+		expect(screen.getByRole("adjustable", { name: "Hue" }).props.onAccessibilityTap).toEqual(expect.any(Function));
 	});
 });

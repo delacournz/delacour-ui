@@ -992,6 +992,8 @@ export type SignatureLabels = {
 	placeholder: string;
 	/** Read after the name while the pad takes input. */
 	drawHint: string;
+	/** Completes TalkBack's "Double-tap to …" on a pad with no typed-name route: only a held second tap draws. */
+	drawAction: string;
 	/** Read before `drawHint` while a double tap opens the typed-name route. */
 	typeHint: string;
 	undo: string;
@@ -1034,6 +1036,8 @@ export type SketchLabels = {
 	swatchToken: (token: string) => string;
 	/** A colour swatch's name when its colour is a literal and has no speakable name; `position` is one-based: "Colour 2 of 5". */
 	swatchPosition: (position: number, count: number) => string;
+	/** Completes TalkBack's "Double-tap to …" on the canvas: only a held second tap draws. */
+	drawAction: string;
 	/** The undo button's name, and the canvas' undo action. */
 	undo: string;
 	/** The canvas' clear action. */
@@ -2011,6 +2015,7 @@ export const DELACOUR_DEFAULT_LABELS: DelacourLabels = {
 		drawn: (name, strokes) => `${name}, drawn, ${strokes} ${plural(strokes, "stroke", "strokes")}`,
 		placeholder: "Sign here",
 		drawHint: "Double tap and hold, then drag to draw.",
+		drawAction: "draw, keeping your finger down",
 		typeHint: "Double tap to type your name instead.",
 		undo: "Undo",
 		redo: "Redo",
@@ -2028,6 +2033,7 @@ export const DELACOUR_DEFAULT_LABELS: DelacourLabels = {
 			markCount === 0 ? "Drawing, empty" : `Drawing, ${markCount} ${plural(markCount, "mark", "marks")}`,
 		swatchToken: (token) => token.charAt(0).toUpperCase() + token.slice(1),
 		swatchPosition: (position, count) => `Colour ${position} of ${count}`,
+		drawAction: "draw, keeping your finger down",
 		undo: "Undo",
 		clear: "Clear",
 		undone: "Undone",

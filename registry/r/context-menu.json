@@ -90,6 +90,10 @@
 				{
 					"from": "../pressable/pressable",
 					"to": "@registry/ui/pressable/pressable"
+				},
+				{
+					"from": "../pressable/wire-activation",
+					"to": "@registry/ui/pressable/wire-activation"
 				}
 			]
 		},

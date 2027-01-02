@@ -102,6 +102,7 @@ export function FlipCardFaceBody({
 			className={classes.wrapper}
 			importantForAccessibility={isHidden ? "no-hide-descendants" : "auto"}
 			onAccessibilityAction={isElement ? handleAction : undefined}
+			onAccessibilityTap={isElement && !isDisabled && trigger !== "manual" ? flip : undefined}
 			pointerEvents={isHidden ? "none" : "auto"}
 			style={[BACKFACE_STYLE, animatedStyle]}
 		>

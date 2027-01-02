@@ -67,6 +67,10 @@
 				{
 					"from": "../icon",
 					"to": "@registry/ui/icon"
+				},
+				{
+					"from": "../pressable/wire-activation",
+					"to": "@registry/ui/pressable/wire-activation"
 				}
 			]
 		},

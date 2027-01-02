@@ -12,6 +12,7 @@
 		"announce",
 		"icon",
 		"icons",
+		"interactive-child",
 		"labels",
 		"overlay",
 		"pressable",
@@ -98,7 +99,13 @@
 		{
 			"path": "packages/react-native-ui/src/components/toast/toast-content.tsx",
 			"target": "toast/toast-content.tsx",
-			"namespace": "ui"
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../lib/interactive-child",
+					"to": "@registry/lib/interactive-child"
+				}
+			]
 		},
 		{
 			"path": "packages/react-native-ui/src/components/toast/toast-description.tsx",

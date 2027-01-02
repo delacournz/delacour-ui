@@ -107,7 +107,8 @@ export type ToastVariantProps = VariantProps<typeof toastVariants>;
  *
  * An explicit, sane `duration` wins. Without one a loading toast stays until
  * it is updated, one with an action gets 6000 and anything else 4000. Under a
- * screen reader a timed toast is stretched to at least 10000.
+ * screen reader a timed toast is stretched to at least 10000, and one with an
+ * action and no `duration` stays until answered: the action can be many stops away.
  */
 export function resolveToastDuration(
 	options: { duration?: number; hasAction?: boolean; isLoading?: boolean },
@@ -117,6 +118,7 @@ export function resolveToastDuration(
 	let resolved: number;
 	if (duration !== undefined && Number.isFinite(duration) && duration >= 0) resolved = duration;
 	else if (duration === undefined && options.isLoading) resolved = 0;
+	else if (duration === undefined && options.hasAction && isScreenReaderEnabled) resolved = 0;
 	else resolved = options.hasAction ? TOAST_DURATION.withAction : TOAST_DURATION.default;
 
 	if (resolved === 0) return 0;

@@ -212,10 +212,14 @@ toast.show({
 Every toast is announced as it appears — its title, then its description — and again when it is
 updated, so a promise toast is read out loading and then done. A warning or a failure interrupts
 what is being read. With VoiceOver or TalkBack on, a toast stays at least ten seconds, long enough
-to be read in full.
+to be read in full, and one with an action and no `duration` stays until it is answered or dismissed.
 
-A toast never takes focus. It is one element: its action is the element's activate action, and
-dismissing it is the escape gesture or the "Dismiss" action. The words it speaks ("Dismiss", "Action" and the title-then-description sentence) are `labels.toast`, set through `DelacourProvider`'s `labels` or a `Toast`'s own `labels` prop; toasts shown with `toast()` take them from the provider. A failure is announced as an alert.
+A toast never takes focus. A screen reader finds the title and description as one message, then the
+action, then the close button. The escape gesture hides the toast from any of them, and so does the
+message's "Dismiss" action. In a toast you compose yourself, put the message in `Toast.Content`, which carries
+the live region, and keep the controls outside it. A label, hint, role, state, value, live region or
+action set on `Toast` goes to the message. Pass `duration: 0` if it has an action: the viewport cannot
+see one inside `render`, so with a screen reader on the toast would leave after ten seconds. The words it speaks ("Dismiss", "Action" and the title-then-description sentence) are `labels.toast`, set through `DelacourProvider`'s `labels` or a `Toast`'s own `labels` prop; toasts shown with `toast()` take them from the provider. A failure is announced as an alert.
 Under Reduce Motion it fades in without sliding. Android's back button is left to whatever is
 under the toasts.
 
@@ -242,7 +246,7 @@ under the toasts.
     description: { type: "string" },
     status: { type: '"default" | "info" | "success" | "warning" | "destructive"', default: '"default"' },
     action: { type: "{ label: string; onPress: (handle: ToastHandle) => void }", description: "Pressing it also hides the toast." },
-    duration: { type: "number", default: "4000, 6000 with an action", description: "0 stays until hidden. At least 10000 under a screen reader." },
+    duration: { type: "number", default: "4000, 6000 with an action", description: "0 stays until hidden. At least 10000 under a screen reader, where a toast with an action and no duration stays." },
     placement: { type: '"top" | "bottom"', default: '"bottom"' },
     haptic: { type: "HapticFeedback | false", description: "Defaults to the status's: success, warning, error, or none." },
     isLoading: { type: "boolean", default: "false", description: "A spinner for the glyph; stays until updated." },

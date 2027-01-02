@@ -12,8 +12,8 @@ export type ToastCloseProps = Omit<PressableProps, "asChild" | "busy" | "childre
  *
  * Muted rather than the status colour — it is about the toast, not part of
  * what it says — and pressed with `fade`, since a spring on a glyph this small
- * reads as a jitter. `hitSlop` lifts it to the 44-point target. A screen reader
- * reaches the same thing through the toast's `escape` and "Dismiss" actions.
+ * reads as a jitter. `hitSlop` lifts it to the 44-point target. A stop of
+ * its own for a screen reader; the message has the same thing as "Dismiss".
  */
 export function ToastClose({
 	accessibilityLabel,

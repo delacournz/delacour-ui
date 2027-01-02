@@ -1,9 +1,10 @@
 import { describe, expect, jest, test } from "@jest/globals";
 import { createRef } from "react";
 import { Platform, Pressable, Text } from "react-native";
+import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { LabelsProvider } from "../../hooks/use-labels";
-import { act, fireEvent, renderWithProviders, screen } from "../../test/render";
-import { FlipCard, type FlipCardHandle, type FlipCardProps } from "./flip-card";
+import { act, fireEvent, renderWithProviders, screen, waitFor } from "../../test/render";
+import { FLIP_CARD_PAN_TEST_ID, FlipCard, type FlipCardHandle, type FlipCardProps } from "./flip-card";
 import { useFlipCard } from "./flip-card.context";
 
 const activate = { nativeEvent: { actionName: "activate" } };
@@ -94,6 +95,32 @@ describe("FlipCard", () => {
 			expect(onFaceChange).toHaveBeenCalledWith("back");
 		});
 	});
+
+	test.each([
+		["with no onLayout", {}],
+		["with an undefined onLayout", { onLayout: undefined }],
+		["with a caller's onLayout, which hears every layout", { onLayout: jest.fn() }],
+	])(
+		"swipe: a drag across the card's own width turns it, %s",
+		async (_name, props: {
+			onLayout?: ReturnType<typeof jest.fn>;
+		}) => {
+			const onFaceChange = jest.fn();
+			await renderWithProviders(<Card onFaceChange={onFaceChange} testID="card" trigger="swipe" {...props} />);
+			const first = { nativeEvent: { layout: { height: 200, width: 600, x: 0, y: 0 } } };
+			const second = { nativeEvent: { layout: { height: 200, width: 300, x: 0, y: 0 } } };
+			await fireEvent(screen.getByTestId("card"), "layout", first);
+			await fireEvent(screen.getByTestId("card"), "layout", second);
+
+			await fireGestureHandler(getByGestureTestId(FLIP_CARD_PAN_TEST_ID), [
+				{ translationX: 0, velocityX: 0 },
+				{ translationX: 100, velocityX: 0 },
+				{ translationX: 200, velocityX: 0 },
+			]);
+			await waitFor(() => expect(onFaceChange).toHaveBeenLastCalledWith("back"));
+			if (props.onLayout) expect(props.onLayout.mock.calls).toEqual([[first], [second]]);
+		}
+	);
 
 	test("press: the root and the face stay containers; only the button is a new element", async () => {
 		const view = await renderWithProviders(<Card />);

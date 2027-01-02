@@ -284,6 +284,33 @@ describe("Accordion", () => {
 		expect(screen.getByText("minus")).toBeOnTheScreen();
 	});
 
+	test.each([
+		["with no onLayout", {}],
+		["with an undefined onLayout", { onLayout: undefined }],
+		["with a caller's onLayout, which hears every layout", { onLayout: jest.fn() }],
+	])("the panel opens once measured, %s", async (_name, props: { onLayout?: ReturnType<typeof jest.fn> }) => {
+		await renderWithProviders(
+			<Accordion defaultValue="a">
+				<Accordion.Item value="a">
+					<Accordion.Trigger>Shipping</Accordion.Trigger>
+					<Accordion.Content testID="panel" {...props}>
+						<Text>Body</Text>
+					</Accordion.Content>
+				</Accordion.Item>
+			</Accordion>
+		);
+		const panel = screen.getByTestId("panel");
+		expect(panel.parent).toHaveProp("pointerEvents", "none");
+
+		const first = { nativeEvent: { layout: { height: 80, width: 300, x: 0, y: 0 } } };
+		const second = { nativeEvent: { layout: { height: 120, width: 300, x: 0, y: 0 } } };
+		await fireEvent(panel, "layout", first);
+		await fireEvent(panel, "layout", second);
+
+		expect(panel.parent).toHaveProp("pointerEvents", "auto");
+		if (props.onLayout) expect(props.onLayout.mock.calls).toEqual([[first], [second]]);
+	});
+
 	test("an item outside an Accordion throws its documented error", async () => {
 		await expect(
 			silenced(() =>

@@ -89,6 +89,16 @@ A form field's layout, and the one place its state is written down. Root plus
     description, then the control's own hint. VoiceOver reads it after a pause;
     TalkBack reads it as tooltip text. An error on a valid field is read without
     the "Invalid" lead.
+    A **text field** goes one step further on Android, through
+    `resolveTextFieldAccessibility`: its name leads the hint and its label is `""`.
+    React Native makes a label the view's content description, which TalkBack reads
+    in place of the text, so a field named "Email" was heard as "Email. Edit box"
+    whatever it held. Now it is "robin@example.com. Edit box. Email". An empty field
+    with no placeholder keeps its label, since TalkBack skips a hint with nothing
+    before it. `Input` (so `Textarea`, `SearchBar` and the sheet searches), `TagInput`
+    and `Feedback.Field` use it; `NumberInput` and `OtpInput` speak their own value.
+    An `aria-label` or `aria-busy` beats its `accessibility*` twin in React Native, so
+    the resolver takes both and clears them: spread its result after the caller's props.
   - **`accessibilityLabelledBy`** (Android only) at the label's `nativeID`,
     when the label is an element with no text to lend.
   The spoken words are `FIELD_ACCESSIBILITY_LABELS`, English. The resolver and the

@@ -3,7 +3,7 @@ import { type ComponentRef, createRef, type ReactElement, type ReactNode, type R
 import { Text } from "react-native";
 import type Animated from "react-native-reanimated";
 import { LabelsProvider } from "../../hooks/use-labels";
-import { act, fireEvent, renderWithProviders, screen } from "../../test/render";
+import { act, blocksTouches, fireEvent, renderWithProviders, screen } from "../../test/render";
 import { Button } from "../button";
 import { OverlayProvider } from "../overlay";
 import { Popover, type PopoverProps } from "./popover";
@@ -81,6 +81,13 @@ describe("Popover", () => {
 		expect(screen.getByLabelText("Rename file")).toBeOnTheScreen();
 		expect(screen.getByLabelText("Rename file")).toHaveProp("role", "dialog");
 		expect(screen.getByLabelText("Rename file")).toHaveProp("accessibilityViewIsModal", true);
+	});
+
+	test("the layer under a popover with no scrim blocks touches", async () => {
+		await renderWithProviders(<RenamePopover defaultOpen />, { wrapper: Overlays });
+		const frame = screen.getByLabelText("Rename file").parent?.parent;
+		if (!frame) throw new Error("no portal frame");
+		expect(blocksTouches(frame)).toBe(true);
 	});
 
 	test("the panel escapes when dismissible, and has no escape when not", async () => {

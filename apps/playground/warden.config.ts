@@ -30,6 +30,14 @@ const PREVIEWS_SPEC = {
 	timeout: "15m",
 } satisfies WardenE2eSpec;
 
+/** The interaction suite: one deep link and a few touches per test. */
+const INTERACTIONS_SPEC = {
+	actionTimeout: "30s",
+	assertionTimeout: "8s",
+	bundleId: BUNDLE_ID,
+	timeout: "3m",
+} satisfies WardenE2eSpec;
+
 /** The components suite: a deep link and a few touches per test. */
 const COMPONENTS_SPEC = {
 	actionTimeout: "30s",
@@ -39,12 +47,35 @@ const COMPONENTS_SPEC = {
 } satisfies WardenE2eSpec;
 
 /**
+ * Every overlay over every native modal presentation, on either platform:
+ * `warden e2e overlays --platform ios` or `--platform android`. By hand and
+ * before a release of anything under `overlay/`; CI has no simulator.
+ */
+const OVERLAYS_SUITE = {
+	app: { kind: "dev" },
+	isolate: "device",
+	metro: { launchArgs: DEV_MENU_OFF, prewarm: true, readyTimeout: "5m" },
+	project: "playground",
+	shutdown: "idle",
+	spec: { bundleId: BUNDLE_ID },
+	specsDir: "e2e/overlays",
+	unmapped: "run",
+	unmatched: "skip",
+} as const;
+
+/**
  * warden for the playground: the dev client `warden dev ios` installs, and the
  * `previews` suite `bun run previews` drives — one spec per component under
  * `e2e/previews/`, on the dev client against a Metro warden starts for the
  * run, N leased simulators sharing it (`--count N`).
  *
- * The suite selects by `--specs <components>`, never by the git diff: which
+ * The `interactions` suite holds what only a device can answer about a touch —
+ * which view takes it, on each platform's own hit testing. Its specs open a demo
+ * on `/preview` in the repacked `simulator` build, with no Metro. A repack does
+ * not notice an edit under `packages/`, so run `warden repack <platform> --force`
+ * first: `warden e2e interactions --all --platform ios|android`. Signoff does not run it.
+ *
+ * The `previews` suite selects by `--specs <components>`, never by the git diff: which
  * demos need recapturing is a question of source hashes that
  * `scripts/capture-previews.ts` answers before it calls `warden e2e`.
  *
@@ -85,6 +116,15 @@ export default {
 			unmatched: "skip",
 			unmapped: "run",
 		},
+		interactions: {
+			project: "playground",
+			specsDir: "e2e/interactions",
+			app: { kind: "simulator" },
+			spec: INTERACTIONS_SPEC,
+			unmatched: "skip",
+			unmapped: "run",
+		},
+		overlays: OVERLAYS_SUITE,
 		components: {
 			project: "playground",
 			specsDir: "e2e/components",

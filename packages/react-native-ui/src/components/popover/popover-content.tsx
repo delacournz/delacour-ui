@@ -12,6 +12,7 @@ import {
 import { Pressable as NativePressable, ScrollView, View, type ViewProps } from "react-native";
 import Animated from "react-native-reanimated";
 import { Overlay, useOverlayBackHandler, useOverlayModalAccessibility } from "../overlay";
+import { OverlayTouchBlocker } from "../overlay/overlay-touch-blocker";
 import { PopoverContentContext, type PopoverContentContextValue, usePopoverContext } from "./popover.context";
 import type { PopoverAlign, PopoverPlacement, PopoverWidth } from "./popover.position";
 import {
@@ -190,7 +191,9 @@ export function PopoverContent({
 					className={slots.dismissLayer()}
 					importantForAccessibility="no-hide-descendants"
 					onPress={dismiss}
-				/>
+				>
+					<OverlayTouchBlocker />
+				</NativePressable>
 			)}
 			<Animated.View
 				onLayout={anchored.onLayout}

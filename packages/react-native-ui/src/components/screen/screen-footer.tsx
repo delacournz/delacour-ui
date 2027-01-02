@@ -1,13 +1,23 @@
 import { type ReactElement, useCallback, useEffect, useRef, useState } from "react";
 import { type LayoutChangeEvent, View } from "react-native";
-import { KeyboardStickyView, useKeyboardState } from "react-native-keyboard-controller";
+import { useKeyboardState, useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useKeyboardAnimationGuard } from "../../hooks/use-keyboard-state-sync";
+import { useScreenBottomInset } from "../../hooks/use-screen-bottom-inset";
+import { resolveBottomEdge } from "../../lib/bottom-inset";
 import { useScreenDebug, useScreenPart } from "./screen.context";
 import type { ScreenPlacementProps } from "./screen.types";
-import { SCREEN_FLOATING_BOTTOM_GAP, SCREEN_FOOTER_PADDING, screenVariants } from "./screen.variants";
+import {
+	resolveFooterLift,
+	resolveFooterPointerEvents,
+	SCREEN_FLOATING_BOTTOM_GAP,
+	SCREEN_FOOTER_PADDING,
+	screenVariants,
+} from "./screen.variants";
 import { SCREEN_DEBUG_COLORS } from "./screen-debug";
 import { ScreenFooterBackground } from "./screen-footer-background";
+import { ScreenFooterTouchBand } from "./screen-footer-touch-band";
 
 export type ScreenFooterProps = ScreenPlacementProps & {
 	/**
@@ -53,13 +63,34 @@ export type ScreenFooterProps = ScreenPlacementProps & {
 	 * @default 0
 	 */
 	keyboardOffset?: number;
+	/**
+	 * Height of a full-width strip that takes touches instead of letting them
+	 * through, for a footer that wants a larger grab area than it paints — a
+	 * composer where a near miss should not press the message beside it.
+	 *
+	 * Measured up from the bottom edge of the footer's content, so the content's
+	 * own height covers exactly the rows level with it. Everything under the
+	 * content is part of the band, and it stops at the footer's top edge. Only
+	 * applies to an `overlay` footer; a `static` one takes every touch already.
+	 *
+	 * @default 0
+	 */
+	touchBandHeight?: number;
+	/**
+	 * Classes for the box around the children, inside the footer's gutter — to
+	 * cap its width on a tablet: `w-full max-w-lg self-center`.
+	 *
+	 * Its height is what a scrollable reserves, so add padding here rather than a
+	 * vertical margin, which is not measured.
+	 */
+	contentClassName?: string;
 };
 
 /**
  * A pinned region at the bottom of a screen, optionally riding the keyboard.
  *
- * Measures its CONTENT height — excluding its own padding and the safe-area
- * band — into the screen context, so a scrollable can reserve exactly what the
+ * Measures its CONTENT height — excluding its own padding and the band under
+ * it — into the screen context, so a scrollable can reserve exactly what the
  * footer covers. `footerOccupancy` in `screen.variants` adds the rest back; the
  * two must agree, which is why the padding is applied from the same constants
  * rather than as a class.
@@ -71,7 +102,7 @@ export type ScreenFooterProps = ScreenPlacementProps & {
  *
  * Four nested boxes, each with one job:
  * 1. the positioned outer view, which the caller's `className` reaches;
- * 2. `KeyboardStickyView`, which translates and carries the footer's padding;
+ * 2. the sticky view, which rides the keyboard and carries the footer's padding;
  * 3. the backing and its top hairline, filling the sticky view behind the rest;
  * 4. the measured content box, whose height reaches the screen context.
  *
@@ -80,9 +111,15 @@ export type ScreenFooterProps = ScreenPlacementProps & {
  * the keyboard would otherwise let that content show straight through it — the
  * buttons legible only where they happened to overlap blank space.
  *
- * The sticky view sits *inside* the positioned view rather than being it, so
- * this file needs no `withUniwind` wrapper — it takes a `style` and never a
- * `className`. See AGENTS.md rule 6.
+ * An `overlay` footer takes touches only where its children are: every box above
+ * is `box-none`, so a row showing beside a narrow footer can be tapped or
+ * dragged from. `touchBandHeight` keeps a strip that takes them.
+ *
+ * It sits above a bar floating over the screen (`useScreenBottomInset`), and
+ * follows it on the UI thread: the bar takes the place of the safe-area band
+ * under the content. The sticky view is this file's own rather than
+ * `KeyboardStickyView` for that reason — its `offset` is a plain number, and
+ * following a hiding bar through it would be a re-render per frame.
  *
  * @example
  * <Screen.Footer>
@@ -105,16 +142,22 @@ export function ScreenFooter({
 	fadeBorderOnScroll = false,
 	isFocused = true,
 	keyboardOffset = 0,
+	touchBandHeight = 0,
 	className,
+	contentClassName,
 	children,
 	style,
+	testID,
 	...props
 }: ScreenFooterProps): ReactElement {
 	const { footer } = useScreenPart("Screen.Footer");
 	const slots = screenVariants({ placement });
 	const { bottom } = useSafeAreaInsets();
+	const bottomInset = useScreenBottomInset();
+	const keyboard = useReanimatedKeyboardAnimation();
 	const keyboardState = useKeyboardState();
 	const debug = useScreenDebug();
+	const pointerEvents = resolveFooterPointerEvents(placement);
 	// The shared keyboard values are a global with no per-screen reset, so a
 	// footer can mount into a state left "open" by a keyboard that vanished
 	// without a `keyboardWillHide` — and then float a keyboard-height off the
@@ -133,6 +176,29 @@ export function ScreenFooter({
 	// A screen navigated away from while its keyboard is still up has to keep
 	// reacting, or its footer snaps down behind the outgoing transition.
 	const isEnabled = sticky && hasMeasured && (isFocused || keyboardState.isVisible);
+
+	// Shift by the bottom edge rather than animating the padding away: the band
+	// under the content is meaningless once the keyboard covers it, and animating
+	// padding leaves a visible gap between the two mid-transition.
+	const stickyStyle = useAnimatedStyle(() => {
+		if (!isEnabled) return { transform: [{ translateY: 0 }] };
+		return {
+			transform: [
+				{
+					translateY: resolveFooterLift({
+						bottomEdge: resolveBottomEdge({ bottomInset: bottomInset.value, safeAreaBottom: bottom }),
+						keyboardHeight: keyboard.height.value,
+						keyboardOffset,
+						keyboardProgress: keyboard.progress.value,
+					}),
+				},
+			],
+		};
+	});
+
+	const bottomEdgeStyle = useAnimatedStyle(() => ({
+		paddingBottom: resolveBottomEdge({ bottomInset: bottomInset.value, safeAreaBottom: bottom }),
+	}));
 
 	const handleContentLayout = useCallback(
 		(event: LayoutChangeEvent) => {
@@ -171,30 +237,37 @@ export function ScreenFooter({
 	}, [footer.height, footer.initialHeight]);
 
 	return (
-		<View className={slots.footer({ className })} style={style} {...props}>
-			<KeyboardStickyView
-				enabled={isEnabled}
-				// Shift by the inset rather than animating the padding away: the
-				// footer's safe-area band is meaningless once the keyboard covers it,
-				// and animating padding leaves a visible gap between the two
-				// mid-transition. `keyboardOffset` lifts it further, onto a bar that
-				// rides the keyboard.
-				offset={{ closed: 0, opened: bottom - keyboardOffset }}
-				style={{ paddingBottom: SCREEN_FLOATING_BOTTOM_GAP, paddingTop: SCREEN_FOOTER_PADDING }}
+		<View
+			className={slots.footer({ className })}
+			pointerEvents={pointerEvents}
+			style={style}
+			testID={testID}
+			{...props}
+		>
+			<Animated.View
+				pointerEvents={pointerEvents}
+				style={[{ paddingBottom: SCREEN_FLOATING_BOTTOM_GAP, paddingTop: SCREEN_FOOTER_PADDING }, stickyStyle]}
+				testID={testID ? `${testID}-sticky` : undefined}
 			>
 				<ScreenFooterBackground fadeOnScroll={fadeBorderOnScroll} placement={placement} />
-				<View
-					style={[{ paddingBottom: bottom }, debug ? { backgroundColor: SCREEN_DEBUG_COLORS.footerSafeArea } : null]}
+				{placement === "overlay" && touchBandHeight > 0 ? (
+					<ScreenFooterTouchBand height={touchBandHeight} testID={testID ? `${testID}-touch-band` : undefined} />
+				) : null}
+				<Animated.View
+					pointerEvents={pointerEvents}
+					style={[bottomEdgeStyle, debug ? { backgroundColor: SCREEN_DEBUG_COLORS.footerSafeArea } : null]}
+					testID={testID ? `${testID}-bottom-edge` : undefined}
 				>
 					<View
-						className={slots.footerContent()}
+						className={slots.footerContent({ className: contentClassName })}
 						onLayout={handleContentLayout}
+						pointerEvents={pointerEvents}
 						style={debug ? { backgroundColor: SCREEN_DEBUG_COLORS.footerContent } : undefined}
 					>
 						{children}
 					</View>
-				</View>
-			</KeyboardStickyView>
+				</Animated.View>
+			</Animated.View>
 		</View>
 	);
 }

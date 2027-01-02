@@ -246,7 +246,7 @@ dims the app and a higher snap point is no darker.
   type={{
     appearsOnIndex: { type: "number", default: "0", description: "The index the scrim is fully in by." },
     disappearsOnIndex: { type: "number", default: "-1", description: "The index the scrim is gone by." },
-    opacity: { type: "number", default: "1", description: "Opacity at full appearance." },
+    opacity: { type: "number", default: "1", description: "Opacity at full appearance. For a clear scrim that closes on a press, use `bg-transparent` instead: at 0 it still blocks touches, but iOS sends it no press." },
     pressBehavior: {
       type: '"close" | "collapse" | "none" | number',
       default: '"close"',

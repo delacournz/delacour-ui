@@ -169,7 +169,12 @@ export type BottomSheetOverlayProps = Omit<ViewProps, "style"> & {
 	appearsOnIndex?: number;
 	/** The index the scrim is gone by. @default -1 */
 	disappearsOnIndex?: number;
-	/** Opacity at full appearance. @default 1 */
+	/**
+	 * Opacity at full appearance. For a clear scrim that closes on a press, clear its colour instead: at `0` it still
+	 * blocks touches, but iOS sends it no press.
+	 *
+	 * @default 1
+	 */
 	opacity?: number;
 	/** What a press does: close, collapse to the first snap point, snap to an index, or nothing. @default "close" */
 	pressBehavior?: "close" | "collapse" | "none" | number;

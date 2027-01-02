@@ -2,8 +2,10 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import * as clack from "@clack/prompts";
-import { findConfig, type ResolvedConfig, readConfig } from "../config/resolve";
+import { findConfig, type ResolvedConfig, resolveProjectConfig } from "../config/resolve";
 import { CONFIG_FILENAME, CONFIG_SCHEMA_URL, CONFIG_VERSION, type Config, type ConfigPaths } from "../config/schema";
+import { contentHash } from "../lock/hash";
+import { lockedFile, readLock } from "../lock/lock";
 import { aliasesForDirectories } from "../project/aliases";
 import { buildStylesBlock, patchGlobalCss } from "../project/css";
 import { findTailwindEntry } from "../project/css-entry";
@@ -11,10 +13,11 @@ import { detectProject, type ProjectInfo } from "../project/detect";
 import { patchMetroConfig, readUniwindPaths, type UniwindPaths } from "../project/metro";
 import { findRootLayout, renderRootLayout } from "../project/root-layout";
 import { UNIWIND_ENV_REFERENCE } from "../project/uniwind-env";
+import type { PlannedFile } from "../project/write-files";
 import { NAMESPACES } from "../registry/namespaces";
 import { LIBRARY_PREFIX, PREFIX_PATTERN, providerName } from "../registry/prefix";
 import { CancelledError, createOutput, type Output, style } from "../ui/output";
-import { type AddResult, add } from "./add";
+import { type AddResult, add, applyCopy, planCopy } from "./add";
 import { checkGestureHandlerRoot, checkStylingConflict, filesImporting, layoutSpecifiers } from "./doctor";
 
 /**
@@ -45,6 +48,8 @@ export type InitOptions = {
 	silent?: boolean;
 	install?: boolean;
 	force?: boolean;
+	/** Replace files already here that differ from the registry, instead of stopping at one the lock does not record. */
+	overwrite?: boolean;
 	ref?: string;
 	registry?: string;
 	/** Base directory for source files, e.g. `src`. Skips the prompt. */
@@ -100,19 +105,33 @@ export async function init(components: string[], options: InitOptions): Promise<
 		wired,
 		appRoot,
 	});
-	const resolved = await writeConfigFile(config, placement.root, output);
-
-	await wireUpApp(resolved, resolved.package ? project.workspaceRoot : null, output);
+	const resolved = await resolveProjectConfig(config, join(placement.root, CONFIG_FILENAME));
 
 	// The tokens every component's classes resolve against, and the root every
 	// pressable needs above it. Adding both here means a fresh project is
 	// renderable — and responds to touch — before a single component is chosen.
-	const result = await add(["styles", "provider", ...components], {
-		...options,
-		tests,
-		cwd: placement.root,
-		overwrite: true,
-	});
+	//
+	// Planned before the config, Metro or the CSS entry is touched: a package
+	// that arrived with a theme of its own has to be able to stop here and be
+	// exactly what it was.
+	const copyOptions = { ...options, cwd: placement.root };
+	const copy = await planCopy(
+		["styles", "provider", ...components],
+		resolved,
+		resolved.testsEnabled,
+		copyOptions,
+		output
+	);
+	const toWrite = copy && (await settleExistingFiles(copy.planned, resolved, options, output));
+	if (!copy || !toWrite) {
+		output.outro("Nothing written.");
+		return null;
+	}
+
+	await writeConfigFile(config, resolved, output);
+	await wireUpApp(resolved, resolved.package ? project.workspaceRoot : null, output);
+
+	const result = await applyCopy(copy, toWrite, resolved, resolved.testsEnabled, copyOptions, output);
 
 	await printFollowUps(resolved, output);
 	output.outro(outro(components));
@@ -121,6 +140,75 @@ export async function init(components: string[], options: InitOptions): Promise<
 	// project, and its caller — a script, or the MCP server, which prints
 	// nothing of its own — still has to learn what the components need from npm.
 	return result;
+}
+
+/** `init` met files it did not write, with nobody to ask about them. The message is the whole report. */
+export class ExistingFilesError extends Error {
+	constructor(files: readonly PlannedFile[], fresh: number) {
+		super(
+			[
+				`Setting up would replace ${files.length} file${files.length === 1 ? "" : "s"} this project already has:`,
+				...files.map((file) => `  ${file.displayPath}`),
+				"",
+				`It would also write ${CONFIG_FILENAME} and ${fresh} new file${fresh === 1 ? "" : "s"}, and wire up Metro and the CSS entry. Nothing was written.`,
+				"Pass --overwrite to replace them with the registry's copies, or --src <dir> to copy everything into a directory of its own.",
+			].join("\n")
+		);
+		this.name = "ExistingFilesError";
+	}
+}
+
+/**
+ * Which planned files `init` writes, given what is already on disk.
+ *
+ * The lock says whose a differing file is. Recorded and untouched, it is an
+ * older copy and is refreshed. Recorded and edited, it is the user's by now —
+ * `theme.css` most of all — so a `--force` run keeps it and says so. Not
+ * recorded at all, it was here before this CLI was: that one is never replaced
+ * without being told to, and with nobody to ask the run stops. `null` is a no.
+ */
+async function settleExistingFiles(
+	planned: readonly PlannedFile[],
+	config: ResolvedConfig,
+	options: InitOptions,
+	output: Output
+): Promise<PlannedFile[] | null> {
+	const changed = planned.filter((file) => !file.unchanged);
+	if (options.overwrite) return changed;
+
+	const lock = await readLock(config.root);
+	const recorded = (file: PlannedFile) => lockedFile(lock, file.item, file.key);
+
+	const existing = changed.filter((file) => file.exists);
+	const foreign = existing.filter((file) => !recorded(file));
+	const edited = existing.filter((file) => {
+		const entry = recorded(file);
+		return entry !== undefined && contentHash(file.current ?? "") !== entry.hash;
+	});
+
+	if (foreign.length > 0) {
+		if (!output.interactive) throw new ExistingFilesError(foreign, changed.length - existing.length);
+
+		output.warn(
+			[
+				"This project already has these files, and they did not come from the registry:",
+				...foreign.map((file) => `  ${style.path(file.displayPath)}`),
+				`Answer no to stop here; ${style.code("--src <dir>")} copies everything into a directory of its own instead.`,
+			].join("\n")
+		);
+		if (!(await output.confirm("Replace them?", false))) return null;
+	}
+
+	if (edited.length > 0) {
+		output.info(
+			[
+				`Kept, because you have edited them since they were copied (${style.code("--overwrite")} replaces them):`,
+				...edited.map((file) => `  ${style.path(file.displayPath)}`),
+			].join("\n")
+		);
+	}
+
+	return changed.filter((file) => !edited.includes(file));
 }
 
 /**
@@ -331,19 +419,13 @@ function buildConfig(context: BuildConfigContext): Config {
 	};
 }
 
-async function writeConfigFile(config: Config, root: string, output: Output): Promise<ResolvedConfig> {
-	const path = join(root, CONFIG_FILENAME);
-
-	await mkdir(root, { recursive: true });
-	await writeFile(path, `${JSON.stringify(config, null, "\t")}\n`, "utf-8");
+async function writeConfigFile(config: Config, resolved: ResolvedConfig, output: Output): Promise<void> {
+	await write(resolved.configPath, `${JSON.stringify(config, null, "\t")}\n`);
 	output.success(`Wrote ${style.path(CONFIG_FILENAME)}`);
 
-	const resolved = await readConfig(path);
 	if (Object.keys(resolved.aliases).length === 0) {
 		output.info("No path aliases found in tsconfig.json — components will import each other by relative path.");
 	}
-
-	return resolved;
 }
 
 /** Metro and the Tailwind entry, the two files the app needs to have changed. */

@@ -41,7 +41,7 @@ actually landed on, after any flip.
 | `popover.variants.test.ts` | Slots, `isUnstyled`, tokens in both themes, the arrow inset against `--radius` |
 | `popover.render.test.tsx` | Mounted under Jest — open/close and `onOpenChange`, controlled and uncontrolled, trigger `expanded` state, a caller's trigger `ref`, dialog label, Close parts, Anchor, outside-root errors. Placement is not reachable: Jest has no layout, `measureInWindow` never reports |
 | `use-anchor-measure.ts` | **Leaf.** `useAnchorMeasure` — `measureInWindow` on enable and on window-size change |
-| `use-anchored-content.ts` | **Leaf.** `useAnchoredContent` — the off-screen measure frame, the resolve, presence, the animated style |
+| `use-anchored-content.ts` | **Leaf.** `useAnchoredContent` — the off-screen measure frame, the resolve against the overlay host's own frame, presence, the animated style |
 | `popover-arrow.tsx` | **Leaf.** `AnchoredArrow` (placement passed in) and `Popover.Arrow` (placement read from the panel) |
 | `popover-trigger.tsx` | `Popover.Trigger` — `Pressable`, or `asChild` to donate the press; the default anchor |
 | `popover-anchor.tsx` | `Popover.Anchor` — a non-collapsing `View`, or `asChild` |
@@ -102,7 +102,8 @@ half-initialised.
   React Native `Pressable` — or `Overlay.Scrim` with `hasScrim` — that closes on a tap when
   dismissible. It never passes the tap through: the mobile convention, and the reason a tap
   outside never presses the button under it. With `isDismissible={false}` it still takes the
-  touch and does nothing, for the scrim's reason.
+  touch and does nothing, for the scrim's reason. The layer has no colour, so it holds
+  `OverlayTouchBlocker`: without it, Gesture Handler on Android passed the tap to a row behind.
 - **`width`.** `"trigger"` is the anchor's measured width, `"full"` the safe span, a number as
   given, each raised to `minWidth` and capped at the safe span; `"content-fit"` (the default)
   lets the content size itself, with `minWidth` as a floor and the safe span as `maxWidth`.

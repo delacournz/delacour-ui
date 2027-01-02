@@ -53,6 +53,9 @@ import { FlipCardBack } from "./flip-card-back";
 import { FlipCardFront } from "./flip-card-front";
 import { FlipCardTriggerButton } from "./flip-card-trigger";
 
+/** The swipe pan's Gesture Handler test id, for `fireGestureHandler` in a render test. */
+export const FLIP_CARD_PAN_TEST_ID = "delacour-flip-card-pan";
+
 /** What a ref on a `FlipCard` can do. */
 export type FlipCardHandle = {
 	/** Turns to the other face. */
@@ -160,6 +163,7 @@ function FlipCardRoot(props: FlipCardProps): ReactElement {
 		ref,
 		trigger = "press",
 		swipeDistance,
+		onLayout,
 		...viewProps
 	}: FlipCardResolvedProps = props;
 
@@ -300,6 +304,7 @@ function FlipCardRoot(props: FlipCardProps): ReactElement {
 	// Activates only along the drag axis and fails across it, so a vertical
 	// scroll that starts on a left/right card still scrolls.
 	const pan = usePanGesture({
+		testID: FLIP_CARD_PAN_TEST_ID,
 		enabled: trigger === "swipe" && !isDisabled,
 		activeOffsetX: isY ? [-10, 10] : undefined,
 		failOffsetY: isY ? [-14, 14] : undefined,
@@ -340,8 +345,9 @@ function FlipCardRoot(props: FlipCardProps): ReactElement {
 		(event: LayoutChangeEvent) => {
 			width.value = event.nativeEvent.layout.width;
 			height.value = event.nativeEvent.layout.height;
+			onLayout?.(event);
 		},
-		[height, width]
+		[height, onLayout, width]
 	);
 
 	const context = useMemo<FlipCardContextValue>(

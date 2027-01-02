@@ -82,6 +82,14 @@ Root plus `Checkbox.Label` and `Checkbox.Group`.
   ref-backed trampoline rather than the toggle itself: the toggle is a new
   function whenever `checked` changes, and re-registering on every tick would
   re-render the field for nothing. See [Field](../field/AGENTS.md).
+- **A `Field` around a `Checkbox.Group` drives none of its boxes.** A field holds
+  one press, so the boxes used to overwrite each other's and pressing the set's
+  heading toggled whichever mounted last; one unmounting cleared the press of
+  another. A `Field` around one box *inside* the group is a different field and
+  still toggles that box. The group publishes the `registerPress` of the field
+  around it as `fieldRegisterPress`, and a box whose nearest field has that same
+  function does not register. The function is compared, never the field's
+  context, which is a new object on every state change.
 - **The whole [`Pressable`](../pressable/AGENTS.md) surface passes through**, because the root *is* one.
   Two defaults differ from a bare `Pressable` and only two: `feedback="fade"`,
   since a spring on a 20pt square reads as a jitter rather than a press, and

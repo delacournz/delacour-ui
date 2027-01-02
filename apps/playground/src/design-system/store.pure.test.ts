@@ -10,6 +10,7 @@ import {
 	parseStoredMode,
 	RESET_TARGETS,
 	resetTarget,
+	resolveFontVariables,
 	resolveMonoFamily,
 	THEME_MODES,
 } from "./store.pure";
@@ -130,5 +131,37 @@ describe("resolveMonoFamily", () => {
 	test("is nothing — the platform's own mono — when neither face is a mono", () => {
 		expect(resolveMonoFamily(DELACOUR_AMBER_CONFIG)).toBeUndefined();
 		expect(resolveMonoFamily(DEFAULT_CONFIG)).toBeUndefined();
+	});
+});
+
+describe("resolveFontVariables", () => {
+	const system = { ...DEFAULT_CONFIG, font: "system", fontHeading: "inherit" } as const;
+
+	test("the system font is each platform's own, and unnamed on Android", () => {
+		expect(resolveFontVariables(system, "ios")).toEqual({
+			"--font-heading": "System",
+			"--font-mono": "Menlo",
+			"--font-sans": "System",
+		});
+		expect(resolveFontVariables(system, "android")).toEqual({
+			"--font-heading": undefined,
+			"--font-mono": "monospace",
+			"--font-sans": undefined,
+		});
+	});
+
+	// `updateCSSVariables` merges: a key left out would keep the last face chosen.
+	test("every key is present, so going back to System clears the face before it", () => {
+		const keys = ["--font-heading", "--font-mono", "--font-sans"];
+		expect(Object.keys(resolveFontVariables(system, "android")).sort()).toEqual(keys);
+	});
+
+	test("a chosen face wins on both", () => {
+		for (const platform of ["ios", "android"] as const) {
+			expect(resolveFontVariables({ ...system, font: "lora", fontHeading: "inter" }, platform)).toMatchObject({
+				"--font-heading": "Inter",
+				"--font-sans": "Lora",
+			});
+		}
 	});
 });

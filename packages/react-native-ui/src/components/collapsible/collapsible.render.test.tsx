@@ -242,6 +242,30 @@ describe("Collapsible", () => {
 			"useCollapsible must be called inside a <Collapsible>."
 		);
 	});
+
+	test.each([
+		["with no onLayout", {}],
+		["with an undefined onLayout", { onLayout: undefined }],
+		["with a caller's onLayout, which hears every layout", { onLayout: jest.fn() }],
+	])("the panel opens once measured, %s", async (_name, props: { onLayout?: ReturnType<typeof jest.fn> }) => {
+		await renderWithProviders(
+			<Collapsible defaultOpen>
+				<Collapsible.Content testID="panel" {...props}>
+					<Text>Measured body</Text>
+				</Collapsible.Content>
+			</Collapsible>
+		);
+		const panel = screen.getByTestId("panel");
+		expect(panel.parent).toHaveProp("pointerEvents", "none");
+
+		const first = { nativeEvent: { layout: { height: 80, width: 300, x: 0, y: 0 } } };
+		const second = { nativeEvent: { layout: { height: 120, width: 200, x: 0, y: 0 } } };
+		await fireEvent(panel, "layout", first);
+		await fireEvent(panel, "layout", second);
+
+		expect(panel.parent).toHaveProp("pointerEvents", "auto");
+		if (props.onLayout) expect(props.onLayout.mock.calls).toEqual([[first], [second]]);
+	});
 });
 
 // Calm motion swaps the spring for a short timing, so the travel is done inside the calm duration.

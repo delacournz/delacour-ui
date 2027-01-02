@@ -43,7 +43,8 @@ section first. What follows is only where a standalone disclosure differs.
   `Accordion.Item` owns — `progress`, `contentHeight`, the spring, the
   `isMeasured` state `onMeasured` flips — lives on the root. The race it closes
   (`onLayout` landing either side of React's effects) is the same one, so the
-  panel reports its first measurement and never starts the spring itself.
+  panel reports its first measurement and never starts the spring itself. A
+  caller's `onLayout` is called from the measuring handler, never spread over it.
 - **Nothing on the JS thread reads `contentHeight.value`** — the accordion's
   Release-build bug, in the same shape: a JS read can lag the panel's queued
   write, see `COLLAPSIBLE_UNMEASURED`, and leave the panel shut. "Measured" is

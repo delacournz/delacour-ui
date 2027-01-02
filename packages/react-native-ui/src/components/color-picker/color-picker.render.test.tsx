@@ -1,8 +1,9 @@
 import { BottomSheetProvider } from "@delacour/react-native-bottom-sheet";
 import { describe, expect, jest, test } from "@jest/globals";
 import type { ReactElement, ReactNode } from "react";
+import { getAnimatedStyle as getAnimatedStyleUntyped } from "react-native-reanimated";
 import { LabelsProvider } from "../../hooks/use-labels";
-import { fireEvent, renderWithProviders, screen } from "../../test/render";
+import { fireEvent, renderWithProviders, screen, waitFor } from "../../test/render";
 import { Field } from "../field";
 import { OverlayProvider } from "../overlay";
 import { ColorPicker, type ColorPickerProps } from "./color-picker";
@@ -14,6 +15,11 @@ function Providers({ children }: { children: ReactNode }): ReactElement {
 		</OverlayProvider>
 	);
 }
+
+/** Reanimated's own `getAnimatedStyle`, typed: its published types resolve to a module Jest does not load. */
+const getAnimatedStyle = getAnimatedStyleUntyped as unknown as (
+	element: ReturnType<typeof screen.getByTestId>
+) => Record<string, unknown>;
 
 const adjust = (name: string, actionName: string) =>
 	fireEvent(screen.getByRole("adjustable", { name }), "accessibilityAction", { nativeEvent: { actionName } });
@@ -405,5 +411,27 @@ describe("ColorPicker", () => {
 			);
 			expect(screen.getByRole("adjustable", { name: "Hue von Accent" })).toBeOnTheScreen();
 		});
+	});
+
+	test.each([
+		["with no onLayout", {}],
+		["with an undefined onLayout", { onLayout: undefined }],
+		["with a caller's onLayout, which hears every layout", { onLayout: jest.fn() }],
+	])("the area places its thumb once measured, %s", async (_name, props: { onLayout?: ReturnType<typeof jest.fn> }) => {
+		await renderWithProviders(
+			<Picker>
+				<ColorPicker.Area testID="area" {...props} />
+			</Picker>
+		);
+		const opacity = () => getAnimatedStyle(screen.getByTestId("area-thumb")).opacity;
+		expect(opacity()).toBe(0);
+
+		const first = { nativeEvent: { layout: { height: 80, width: 300, x: 0, y: 0 } } };
+		const second = { nativeEvent: { layout: { height: 120, width: 200, x: 0, y: 0 } } };
+		await fireEvent(screen.getByTestId("area"), "layout", first);
+		await fireEvent(screen.getByTestId("area"), "layout", second);
+
+		await waitFor(() => expect(opacity()).toBe(1));
+		if (props.onLayout) expect(props.onLayout.mock.calls).toEqual([[first], [second]]);
 	});
 });

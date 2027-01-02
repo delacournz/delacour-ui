@@ -8,6 +8,9 @@ export type ScreenNavbarBackgroundProps = {
 	className?: string;
 	/** Ramp the hairline in as the screen scrolls instead of drawing it at rest. */
 	fadeOnScroll?: boolean;
+	/** Draw the hairline at all. Default `true`. */
+	hasBorder?: boolean;
+	testID?: string;
 };
 
 /**
@@ -28,6 +31,8 @@ export type ScreenNavbarBackgroundProps = {
 export const ScreenNavbarBackground = memo(function ScreenNavbarBackground({
 	className,
 	fadeOnScroll = false,
+	hasBorder = true,
+	testID,
 }: ScreenNavbarBackgroundProps): ReactElement {
 	const { scrollY } = useScreenPart("Screen.Navbar");
 
@@ -35,7 +40,13 @@ export const ScreenNavbarBackground = memo(function ScreenNavbarBackground({
 
 	return (
 		<View className={screenVariants().navbarBackground({ className })} pointerEvents="none">
-			<Animated.View className={screenVariants().navbarBorder()} style={borderStyle} />
+			{hasBorder ? (
+				<Animated.View
+					className={screenVariants().navbarBorder()}
+					style={borderStyle}
+					testID={testID ? `${testID}-border` : undefined}
+				/>
+			) : null}
 		</View>
 	);
 });

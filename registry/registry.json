@@ -3758,7 +3758,8 @@
 				"use-calm-motion",
 				"use-keyboard-state-sync",
 				"use-labels",
-				"use-minimum-hit-target"
+				"use-minimum-hit-target",
+				"use-navigation-back"
 			],
 			"dependencies": [],
 			"expoDependencies": [
@@ -4015,10 +4016,13 @@
 				"text",
 				"tv",
 				"use-announce",
+				"use-calm-motion",
 				"use-keyboard-state-sync",
 				"use-labels",
+				"use-looping-motion",
 				"use-minimum-hit-target",
 				"use-native-modal",
+				"use-navigation-back",
 				"use-screen-bottom-edge",
 				"use-screen-bottom-inset",
 				"use-scroll-source",
@@ -4055,6 +4059,7 @@
 				"ui/screen/screen-loading.tsx",
 				"ui/screen/screen-navbar-back-button.tsx",
 				"ui/screen/screen-navbar-background.tsx",
+				"ui/screen/screen-navbar-hide.ts",
 				"ui/screen/screen-navbar-subtitle.tsx",
 				"ui/screen/screen-navbar-title.tsx",
 				"ui/screen/screen-navbar.tsx",
@@ -4069,6 +4074,8 @@
 				"ui/screen/screen.tsx",
 				"ui/screen/screen.types.ts",
 				"ui/screen/screen.variants.ts",
+				"ui/screen/screen.warn.ts",
+				"ui/screen/use-navbar-hide.ts",
 				"ui/screen/use-screen-labels.ts",
 				"ui/screen/use-screen-scroll-insets.ts"
 			],
@@ -6560,6 +6567,19 @@
 			"devDependencies": [],
 			"files": [
 				"hooks/use-native-modal.tsx"
+			]
+		},
+		{
+			"name": "use-navigation-back",
+			"type": "registry:hook",
+			"title": "useNavigationBack",
+			"description": "How the app goes back, handed over once so no back button wires a router.",
+			"registryDependencies": [],
+			"dependencies": [],
+			"expoDependencies": [],
+			"devDependencies": [],
+			"files": [
+				"hooks/use-navigation-back.tsx"
 			]
 		},
 		{

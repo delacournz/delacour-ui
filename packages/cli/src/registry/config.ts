@@ -872,6 +872,10 @@ export const ITEM_META: Record<string, ItemMeta> = {
 		title: "useNativeModal",
 		description: "Tells a component it is inside a native modal, and gives that modal a host for overlays to draw in.",
 	},
+	"use-navigation-back": {
+		title: "useNavigationBack",
+		description: "How the app goes back, handed over once so no back button wires a router.",
+	},
 	"use-reduce-transparency": {
 		title: "useReduceTransparency",
 		description: "Whether iOS's Reduce Transparency is on, live, so a blur can swap for an opaque wash.",

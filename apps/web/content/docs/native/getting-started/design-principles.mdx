@@ -66,7 +66,7 @@ library is a peer, and the granular exports make the optional ones genuinely opt
 ## No framework dependency
 
 The library takes no navigation dependency and no form dependency. `Screen.Navbar.BackButton`
-takes an `onPress`; `Screen.Footer` takes an `isFocused`. Anything that must import an Expo
+calls the back you hand `DelacourProvider`, or its own `onPress`; `Screen.Footer` takes an `isFocused`. Anything that must import an Expo
 package lives under `src/expo/` behind an optional peer, so an app on a different navigator keeps
 the rest of the library.
 

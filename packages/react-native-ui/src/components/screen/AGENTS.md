@@ -13,10 +13,14 @@ whole-screen states.
 | --- | --- |
 | `index.ts` | → `@registry/ui/screen` |
 | `screen.tsx` | The `Object.assign` compound surface |
-| `screen.render.test.tsx` | Mounted under Jest — navbar, back button (veto, disabled), Loading/Error and retry, scroll bodies, parts outside a Screen throw |
+| `screen.render.test.tsx` | Mounted under Jest — navbar, back button (veto, disabled, the app's own back), `hideOnScroll` and `hasBorder`, Loading/Error and retry, scroll bodies, parts outside a Screen throw |
 | `screen-root.tsx` | The root box, its provider and the overlay host of a native modal — see below for why it is split out |
 | `screen-scroll-source.tsx` | The bridge publishing the screen's scroll values as a `ScrollSource` — internal |
 | `screen-navbar.tsx` | `Screen.Navbar`, plus its own nested surface |
+| `use-navbar-hide.ts` | `hideOnScroll` on the UI thread: reads the scroll, times the slide, publishes `navbar.offset` |
+| `screen-navbar-hide.ts` | `stepNavbarHide` — when the bar is away, as a pure worklet. No RN imports |
+| `screen-navbar-hide.test.ts` | Directions, thresholds, overscroll, short pages, list corrections, a changed body |
+| `screen.warn.ts` | Development warnings: an unwired back button, `hideOnScroll` on a static bar |
 | `screen-navbar-title.tsx` | `Screen.Navbar.Title` |
 | `screen-navbar-subtitle.tsx` | `Screen.Navbar.Subtitle` |
 | `screen-navbar-back-button.tsx` | `Screen.Navbar.BackButton`, and `SCREEN_BACK_BUTTON_GLYPHS` |
@@ -294,6 +298,46 @@ whole-screen states.
   was wrong. Both ramps are written out rather than calling Reanimated's
   `interpolate`, so they stay unit-testable, and both clamp at each
   end because a rubber-banded overscroll reports a negative offset.
+- **`hasBorder={false}` removes the navbar's hairline**, and wins over `fadeBorderOnScroll`.
+- **`Screen.Navbar.BackButton` goes back through the app's own router without importing one.**
+  `onPress` first, else `useNavigationBack()`, which `DelacourProvider`'s `onBack` or a nearer
+  `NavigationBackProvider` fills. `onBeforeBack` vetoes either. With neither, the press does nothing
+  and development warns once. `Screen.Loading` and `Screen.Error` still draw a back button only when
+  given `onBack`.
+
+## Hiding the navbar
+
+`hideOnScroll` slides the bar away on the way down and back on a small scroll up, from anywhere in
+the page. It is not `ScrollHeader`, whose large title collapses at the top and opens only there.
+
+- **It switches, it does not track the finger.** A bar tied to the offset stops half drawn when the
+  finger does and needs a second animation to settle. `stepNavbarHide` flips one boolean after
+  `NAVBAR_HIDE_DISTANCE` down or `NAVBAR_SHOW_DISTANCE` up, and a timing does the rest.
+- **The reserve never changes.** Content starts below `navbar.height` whether or not the bar is
+  there, so nothing jumps. That is also why the bar stays within its own height of the top:
+  hiding it there would uncover an empty gap.
+- **Two boxes move.** The whole bar slides by its height less the safe-area band, so its backing
+  and hairline come to rest over the status bar. The row slides on by that band too, off the screen:
+  resting under the status bar, it would take a tap meant to scroll to the top as a press on Back.
+- **`navbar.offset` is the bar's slide in points.** Anything drawn against the bar's lower edge sits
+  at `height - offset`, as `ScrollShadow`'s top fade does.
+- **The offset is clamped to where the page can rest**, so a pull to refresh, its settle and a bounce
+  at either end are not scrolls.
+- **A body's first move is where it opens, not a scroll.** A list with an `initialScrollIndex`, or a
+  bar measured after the page has moved, goes from 0 to its offset in one step, and counting that
+  opened the page with no title and no back button. A finger loses one frame to this.
+- **A recycling list correcting itself is not a scroll.** Rows above the viewport that measure taller
+  than estimated grow the content and the offset by the same amount, in one frame or the next. Rows
+  below it grow the content and move nothing. Taking growth out of every move read a scroll down as
+  one up, so `stepNavbarHide` picks the reading that best continues the last frame's scroll.
+- **`bodyId` says which scrollable is publishing.** A pager turning to a page already far down
+  would otherwise read as one long scroll. A new body, or none, shows the bar.
+- **A screen reader holds it in place.** A control that leaves when the page moves cannot be found
+  by swiping.
+- **Calm motion keeps the option and drops the slide.** The bar fades, then is gone; it returns in
+  place with a fade.
+- **`Screen.ChatList variant="flat"` counts its offset from the newest message**, so there the bar
+  leaves while reading back. Keep a conversation's bar in place.
 
 ## ScrollShadow
 
@@ -432,9 +476,10 @@ the first row is still leaving.
 - **`Screen.Navbar.BackButton` reaches the minimum touch target with `hitSlop`, not padding.** The
   glyph is 20pt, so the control tops itself up to 44pt (48dp under `isMaterialHitTarget`) without
   moving a pixel; a caller's own `hitSlop` wins.
-- **`Screen.Navbar.BackButton` takes an `onPress`.** This library has no
-  navigation dependency and must not gain one for a chevron. The app wires
-  `router.back()`. `Screen.Footer`'s `isFocused` prop is the same trade: an app
+- **`Screen.Navbar.BackButton` is handed its back.** This library has no
+  navigation dependency and must not gain one for a chevron. The app passes
+  `router.back()` once, as `DelacourProvider`'s `onBack`, or per button as
+  `onPress`. `Screen.Footer`'s `isFocused` prop is the same trade: an app
   with a router passes `useIsFocused()`, and without one the footer behaves as
   focused.
 

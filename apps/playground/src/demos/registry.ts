@@ -607,8 +607,10 @@ import * as demo_screen_a_floating_tab_bar from "./screen/a-floating-tab-bar";
 import * as demo_screen_a_pushed_screen from "./screen/a-pushed-screen";
 import * as demo_screen_floating_bar from "./screen/floating-bar";
 import * as demo_screen_footer_pass_through from "./screen/footer-pass-through";
+import * as demo_screen_hide_on_scroll from "./screen/hide-on-scroll";
 import * as demo_screen_inbox from "./screen/inbox";
 import * as demo_screen_loading_and_error from "./screen/loading-and-error";
+import * as demo_screen_no_border from "./screen/no-border";
 import * as demo_screen_showcase from "./screen/showcase";
 import * as demo_scroll_blur_blur_vs_fade from "./scroll-blur/blur-vs-fade";
 import * as demo_scroll_blur_fallback from "./scroll-blur/fallback";
@@ -1496,8 +1498,10 @@ export const DEMOS = {
 	"screen/a-pushed-screen": demo_screen_a_pushed_screen,
 	"screen/floating-bar": demo_screen_floating_bar,
 	"screen/footer-pass-through": demo_screen_footer_pass_through,
+	"screen/hide-on-scroll": demo_screen_hide_on_scroll,
 	"screen/inbox": demo_screen_inbox,
 	"screen/loading-and-error": demo_screen_loading_and_error,
+	"screen/no-border": demo_screen_no_border,
 	"screen/showcase": demo_screen_showcase,
 	"scroll-blur/blur-vs-fade": demo_scroll_blur_blur_vs_fade,
 	"scroll-blur/fallback": demo_scroll_blur_fallback,

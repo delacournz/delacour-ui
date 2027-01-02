@@ -54,5 +54,9 @@ in [Provider](/docs/native/getting-started/provider).
       default: "initialWindowMetrics",
       description: "Seeds SafeAreaProvider so a cold start does not render a blank frame. Pass null to opt out — a default parameter only fires on undefined, so null is a value rather than an absence.",
     },
+    onBack: {
+      type: "() => void",
+      description: "What a Screen.Navbar.BackButton with no onPress runs: your navigator's back, such as () => router.back(). The library imports no router.",
+    },
   }}
 />

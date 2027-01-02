@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import {
@@ -226,7 +226,8 @@ export function useScreenScrollInsets(
 	onScroll?: ScreenScrollCallback | null,
 	measure: ScreenScrollMeasureCallbacks = {}
 ) {
-	const { navbar, footer, scrollY, contentHeight, layoutHeight } = useScreenPart("a Screen scrollable");
+	const { navbar, footer, scrollY, bodyId, contentHeight, layoutHeight } = useScreenPart("a Screen scrollable");
+	const id = useId();
 	const { isActive = true, onLayout: callerOnLayout, onContentSizeChange: callerOnContentSizeChange } = measure;
 	const active = useSharedValue(isActive);
 	const ownOffset = useSharedValue(0);
@@ -236,10 +237,20 @@ export function useScreenScrollInsets(
 	useEffect(() => {
 		active.value = isActive;
 		if (!isActive) return;
+		bodyId.value = id;
 		scrollY.value = ownOffset.value;
 		if (ownContent.value > 0) contentHeight.value = ownContent.value;
 		if (ownLayout.value > 0) layoutHeight.value = ownLayout.value;
-	}, [isActive, active, ownOffset, ownContent, ownLayout, scrollY, contentHeight, layoutHeight]);
+	}, [isActive, active, ownOffset, ownContent, ownLayout, scrollY, bodyId, id, contentHeight, layoutHeight]);
+
+	// A body that leaves with nothing in its place would keep a hidden navbar hidden.
+	useEffect(
+		() => () => {
+			if (bodyId.value === id) bodyId.value = "";
+		},
+		[bodyId, id]
+	);
+
 	const { bottom, top } = useSafeAreaInsets();
 	const bottomInset = useScreenBottomInset();
 	const keyboard = useReanimatedKeyboardAnimation();

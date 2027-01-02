@@ -13042,7 +13042,7 @@ export const install = {
 		expo: ["@legendapp/list", "expo-linear-gradient", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 90,
+		fileCount: 97,
 		groups: [
 			{
 				name: "scroll-text",
@@ -13129,6 +13129,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/screen/screen-loading.tsx", target: "src/components/ui/screen/screen-loading.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-back-button.tsx", target: "src/components/ui/screen/screen-navbar-back-button.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-background.tsx", target: "src/components/ui/screen/screen-navbar-background.tsx" },
+					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-hide.ts", target: "src/components/ui/screen/screen-navbar-hide.ts" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-subtitle.tsx", target: "src/components/ui/screen/screen-navbar-subtitle.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-title.tsx", target: "src/components/ui/screen/screen-navbar-title.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar.tsx", target: "src/components/ui/screen/screen-navbar.tsx" },
@@ -13143,6 +13144,8 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/screen/screen.tsx", target: "src/components/ui/screen/screen.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen.types.ts", target: "src/components/ui/screen/screen.types.ts" },
 					{ source: "packages/react-native-ui/src/components/screen/screen.variants.ts", target: "src/components/ui/screen/screen.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/screen/screen.warn.ts", target: "src/components/ui/screen/screen.warn.ts" },
+					{ source: "packages/react-native-ui/src/components/screen/use-navbar-hide.ts", target: "src/components/ui/screen/use-navbar-hide.ts" },
 					{ source: "packages/react-native-ui/src/components/screen/use-screen-labels.ts", target: "src/components/ui/screen/use-screen-labels.ts" },
 					{ source: "packages/react-native-ui/src/components/screen/use-screen-scroll-insets.ts", target: "src/components/ui/screen/use-screen-scroll-insets.ts" },
 				],
@@ -13249,6 +13252,22 @@ export const install = {
 				],
 			},
 			{
+				name: "calm-motion",
+				title: "calmMotion",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/calm-motion.ts", target: "src/lib/calm-motion.ts" },
+				],
+			},
+			{
+				name: "use-calm-motion",
+				title: "useCalmMotion",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-calm-motion.tsx", target: "src/hooks/use-calm-motion.tsx" },
+				],
+			},
+			{
 				name: "keyboard-animation",
 				title: "keyboardAnimation",
 				kind: "shared",
@@ -13273,6 +13292,30 @@ export const install = {
 				],
 			},
 			{
+				name: "looping-motion",
+				title: "loopingMotion",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/looping-motion.ts", target: "src/lib/looping-motion.ts" },
+				],
+			},
+			{
+				name: "use-controllable-state",
+				title: "useControllableState",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-controllable-state.ts", target: "src/hooks/use-controllable-state.ts" },
+				],
+			},
+			{
+				name: "use-looping-motion",
+				title: "useLoopingMotion",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-looping-motion.ts", target: "src/hooks/use-looping-motion.ts" },
+				],
+			},
+			{
 				name: "use-minimum-hit-target",
 				title: "useMinimumHitSlop",
 				kind: "shared",
@@ -13294,6 +13337,14 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
+			{
+				name: "use-navigation-back",
+				title: "useNavigationBack",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-navigation-back.tsx", target: "src/hooks/use-navigation-back.tsx" },
 				],
 			},
 			{
@@ -13326,22 +13377,6 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-scroll-source.tsx", target: "src/hooks/use-scroll-source.tsx" },
-				],
-			},
-			{
-				name: "calm-motion",
-				title: "calmMotion",
-				kind: "shared",
-				files: [
-					{ source: "packages/react-native-ui/src/lib/calm-motion.ts", target: "src/lib/calm-motion.ts" },
-				],
-			},
-			{
-				name: "use-calm-motion",
-				title: "useCalmMotion",
-				kind: "shared",
-				files: [
-					{ source: "packages/react-native-ui/src/hooks/use-calm-motion.tsx", target: "src/hooks/use-calm-motion.tsx" },
 				],
 			},
 		],
@@ -19624,7 +19659,7 @@ export const install = {
 		expo: ["@legendapp/list", "expo-linear-gradient", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 81,
+		fileCount: 90,
 		groups: [
 			{
 				name: "screen",
@@ -19647,6 +19682,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/screen/screen-loading.tsx", target: "src/components/ui/screen/screen-loading.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-back-button.tsx", target: "src/components/ui/screen/screen-navbar-back-button.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-background.tsx", target: "src/components/ui/screen/screen-navbar-background.tsx" },
+					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-hide.ts", target: "src/components/ui/screen/screen-navbar-hide.ts" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-subtitle.tsx", target: "src/components/ui/screen/screen-navbar-subtitle.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-title.tsx", target: "src/components/ui/screen/screen-navbar-title.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar.tsx", target: "src/components/ui/screen/screen-navbar.tsx" },
@@ -19661,6 +19697,8 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/screen/screen.tsx", target: "src/components/ui/screen/screen.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen.types.ts", target: "src/components/ui/screen/screen.types.ts" },
 					{ source: "packages/react-native-ui/src/components/screen/screen.variants.ts", target: "src/components/ui/screen/screen.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/screen/screen.warn.ts", target: "src/components/ui/screen/screen.warn.ts" },
+					{ source: "packages/react-native-ui/src/components/screen/use-navbar-hide.ts", target: "src/components/ui/screen/use-navbar-hide.ts" },
 					{ source: "packages/react-native-ui/src/components/screen/use-screen-labels.ts", target: "src/components/ui/screen/use-screen-labels.ts" },
 					{ source: "packages/react-native-ui/src/components/screen/use-screen-scroll-insets.ts", target: "src/components/ui/screen/use-screen-scroll-insets.ts" },
 				],
@@ -19817,6 +19855,22 @@ export const install = {
 				],
 			},
 			{
+				name: "calm-motion",
+				title: "calmMotion",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/calm-motion.ts", target: "src/lib/calm-motion.ts" },
+				],
+			},
+			{
+				name: "use-calm-motion",
+				title: "useCalmMotion",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-calm-motion.tsx", target: "src/hooks/use-calm-motion.tsx" },
+				],
+			},
+			{
 				name: "keyboard-animation",
 				title: "keyboardAnimation",
 				kind: "shared",
@@ -19841,6 +19895,30 @@ export const install = {
 				],
 			},
 			{
+				name: "looping-motion",
+				title: "loopingMotion",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/looping-motion.ts", target: "src/lib/looping-motion.ts" },
+				],
+			},
+			{
+				name: "use-controllable-state",
+				title: "useControllableState",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-controllable-state.ts", target: "src/hooks/use-controllable-state.ts" },
+				],
+			},
+			{
+				name: "use-looping-motion",
+				title: "useLoopingMotion",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-looping-motion.ts", target: "src/hooks/use-looping-motion.ts" },
+				],
+			},
+			{
 				name: "use-minimum-hit-target",
 				title: "useMinimumHitSlop",
 				kind: "shared",
@@ -19862,6 +19940,14 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
+			{
+				name: "use-navigation-back",
+				title: "useNavigationBack",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-navigation-back.tsx", target: "src/hooks/use-navigation-back.tsx" },
 				],
 			},
 			{
@@ -21045,7 +21131,7 @@ export const install = {
 		expo: ["@legendapp/list", "expo-linear-gradient", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 110,
+		fileCount: 119,
 		groups: [
 			{
 				name: "page-header",
@@ -21156,6 +21242,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/screen/screen-loading.tsx", target: "src/components/ui/screen/screen-loading.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-back-button.tsx", target: "src/components/ui/screen/screen-navbar-back-button.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-background.tsx", target: "src/components/ui/screen/screen-navbar-background.tsx" },
+					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-hide.ts", target: "src/components/ui/screen/screen-navbar-hide.ts" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-subtitle.tsx", target: "src/components/ui/screen/screen-navbar-subtitle.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar-title.tsx", target: "src/components/ui/screen/screen-navbar-title.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-navbar.tsx", target: "src/components/ui/screen/screen-navbar.tsx" },
@@ -21170,6 +21257,8 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/screen/screen.tsx", target: "src/components/ui/screen/screen.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen.types.ts", target: "src/components/ui/screen/screen.types.ts" },
 					{ source: "packages/react-native-ui/src/components/screen/screen.variants.ts", target: "src/components/ui/screen/screen.variants.ts" },
+					{ source: "packages/react-native-ui/src/components/screen/screen.warn.ts", target: "src/components/ui/screen/screen.warn.ts" },
+					{ source: "packages/react-native-ui/src/components/screen/use-navbar-hide.ts", target: "src/components/ui/screen/use-navbar-hide.ts" },
 					{ source: "packages/react-native-ui/src/components/screen/use-screen-labels.ts", target: "src/components/ui/screen/use-screen-labels.ts" },
 					{ source: "packages/react-native-ui/src/components/screen/use-screen-scroll-insets.ts", target: "src/components/ui/screen/use-screen-scroll-insets.ts" },
 				],
@@ -21304,6 +21393,22 @@ export const install = {
 				],
 			},
 			{
+				name: "calm-motion",
+				title: "calmMotion",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/calm-motion.ts", target: "src/lib/calm-motion.ts" },
+				],
+			},
+			{
+				name: "use-calm-motion",
+				title: "useCalmMotion",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-calm-motion.tsx", target: "src/hooks/use-calm-motion.tsx" },
+				],
+			},
+			{
 				name: "keyboard-animation",
 				title: "keyboardAnimation",
 				kind: "shared",
@@ -21320,6 +21425,30 @@ export const install = {
 				],
 			},
 			{
+				name: "looping-motion",
+				title: "loopingMotion",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/looping-motion.ts", target: "src/lib/looping-motion.ts" },
+				],
+			},
+			{
+				name: "use-controllable-state",
+				title: "useControllableState",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-controllable-state.ts", target: "src/hooks/use-controllable-state.ts" },
+				],
+			},
+			{
+				name: "use-looping-motion",
+				title: "useLoopingMotion",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-looping-motion.ts", target: "src/hooks/use-looping-motion.ts" },
+				],
+			},
+			{
 				name: "native-modal",
 				title: "nativeModal",
 				kind: "shared",
@@ -21333,6 +21462,14 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
+			{
+				name: "use-navigation-back",
+				title: "useNavigationBack",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-navigation-back.tsx", target: "src/hooks/use-navigation-back.tsx" },
 				],
 			},
 			{
@@ -22277,7 +22414,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-worklets", "uniwind"],
 		npm: ["cn", "tailwindcss"],
 		dev: [],
-		fileCount: 24,
+		fileCount: 25,
 		groups: [
 			{
 				name: "provider",
@@ -22392,6 +22529,14 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-minimum-hit-target.tsx", target: "src/hooks/use-minimum-hit-target.tsx" },
+				],
+			},
+			{
+				name: "use-navigation-back",
+				title: "useNavigationBack",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-navigation-back.tsx", target: "src/hooks/use-navigation-back.tsx" },
 				],
 			},
 		],

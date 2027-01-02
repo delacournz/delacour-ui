@@ -11,6 +11,8 @@ import {
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { resetAnnouncer } from "../../hooks/use-announce";
 import { LabelsProvider } from "../../hooks/use-labels";
+import { resetScreenReaderStore } from "../../hooks/use-looping-motion";
+import { NavigationBackProvider } from "../../hooks/use-navigation-back";
 import { useScreenBottomEdge } from "../../hooks/use-screen-bottom-edge";
 import { useScreenBottomInset } from "../../hooks/use-screen-bottom-inset";
 import { act, fireEvent, renderWithProviders, screen, waitFor } from "../../test/render";
@@ -819,6 +821,171 @@ describe("Screen labels", () => {
 			</Screen>
 		);
 		expect(screen.getByRole("button", { name: "Zurück" })).toBeOnTheScreen();
+	});
+});
+
+describe("Screen.Navbar hideOnScroll", () => {
+	const TOP = 50;
+	const HEIGHT = 106;
+	let context: ScreenContextValue | undefined;
+
+	function Spy(): null {
+		context = useScreen();
+		return null;
+	}
+
+	function Page({ isStatic = false }: { isStatic?: boolean }): ReactElement {
+		return (
+			<SafeAreaInsetsContext.Provider value={{ bottom: 0, left: 0, right: 0, top: TOP }}>
+				<Screen>
+					<Screen.Navbar hideOnScroll placement={isStatic ? "static" : "overlay"} testID="bar">
+						<Screen.Navbar.Title>Inbox</Screen.Navbar.Title>
+					</Screen.Navbar>
+					<Screen.ScrollArea testID="body">
+						<Text>Row</Text>
+					</Screen.ScrollArea>
+					<Screen.ScrollShadow color="#ffffff" testID="shadow" />
+					<Spy />
+				</Screen>
+			</SafeAreaInsetsContext.Provider>
+		);
+	}
+
+	const box = (height: number) => ({ nativeEvent: { layout: { height, width: 390, x: 0, y: 0 } } });
+
+	async function measure(): Promise<void> {
+		await fireEvent(screen.getByTestId("bar"), "layout", box(HEIGHT));
+		await fireEvent(screen.getByTestId("body"), "layout", box(800));
+		await fireEvent(screen.getByTestId("body"), "contentSizeChange", 390, 3000);
+	}
+
+	/** Moves the page a few points at a time, letting the UI-thread reaction see each stop. */
+	async function scrollTo(to: number): Promise<void> {
+		const from = context?.scrollY.value ?? 0;
+		for (let step = 1; step <= 5; step++) {
+			await act(async () => {
+				if (context) context.scrollY.value = from + ((to - from) * step) / 5;
+				await new Promise((resolve) => setTimeout(resolve, 20));
+			});
+		}
+	}
+
+	beforeEach(() => {
+		resetScreenReaderStore();
+		jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(false);
+	});
+	afterEach(() => {
+		jest.restoreAllMocks();
+	});
+
+	const translateOf = (testID: string) =>
+		(getAnimatedStyle(screen.getByTestId(testID)).transform as Array<{ translateY: number }>)[0]?.translateY ?? 0;
+
+	test("slides up by its row on the way down, and back on a small scroll up", async () => {
+		await renderWithProviders(<Page />);
+		await measure();
+		expect(translateOf("bar")).toBeCloseTo(0);
+
+		await scrollTo(600);
+		await waitFor(() => expect(translateOf("bar")).toBe(TOP - HEIGHT));
+
+		await scrollTo(580);
+		await waitFor(() => expect(translateOf("bar")).toBeCloseTo(0));
+	});
+
+	test("Screen.ScrollShadow's top fade follows the bar's edge", async () => {
+		await renderWithProviders(<Page />);
+		await measure();
+		await scrollTo(600);
+		await waitFor(() => expect(getAnimatedStyle(screen.getByTestId("shadow-top")).top).toBe(TOP));
+	});
+
+	test("the bar never hides while a screen reader is on", async () => {
+		jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(true);
+		await renderWithProviders(<Page />);
+		await measure();
+		await scrollTo(600);
+		await act(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 300));
+		});
+		expect(translateOf("bar")).toBeCloseTo(0);
+	});
+
+	test("a static bar stays, and development says why", async () => {
+		const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+		await renderWithProviders(<Page isStatic />);
+		await measure();
+		await scrollTo(600);
+		expect(translateOf("bar")).toBeCloseTo(0);
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining("hideOnScroll"));
+	});
+});
+
+describe("Screen.Navbar hasBorder", () => {
+	const Bar = (props: { hasBorder?: boolean }): ReactElement => (
+		<Screen>
+			<Screen.Navbar {...props} testID="bar" />
+		</Screen>
+	);
+
+	test("draws the hairline unless told not to", async () => {
+		const view = await renderWithProviders(<Bar />);
+		expect(screen.getByTestId("bar-border", { includeHiddenElements: true })).toBeOnTheScreen();
+		await view.rerender(<Bar hasBorder={false} />);
+		expect(screen.queryByTestId("bar-border", { includeHiddenElements: true })).toBeNull();
+	});
+});
+
+describe("Screen.Navbar.BackButton and the app's back", () => {
+	const Back = (props: { onBeforeBack?: () => boolean; onPress?: () => void }): ReactElement => (
+		<Screen>
+			<Screen.Navbar>
+				<Screen.Navbar.BackButton {...props} />
+			</Screen.Navbar>
+		</Screen>
+	);
+
+	test("goes back through the provider when it has no onPress", async () => {
+		const onBack = jest.fn();
+		await renderWithProviders(
+			<NavigationBackProvider onBack={onBack}>
+				<Back />
+			</NavigationBackProvider>
+		);
+		await tap("Back");
+		expect(onBack).toHaveBeenCalledTimes(1);
+	});
+
+	test("its own onPress wins", async () => {
+		const onBack = jest.fn();
+		const onPress = jest.fn();
+		await renderWithProviders(
+			<NavigationBackProvider onBack={onBack}>
+				<Back onPress={onPress} />
+			</NavigationBackProvider>
+		);
+		await tap("Back");
+		expect(onPress).toHaveBeenCalledTimes(1);
+		expect(onBack).not.toHaveBeenCalled();
+	});
+
+	test("onBeforeBack vetoes the provider's back too", async () => {
+		const onBack = jest.fn();
+		await renderWithProviders(
+			<NavigationBackProvider onBack={onBack}>
+				<Back onBeforeBack={() => false} />
+			</NavigationBackProvider>
+		);
+		await tap("Back");
+		expect(onBack).not.toHaveBeenCalled();
+	});
+
+	test("with neither, development warns and the press does nothing", async () => {
+		const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+		await renderWithProviders(<Back />);
+		await tap("Back");
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining("Screen.Navbar.BackButton"));
+		warn.mockRestore();
 	});
 });
 

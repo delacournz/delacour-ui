@@ -1,10 +1,10 @@
-import { useBottomSheetInternal } from "@delacour/react-native-bottom-sheet";
+import { type BottomSheetRef, useBottomSheetInternal } from "@delacour/react-native-bottom-sheet";
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { createRef, type ReactElement, type ReactNode } from "react";
 import { act, renderWithProviders, screen } from "../../test/render";
 import { OverlayProvider } from "../overlay";
 import { Text } from "../text";
-import { BottomSheet, type BottomSheetProps, type BottomSheetRef } from "./bottom-sheet";
+import { BottomSheet, type BottomSheetProps } from "./bottom-sheet";
 import { BottomSheetProvider } from "./bottom-sheet-provider";
 
 /** The body's height at open. With `HANDLE` and no bottom inset, the sheet's snap point is `HANDLE` more. */
@@ -29,7 +29,7 @@ function Providers({ children }: { children: ReactNode }): ReactElement {
 }
 
 function Body(): ReactElement {
-	sheet = useBottomSheetInternal("Body");
+	sheet = useBottomSheetInternal();
 	return <Text>Body</Text>;
 }
 

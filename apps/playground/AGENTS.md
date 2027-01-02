@@ -258,6 +258,14 @@ The themed `bottom-sheet/` gallery has seven facets — `anatomy`, `sizing`, `sc
 `defineSheetMachine`; `hosting` is a sheet inside a React Native `Modal`, teleported to a
 `BottomSheet.Host` written as the modal's outermost view.
 
+### Overlays over native modals
+
+`src/app/native-modals/` presents one launcher — a sheet, a dialog, a select, a toast, a menu and
+sheet from a dialog — as `pushed`, `modal`, `fullScreenModal` and `formSheet`, and as a `formSheet`
+that writes its own `Overlay.Host`. The `overlays` suite drives it: `warden e2e overlays --platform ios`,
+then `--platform android`. One at a time, and with no edits meanwhile: a change Metro sees raises a
+"Refreshing…" window that swallows the next press.
+
 ### Adding a demo
 
 1. Write `src/demos/<component>/<name>.tsx` — the contract, the import

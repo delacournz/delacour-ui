@@ -76,6 +76,9 @@ and a sheet teleported to the root draws behind it. The host is written
 name as the nearest one, so every sheet written in the screen lands there
 without a `hostName`.
 
+That is the engine alone. `react-native-ui`'s `BottomSheet` picks the host itself and passes
+`hostName`, so an app on the skin does not write one for a modal route.
+
 A host needs the provider above it — teleport's `PortalHost` reads the
 provider's manager — and it must not be written inside a sheet: a sheet
 teleported into another sheet's panel is clipped by it and moves with it. Both

@@ -94,6 +94,12 @@ export default function RootLayout() {
 }
 ```
 
+### A dialog, sheet or toast is hidden behind a modal screen
+
+`OverlayProvider` is missing from the root layout, the modal has no `Screen` in it, or the overlay
+names a `hostName` outside the modal. See
+[Troubleshooting](/docs/native/components/overlay#troubleshooting) on the `OverlayProvider` page.
+
 ### `Unable to resolve "@/components/ui/button"`
 
 Metro does not read `tsconfig` path mappings unless you ask it to:

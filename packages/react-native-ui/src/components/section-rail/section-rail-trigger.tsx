@@ -83,6 +83,7 @@ export function SectionRailTrigger({ className, children, ref, ...props }: Secti
 	};
 
 	const pan = usePanGesture({
+		testID: "section-rail-pan",
 		activeOffsetY: [-SCRUB_ACTIVE_OFFSET, SCRUB_ACTIVE_OFFSET],
 		failOffsetX: [-SCRUB_FAIL_OFFSET, SCRUB_FAIL_OFFSET],
 		shouldCancelWhenOutside: false,
@@ -96,8 +97,9 @@ export function SectionRailTrigger({ className, children, ref, ...props }: Secti
 			"worklet";
 			scrubTo(event.y);
 		},
-		onDeactivate: () => {
+		onDeactivate: (event) => {
 			"worklet";
+			if (event.canceled) return;
 			const picked = scrubbed.value;
 			if (picked !== undefined) scheduleOnRN(pick, picked);
 		},
@@ -109,8 +111,10 @@ export function SectionRailTrigger({ className, children, ref, ...props }: Secti
 	});
 
 	const tap = useTapGesture({
-		onDeactivate: () => {
+		testID: "section-rail-tap",
+		onDeactivate: (event) => {
 			"worklet";
+			if (event.canceled) return;
 			if (haptic !== false) playHaptic(haptic);
 			scheduleOnRN(open);
 		},

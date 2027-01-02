@@ -4781,7 +4781,7 @@ export const install = {
 		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "@delacour/react-native-bottom-sheet", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 190,
+		fileCount: 191,
 		groups: [
 			{
 				name: "combobox",
@@ -4949,6 +4949,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
@@ -6825,7 +6826,7 @@ export const install = {
 		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "@delacour/react-native-bottom-sheet", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 159,
+		fileCount: 160,
 		groups: [
 			{
 				name: "color-picker",
@@ -7000,6 +7001,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
@@ -7424,7 +7426,7 @@ export const install = {
 		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "@delacour/react-native-bottom-sheet", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 174,
+		fileCount: 175,
 		groups: [
 			{
 				name: "planner",
@@ -7599,6 +7601,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
@@ -8339,7 +8342,7 @@ export const install = {
 		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "@delacour/react-native-bottom-sheet", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 175,
+		fileCount: 176,
 		groups: [
 			{
 				name: "date-picker",
@@ -8506,6 +8509,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
@@ -8793,7 +8797,7 @@ export const install = {
 		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "@delacour/react-native-bottom-sheet", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 220,
+		fileCount: 221,
 		groups: [
 			{
 				name: "date-time-picker",
@@ -8962,6 +8966,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
@@ -9781,7 +9786,7 @@ export const install = {
 		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "@delacour/react-native-bottom-sheet", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 149,
+		fileCount: 150,
 		groups: [
 			{
 				name: "select",
@@ -9946,6 +9951,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
@@ -10720,7 +10726,7 @@ export const install = {
 		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "@delacour/react-native-bottom-sheet", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 154,
+		fileCount: 155,
 		groups: [
 			{
 				name: "time-picker",
@@ -10890,6 +10896,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
@@ -12986,7 +12993,7 @@ export const install = {
 		expo: ["@legendapp/list", "expo-linear-gradient", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 85,
+		fileCount: 89,
 		groups: [
 			{
 				name: "scroll-text",
@@ -13064,6 +13071,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/screen/screen-error.tsx", target: "src/components/ui/screen/screen-error.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-flat-list.tsx", target: "src/components/ui/screen/screen-flat-list.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-footer-background.tsx", target: "src/components/ui/screen/screen-footer-background.tsx" },
+					{ source: "packages/react-native-ui/src/components/screen/screen-footer-touch-band.tsx", target: "src/components/ui/screen/screen-footer-touch-band.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-footer.tsx", target: "src/components/ui/screen/screen-footer.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-header.tsx", target: "src/components/ui/screen/screen-header.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-legend-list.tsx", target: "src/components/ui/screen/screen-legend-list.tsx" },
@@ -13095,6 +13103,14 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/lib/color.ts", target: "src/lib/color.ts" },
+				],
+			},
+			{
+				name: "bottom-inset",
+				title: "bottomInset",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/bottom-inset.ts", target: "src/lib/bottom-inset.ts" },
 				],
 			},
 			{
@@ -13228,6 +13244,22 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
+			{
+				name: "use-screen-bottom-inset",
+				title: "useScreenBottomInset",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-screen-bottom-inset.tsx", target: "src/hooks/use-screen-bottom-inset.tsx" },
+				],
+			},
+			{
+				name: "use-screen-bottom-edge",
+				title: "useScreenBottomEdge",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-screen-bottom-edge.ts", target: "src/hooks/use-screen-bottom-edge.ts" },
 				],
 			},
 			{
@@ -16022,7 +16054,7 @@ export const install = {
 		expo: ["@legendapp/list", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "@delacour/react-native-bottom-sheet", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 135,
+		fileCount: 136,
 		groups: [
 			{
 				name: "bottom-sheet",
@@ -16201,6 +16233,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
@@ -17178,7 +17211,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 96,
+		fileCount: 97,
 		groups: [
 			{
 				name: "toast",
@@ -17286,6 +17319,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
@@ -17462,7 +17496,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 66,
+		fileCount: 67,
 		groups: [
 			{
 				name: "dialog",
@@ -17510,6 +17544,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
@@ -17695,7 +17730,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 68,
+		fileCount: 69,
 		groups: [
 			{
 				name: "popover",
@@ -17745,6 +17780,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
@@ -17776,6 +17812,14 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/text/text.context.tsx", target: "src/components/ui/text/text.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/text/text.tsx", target: "src/components/ui/text/text.tsx" },
 					{ source: "packages/react-native-ui/src/components/text/text.variants.ts", target: "src/components/ui/text/text.variants.ts" },
+				],
+			},
+			{
+				name: "compose-refs",
+				title: "composeRefs",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/compose-refs.ts", target: "src/lib/compose-refs.ts" },
 				],
 			},
 			{
@@ -17869,14 +17913,6 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
-				],
-			},
-			{
-				name: "compose-refs",
-				title: "composeRefs",
-				kind: "shared",
-				files: [
-					{ source: "packages/react-native-ui/src/lib/compose-refs.ts", target: "src/lib/compose-refs.ts" },
 				],
 			},
 			{
@@ -17930,7 +17966,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 79,
+		fileCount: 80,
 		groups: [
 			{
 				name: "tooltip",
@@ -17964,6 +18000,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
@@ -18029,6 +18066,14 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/popover/popover.variants.ts", target: "src/components/ui/popover/popover.variants.ts" },
 					{ source: "packages/react-native-ui/src/components/popover/use-anchor-measure.ts", target: "src/components/ui/popover/use-anchor-measure.ts" },
 					{ source: "packages/react-native-ui/src/components/popover/use-anchored-content.ts", target: "src/components/ui/popover/use-anchored-content.ts" },
+				],
+			},
+			{
+				name: "compose-refs",
+				title: "composeRefs",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/compose-refs.ts", target: "src/lib/compose-refs.ts" },
 				],
 			},
 			{
@@ -18125,14 +18170,6 @@ export const install = {
 				],
 			},
 			{
-				name: "compose-refs",
-				title: "composeRefs",
-				kind: "shared",
-				files: [
-					{ source: "packages/react-native-ui/src/lib/compose-refs.ts", target: "src/lib/compose-refs.ts" },
-				],
-			},
-			{
 				name: "merge-props",
 				title: "mergeProps",
 				kind: "shared",
@@ -18183,7 +18220,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 67,
+		fileCount: 68,
 		groups: [
 			{
 				name: "drawer",
@@ -18232,6 +18269,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
@@ -18417,7 +18455,7 @@ export const install = {
 		expo: ["react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-screens", "react-native-svg", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 137,
+		fileCount: 138,
 		groups: [
 			{
 				name: "feedback",
@@ -18533,6 +18571,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },
@@ -19501,7 +19540,7 @@ export const install = {
 		expo: ["@legendapp/list", "expo-linear-gradient", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 76,
+		fileCount: 80,
 		groups: [
 			{
 				name: "screen",
@@ -19516,6 +19555,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/screen/screen-error.tsx", target: "src/components/ui/screen/screen-error.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-flat-list.tsx", target: "src/components/ui/screen/screen-flat-list.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-footer-background.tsx", target: "src/components/ui/screen/screen-footer-background.tsx" },
+					{ source: "packages/react-native-ui/src/components/screen/screen-footer-touch-band.tsx", target: "src/components/ui/screen/screen-footer-touch-band.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-footer.tsx", target: "src/components/ui/screen/screen-footer.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-header.tsx", target: "src/components/ui/screen/screen-header.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-legend-list.tsx", target: "src/components/ui/screen/screen-legend-list.tsx" },
@@ -19588,6 +19628,14 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/text/text.context.tsx", target: "src/components/ui/text/text.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/text/text.tsx", target: "src/components/ui/text/text.tsx" },
 					{ source: "packages/react-native-ui/src/components/text/text.variants.ts", target: "src/components/ui/text/text.variants.ts" },
+				],
+			},
+			{
+				name: "bottom-inset",
+				title: "bottomInset",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/bottom-inset.ts", target: "src/lib/bottom-inset.ts" },
 				],
 			},
 			{
@@ -19729,6 +19777,22 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
+			{
+				name: "use-screen-bottom-inset",
+				title: "useScreenBottomInset",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-screen-bottom-inset.tsx", target: "src/hooks/use-screen-bottom-inset.tsx" },
+				],
+			},
+			{
+				name: "use-screen-bottom-edge",
+				title: "useScreenBottomEdge",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-screen-bottom-edge.ts", target: "src/hooks/use-screen-bottom-edge.ts" },
 				],
 			},
 			{
@@ -20893,7 +20957,7 @@ export const install = {
 		expo: ["@legendapp/list", "expo-linear-gradient", "react-native-gesture-handler", "react-native-keyboard-controller", "react-native-pulsar", "react-native-reanimated", "react-native-safe-area-context", "react-native-svg", "react-native-worklets", "uniwind"],
 		npm: ["@central-icons-react-native/round-outlined-radius-1-stroke-1.5", "cn", "tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 105,
+		fileCount: 109,
 		groups: [
 			{
 				name: "page-header",
@@ -20995,6 +21059,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/screen/screen-error.tsx", target: "src/components/ui/screen/screen-error.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-flat-list.tsx", target: "src/components/ui/screen/screen-flat-list.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-footer-background.tsx", target: "src/components/ui/screen/screen-footer-background.tsx" },
+					{ source: "packages/react-native-ui/src/components/screen/screen-footer-touch-band.tsx", target: "src/components/ui/screen/screen-footer-touch-band.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-footer.tsx", target: "src/components/ui/screen/screen-footer.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-header.tsx", target: "src/components/ui/screen/screen-header.tsx" },
 					{ source: "packages/react-native-ui/src/components/screen/screen-legend-list.tsx", target: "src/components/ui/screen/screen-legend-list.tsx" },
@@ -21126,6 +21191,14 @@ export const install = {
 				],
 			},
 			{
+				name: "bottom-inset",
+				title: "bottomInset",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/lib/bottom-inset.ts", target: "src/lib/bottom-inset.ts" },
+				],
+			},
+			{
 				name: "announce",
 				title: "announce",
 				kind: "shared",
@@ -21171,6 +21244,22 @@ export const install = {
 				kind: "shared",
 				files: [
 					{ source: "packages/react-native-ui/src/hooks/use-native-modal.tsx", target: "src/hooks/use-native-modal.tsx" },
+				],
+			},
+			{
+				name: "use-screen-bottom-inset",
+				title: "useScreenBottomInset",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-screen-bottom-inset.tsx", target: "src/hooks/use-screen-bottom-inset.tsx" },
+				],
+			},
+			{
+				name: "use-screen-bottom-edge",
+				title: "useScreenBottomEdge",
+				kind: "shared",
+				files: [
+					{ source: "packages/react-native-ui/src/hooks/use-screen-bottom-edge.ts", target: "src/hooks/use-screen-bottom-edge.ts" },
 				],
 			},
 			{
@@ -22222,7 +22311,7 @@ export const install = {
 		expo: ["react-native-reanimated", "react-native-screens", "react-native-teleport", "react-native-worklets", "uniwind"],
 		npm: ["tailwind-variants", "tailwindcss"],
 		dev: [],
-		fileCount: 28,
+		fileCount: 29,
 		groups: [
 			{
 				name: "overlay",
@@ -22238,6 +22327,7 @@ export const install = {
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-registry.ts", target: "src/components/ui/overlay/overlay-registry.ts" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-scrim.tsx", target: "src/components/ui/overlay/overlay-scrim.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-teleport.ts", target: "src/components/ui/overlay/overlay-teleport.ts" },
+					{ source: "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx", target: "src/components/ui/overlay/overlay-touch-blocker.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay-window.tsx", target: "src/components/ui/overlay/overlay-window.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.context.tsx", target: "src/components/ui/overlay/overlay.context.tsx" },
 					{ source: "packages/react-native-ui/src/components/overlay/overlay.tsx", target: "src/components/ui/overlay/overlay.tsx" },

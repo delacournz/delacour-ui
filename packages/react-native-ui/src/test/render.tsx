@@ -1,5 +1,6 @@
-import { act, type RenderOptions, render } from "@testing-library/react-native";
+import { act, type RenderOptions, render, type screen } from "@testing-library/react-native";
 import type { ReactElement, ReactNode } from "react";
+import { processColor, StyleSheet } from "react-native";
 import { State } from "react-native-gesture-handler";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { DelacourProvider } from "../components/provider";
@@ -35,6 +36,26 @@ export async function pressGesture(testID: string): Promise<void> {
 			{ state: State.END },
 		]);
 	});
+}
+
+type Node = ReturnType<typeof screen.getByTestId>;
+
+/**
+ * Whether a tree holds a view that stops a touch on Android whatever colour the scrim is.
+ *
+ * Gesture Handler searches the views under a touch by itself there, and a view with no handler stops the search
+ * only when it has a background drawable. React Native makes none for `transparent`, which is exactly `0`, and
+ * flattens a view that draws nothing unless `collapsable` is false. The search itself needs a
+ * device.
+ */
+export function blocksTouches(tree: Node): boolean {
+	const blockers = tree.queryAll((node) => {
+		const { backgroundColor, bottom, left, position, right, top } = StyleSheet.flatten(node.props.style) ?? {};
+		const isFull = position === "absolute" && [top, right, bottom, left].every((edge) => edge === 0);
+		const hasDrawable = backgroundColor !== undefined && processColor(backgroundColor) !== 0;
+		return isFull && hasDrawable && node.props.collapsable === false;
+	});
+	return blockers.length > 0;
 }
 
 export * from "@testing-library/react-native";

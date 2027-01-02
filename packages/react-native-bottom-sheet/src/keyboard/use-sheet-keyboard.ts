@@ -7,7 +7,6 @@ import {
 	CLOSED_INDEX,
 	GESTURE_SOURCE,
 	heightForIndex,
-	indexForHeight,
 	isInputInsideSheet,
 	keyboardInContainer,
 	keyboardStep,
@@ -137,9 +136,7 @@ export function useSheetKeyboard({
 			if (step === "apply") {
 				if (dragging) return;
 				applied.value = true;
-				indexBefore.value = running
-					? Math.round(indexForHeight(state.animTarget.value, geometry.snapPoints.value, closed))
-					: state.currentIndex.value;
+				indexBefore.value = running ? Math.round(state.animIndex.value) : state.currentIndex.value;
 				const target = config.keyboardBehavior === "fillParent" ? geometry.maxHeight.value : geometry.highest.value;
 				if (running || Math.abs(target - state.base.value) > 0.5) animateTo(target, "keyboard", 0);
 				return;

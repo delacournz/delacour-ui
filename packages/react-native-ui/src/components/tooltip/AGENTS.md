@@ -34,7 +34,7 @@ timer or the trigger.
 | `tooltip.context.tsx` | **Leaf.** `TooltipContext`, `useTooltip`, and the content context the arrow and text read |
 | `tooltip.variants.ts` | The slotted `tv()` — `content`, `arrow`, `text`, `title`, `description` per variant — the defaults, and the pure `resolveTooltipDuration`, `shouldTooltipActivate`, `resolveTooltipAccessibility`, `readableTextOf` |
 | `tooltip.variants.test.ts` | Both variants and their tokens in both themes, the three resolvers, the defaults |
-| `tooltip.render.test.tsx` | Mounted under Jest — open on long press / press, controlled and default open, one-at-a-time, trigger label and hint, screen-reader gating, parts outside the root throw. Runs as Android: the `longpress` action is only wired there |
+| `tooltip.render.test.tsx` | Mounted under Jest — open on long press / press, controlled and default open, one-at-a-time, trigger label and hint, a caller's trigger `ref`, screen-reader gating, parts outside the root throw. Runs as Android: the `longpress` action is only wired there |
 | `tooltip-trigger.tsx` | `Tooltip.Trigger` — `Pressable`, or `asChild` to donate the long press or the press; the anchor; the label or hint |
 | `tooltip-content.tsx` | `Tooltip.Content` — the portal, the panel, the timer |
 | `tooltip-arrow.tsx` | `Tooltip.Arrow` — Popover's `AnchoredArrow` in the variant's paint |
@@ -63,7 +63,8 @@ card corner, which is larger than the inverted chip's `rounded-md`, so it clears
 - **`asChild` donates the gesture.** For `Popover.Trigger`'s reason: a `Button` inside a pressable
   trigger would win the touch and the tooltip would never open. The trigger hands its handler to
   the child as `onLongPress` or `onPress`, chained ahead of the child's own by `mergeProps`, and
-  composes the measuring ref onto the child's — so the child has to be built on `Pressable`.
+  composes the measuring ref onto the child's — so the child has to be built on `Pressable`. A
+  `ref` given to the trigger is composed in too.
 - **An outside tap closes it and still lands.** Popover swallows an outside tap behind an invisible
   catcher, which is right for a panel with things to press in it and wrong for a label: a tooltip
   in the way of the next tap would make the app feel stuck. So there is no catcher. The panel is

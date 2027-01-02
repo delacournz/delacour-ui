@@ -45,13 +45,16 @@ src/
 │                         use-scroll-source, use-reduce-transparency,
 │                         use-minimum-hit-target, use-announce,
 │                         use-labels, use-modal-accessibility,
-│                         use-looping-motion, use-native-modal
+│                         use-looping-motion, use-native-modal,
+│                         use-screen-bottom-inset,
+│                         use-screen-bottom-edge
 ├── icons/central.ts      Central Icons re-export
 ├── lib/                  cn, tv, merge-props, compose-refs, slot, color,
 │                         keyboard-animation, navigation-theme, calm-motion, labels,
 │                         paging, scroll-sections, scroll-maths, scroll-edges,
 │                         wrap-text-children, announce, modal-accessibility,
-│                         looping-motion, interactive-child, native-modal
+│                         looping-motion, interactive-child, native-modal,
+│                         bottom-inset
 ├── styles/               index / base / tokens / theme CSS, plus tokens.ts
 ├── test/                 the render-test kit — Jest setup and renderWithProviders
 ├── display-name.test.ts  The package-wide displayName check — see rule 12
@@ -112,7 +115,7 @@ disagree and getting it wrong is either silence or double speech:
 | Module | What it holds |
 | --- | --- |
 | `lib/announce.ts` | The pure half: `resolveAnnounceRoute` (one route per platform — iOS announces, Android uses a live region **or** an announcement, the web a live region), `resolveLiveRegion`, and `createAnnouncer`, which throttles and coalesces per key |
-| `hooks/use-announce.ts` | The platform binding: `announce(message, options)`, `useAnnounce()` (keyed to the instance, pending speech dropped on unmount) and `useAnnouncement(message, options)`, which returns the `accessibilityLiveRegion` to spread and announces only where that live region does not |
+| `hooks/use-announce.ts` | The platform binding: `announce(message, options)`, `useAnnounce()` (keyed to the instance, pending speech dropped on unmount) and `useAnnouncement(message, options)`, which returns the `accessibilityLiveRegion` to spread and announces only where that live region does not. Clearing the message, `enabled` turning false or an unmount drops what that instance still had queued, never a message another one queued under a shared `key` |
 
 Four rules:
 

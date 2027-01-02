@@ -3,7 +3,7 @@ import { useState } from "react";
 import { AccessibilityInfo, Platform } from "react-native";
 import { resetAnnouncer } from "../../hooks/use-announce";
 import { LabelsProvider } from "../../hooks/use-labels";
-import { fireEvent, pressGesture, renderWithProviders, screen } from "../../test/render";
+import { act, fireEvent, pressGesture, renderWithProviders, screen } from "../../test/render";
 import { Field } from "../field";
 import { NumberInput } from "./number-input";
 import type { NumberInputValue } from "./number-input.format";
@@ -19,10 +19,11 @@ function adjust(name: "increment" | "decrement") {
 	return fireEvent(screen.getByRole("adjustable"), "accessibilityAction", { nativeEvent: { actionName: name } });
 }
 
+/** A screen reader's double-tap, as each platform delivers it. */
 function pressStepper(label: string) {
-	return fireEvent(screen.getByRole("button", { name: label }), "accessibilityAction", {
-		nativeEvent: { actionName: "activate" },
-	});
+	const stepper = screen.getByRole("button", { name: label });
+	if (Platform.OS === "ios") return fireEvent(stepper, "accessibilityTap");
+	return fireEvent(stepper, "accessibilityAction", { nativeEvent: { actionName: "activate" } });
 }
 
 function ControlledNumberInput({ onValueChange }: { onValueChange: (value: NumberInputValue) => void }) {
@@ -82,7 +83,7 @@ describe("NumberInput", () => {
 			expect(screen.getByRole("adjustable")).toHaveDisplayValue("2");
 		});
 
-		test("the stepper buttons step through their activate action", async () => {
+		test("the stepper buttons step when a screen reader activates them", async () => {
 			const onValueChange = jest.fn();
 			await renderWithProviders(
 				<NumberInput accessibilityLabel={FIELD} defaultValue={5} onValueChange={onValueChange} />
@@ -170,6 +171,105 @@ describe("NumberInput", () => {
 			await pressStepper("Increase");
 			expect(onValueChange).toHaveBeenCalledTimes(2);
 			expect(screen.getByRole("adjustable")).toHaveDisplayValue("3");
+		});
+	});
+
+	describe("a controlled parent that refuses a change", () => {
+		test("without rendering again: the next step starts from the value it kept", async () => {
+			const onValueChange = jest.fn();
+			await renderWithProviders(<NumberInput accessibilityLabel={FIELD} onValueChange={onValueChange} value={1} />);
+			await adjust("increment");
+			await adjust("increment");
+			await adjust("decrement");
+			expect(onValueChange.mock.calls).toEqual([[2], [2], [0]]);
+		});
+
+		test("by rendering with the same value: the next step starts from it", async () => {
+			const onValueChange = jest.fn();
+			function Capped() {
+				const [, setAttempts] = useState(0);
+				return (
+					<NumberInput
+						accessibilityLabel={FIELD}
+						onValueChange={(next) => {
+							setAttempts((count) => count + 1);
+							onValueChange(next);
+						}}
+						value={5}
+					/>
+				);
+			}
+			await renderWithProviders(<Capped />);
+			await adjust("increment");
+			await adjust("increment");
+			expect(onValueChange.mock.calls).toEqual([[6], [6]]);
+		});
+
+		test("while the field is focused: it goes back to showing the value that was kept", async () => {
+			await renderWithProviders(<NumberInput accessibilityLabel={FIELD} value={1} />);
+			await fireEvent(screen.getByRole("adjustable"), "focus");
+			await adjust("increment");
+			expect(screen.getByRole("adjustable")).toHaveDisplayValue("1");
+		});
+
+		test("a typed value refused on submit can be submitted again", async () => {
+			const onValueChange = jest.fn();
+			await renderWithProviders(<NumberInput accessibilityLabel={FIELD} onValueChange={onValueChange} value={1} />);
+			for (let attempt = 0; attempt < 2; attempt += 1) {
+				await fireEvent(screen.getByRole("adjustable"), "focus");
+				await fireEvent.changeText(screen.getByRole("adjustable"), "7");
+				await fireEvent(screen.getByRole("adjustable"), "submitEditing");
+				expect(screen.getByRole("adjustable")).toHaveDisplayValue("1");
+			}
+			expect(onValueChange.mock.calls).toEqual([[7], [7]]);
+		});
+
+		test("steps faster than it renders still add up", async () => {
+			const onValueChange = jest.fn();
+			await renderWithProviders(<ControlledNumberInput onValueChange={onValueChange} />);
+			const { onAccessibilityAction } = screen.getByRole("adjustable").props;
+			await act(async () => {
+				onAccessibilityAction({ nativeEvent: { actionName: "increment" } });
+				onAccessibilityAction({ nativeEvent: { actionName: "increment" } });
+			});
+			expect(onValueChange.mock.calls).toEqual([[2], [3]]);
+			expect(screen.getByRole("adjustable")).toHaveDisplayValue("3");
+		});
+	});
+
+	describe("a screen reader's double-tap on a stepper", () => {
+		test("iOS: arrives as an accessibility tap, and the rotor lists no action", async () => {
+			const onValueChange = jest.fn();
+			await renderWithProviders(
+				<NumberInput accessibilityLabel={FIELD} defaultValue={5} max={6} onValueChange={onValueChange} />
+			);
+			const increase = screen.getByRole("button", { name: "Increase" });
+			expect(increase.props.accessibilityActions ?? []).toEqual([]);
+			await fireEvent(increase, "accessibilityTap");
+			expect(onValueChange.mock.calls).toEqual([[6]]);
+
+			// At the limit it is swallowed, not handed back to become a touch.
+			await fireEvent(screen.getByRole("button", { name: "Increase" }), "accessibilityTap");
+			expect(screen.getByRole("button", { name: "Increase" })).toHaveProp("onAccessibilityTap");
+			await fireEvent(screen.getByRole("button", { name: "Decrease" }), "accessibilityTap");
+			expect(onValueChange.mock.calls).toEqual([[6], [5]]);
+		});
+
+		test("Android: arrives as the activate action", async () => {
+			setPlatform("android");
+			try {
+				const onValueChange = jest.fn();
+				await renderWithProviders(
+					<NumberInput accessibilityLabel={FIELD} defaultValue={5} onValueChange={onValueChange} />
+				);
+				expect(screen.getByRole("button", { name: "Increase" }).props.accessibilityActions).toEqual([
+					{ name: "activate" },
+				]);
+				await pressStepper("Increase");
+				expect(onValueChange.mock.calls).toEqual([[6]]);
+			} finally {
+				setPlatform(originalOS);
+			}
 		});
 	});
 

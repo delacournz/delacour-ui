@@ -71,9 +71,8 @@ and only `onPress` and `onLongPress` cross back to JS.
   `isPressableInteractive`, the same guard the gesture uses, so a disabled or
   busy control consumes the activation and does nothing. Returning `YES` from
   `accessibilityActivate` also stops UIKit synthesising the touch, so one
-  double-tap is one `onPress`. A caller that lists `activate` itself — the
-  `NumberInput` stepper, `Message`, `FlipCard`, `SectionRail.Trigger`,
-  `ProgressButton` — owns it on both platforms and the pressable wires nothing;
+  double-tap is one `onPress`. A caller that lists `activate` itself —
+  `Message`, `FlipCard`, `SectionRail.Trigger`, `ProgressButton` — owns it on both platforms and the pressable wires nothing;
   a caller's own `onAccessibilityTap` wins the same way. A caller's other
   actions and its `onAccessibilityAction` are merged in, never replaced.
 - **`accessible={false}` makes it layout that takes a touch, not a control.**

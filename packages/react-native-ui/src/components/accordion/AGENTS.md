@@ -62,6 +62,11 @@ a list of rows.
   animated one. `left-0 right-0` is the other half: an absolute child is
   content-width without it, and a paragraph would measure as a single unwrapped
   line.
+- **A caller's `onLayout` is called, never spread.** `Accordion.Content` spreads
+  its other props onto the measured view, and an `onLayout` among them — an
+  explicit `undefined` included — would replace the measuring handler and leave
+  the panel transparent and shut. It is taken out and called from that handler,
+  on every layout.
 - **One shared value per item drives three properties** — the panel's height, the
   panel's opacity and the indicator's rotation, all off `progress` through one
   `ACCORDION_SPRING`. `Switch`'s rule, and the failure it prevents is visible:

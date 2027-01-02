@@ -101,7 +101,8 @@ overlay; only the sheet moves.
 When the list changes while the sheet is open and idle — content grew, `snapPoints` changed — the
 sheet animates to the same index in the new list. A container resize (a rotation) jumps instead: a
 rotation is not something to animate through. Neither runs while a finger or an animation owns the
-sheet.
+sheet. If the list changes during an animation to a snap point, such as content that loads while the
+sheet opens, the sheet finishes that animation and then goes on to the new height.
 
 ## Insets
 

@@ -38,6 +38,31 @@ const INTERACTIONS_SPEC = {
 	timeout: "3m",
 } satisfies WardenE2eSpec;
 
+/** The components suite: a deep link and a few touches per test. */
+const COMPONENTS_SPEC = {
+	actionTimeout: "30s",
+	assertionTimeout: "8s",
+	bundleId: BUNDLE_ID,
+	timeout: "2m",
+} satisfies WardenE2eSpec;
+
+/**
+ * Every overlay over every native modal presentation, on either platform:
+ * `warden e2e overlays --platform ios` or `--platform android`. By hand and
+ * before a release of anything under `overlay/`; CI has no simulator.
+ */
+const OVERLAYS_SUITE = {
+	app: { kind: "dev" },
+	isolate: "device",
+	metro: { launchArgs: DEV_MENU_OFF, prewarm: true, readyTimeout: "5m" },
+	project: "playground",
+	shutdown: "idle",
+	spec: { bundleId: BUNDLE_ID },
+	specsDir: "e2e/overlays",
+	unmapped: "run",
+	unmatched: "skip",
+} as const;
+
 /**
  * warden for the playground: the dev client `warden dev ios` installs, and the
  * `previews` suite `bun run previews` drives — one spec per component under
@@ -53,6 +78,11 @@ const INTERACTIONS_SPEC = {
  * The `previews` suite selects by `--specs <components>`, never by the git diff: which
  * demos need recapturing is a question of source hashes that
  * `scripts/capture-previews.ts` answers before it calls `warden e2e`.
+ *
+ * The `components` suite checks what only a layout engine and a finger can: frames and drags, against the
+ * fixture route `src/app/e2e/layout.tsx`, on both platforms (`--platform android` for the second). It runs
+ * on the default `simulator` kind — a Release build with this worktree's JS repacked in, and no Metro.
+ * Signoff does not run it.
  */
 export default {
 	projects: [
@@ -91,6 +121,17 @@ export default {
 			specsDir: "e2e/interactions",
 			app: { kind: "simulator" },
 			spec: INTERACTIONS_SPEC,
+			unmatched: "skip",
+			unmapped: "run",
+		},
+		overlays: OVERLAYS_SUITE,
+		components: {
+			project: "playground",
+			specsDir: "e2e/components",
+			app: { kind: "simulator" },
+			shutdown: "idle",
+			jobTimeoutMs: 20 * 60_000,
+			spec: COMPONENTS_SPEC,
 			unmatched: "skip",
 			unmapped: "run",
 		},

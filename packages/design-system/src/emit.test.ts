@@ -323,7 +323,17 @@ describe("fonts", () => {
 
 		expect(declarationsIn(css, "@variant ios")["font-sans"]).toBe('"Inter"');
 		expect(declarationsIn(css, "@variant ios")["font-heading"]).toBe('"Playfair Display"');
+		expect(declarationsIn(css, "@variant android")["font-sans"]).toBe('"Inter"');
+		expect(declarationsIn(css, "@variant android")["font-heading"]).toBe('"Playfair Display"');
 		expect(declarationsIn(css, ":root")["font-sans"]).toBeUndefined();
+	});
+
+	test("the system font names no family on Android, where a generic one loses its weights", () => {
+		const css = native(config({ font: "system", fontHeading: "inherit" })).css;
+
+		expect(declarationsIn(css, "@variant ios")["font-sans"]).toBe('"System"');
+		expect(declarationsIn(css, "@variant android")["font-sans"]).toBe("var(--font-platform-default)");
+		expect(declarationsIn(css, "@variant android")["font-heading"]).toBe("var(--font-platform-default)");
 	});
 
 	test("an inherited heading follows the body", () => {

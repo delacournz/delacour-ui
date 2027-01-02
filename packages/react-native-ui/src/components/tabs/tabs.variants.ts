@@ -165,6 +165,19 @@ export type TabMeasurement = { x: number; width: number };
 export type TabTracks = { index: number[]; width: number[]; x: number[] };
 
 /**
+ * Whether two sets of tracks say the same thing.
+ *
+ * Every layout in the row re-measures all of it, and most of those move nothing. Writing an equal set anyway
+ * would invalidate every worklet reading it.
+ */
+export function isSameTracks(a: TabTracks | null, b: TabTracks | null): boolean {
+	if (a === null || b === null) return a === b;
+	return (
+		a.x.length === b.x.length && a.x.every((x, i) => x === b.x[i]) && a.width.every((width, i) => width === b.width[i])
+	);
+}
+
+/**
  * The list `position` indexes into.
  *
  * Panels first, because their order is known at the FIRST render — a registered
@@ -439,18 +452,53 @@ export function resolveSettleIndex(state: {
 	const enabled = state.isEnabled;
 	if (enabled?.[target] !== false) return target;
 
-	// Outward from the tab the drag actually reached, trying the direction of
-	// travel first so a forward swipe keeps going forward. Both candidates are
-	// bounds-checked: past either end `enabled[i]` is `undefined`, which is not
-	// `false`, so an unguarded read would settle on a tab that does not exist.
+	// Outward from the tab the drag actually reached, the whole direction of travel
+	// before any of the way back: alternating would find the tab the drag began on
+	// before the far side of two disabled ones, and nothing could swipe past them.
+	// Both walks are bounds-checked: past either end `enabled[i]` is `undefined`,
+	// which is not `false`, so an unguarded read would settle on no tab at all.
 	const ahead = target >= state.startIndex ? 1 : -1;
-	for (let offset = 1; offset <= max; offset++) {
-		const forward = target + offset * ahead;
-		if (forward >= 0 && forward <= max && enabled[forward] !== false) return forward;
-		const backward = target - offset * ahead;
-		if (backward >= 0 && backward <= max && enabled[backward] !== false) return backward;
+	for (let index = target + ahead; index >= 0 && index <= max; index += ahead) {
+		if (enabled[index] !== false) return index;
+	}
+	for (let index = target - ahead; index >= 0 && index <= max; index -= ahead) {
+		if (enabled[index] !== false) return index;
 	}
 	return state.startIndex;
+}
+
+/**
+ * Which tabs a swipe may settle on, in the panels' order.
+ *
+ * The selected tab is always one, disabled or not: the pager already rests there, and stepping off it would let
+ * a drag released where it began change the selection.
+ */
+export function resolveEnabledTabs(
+	order: readonly string[],
+	disabled: readonly string[],
+	selected: string | null
+): boolean[] {
+	return order.map((value) => value === selected || !disabled.includes(value));
+}
+
+/**
+ * Whether the tab a swipe landed on is a new selection.
+ *
+ * Measured against the selection rather than against where the drag began: a pager grabbed mid-spring begins on
+ * a tab that is not the selected one, and releasing it there has to select it. With nothing selected, only a drag
+ * that travels to another tab does.
+ */
+export function shouldCommitSwipe({
+	nextIndex,
+	selectedIndex,
+	startIndex,
+}: {
+	nextIndex: number;
+	selectedIndex: number;
+	startIndex: number;
+}): boolean {
+	if (nextIndex === selectedIndex) return false;
+	return selectedIndex >= 0 || nextIndex !== startIndex;
 }
 
 /**

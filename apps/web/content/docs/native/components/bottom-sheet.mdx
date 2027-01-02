@@ -250,29 +250,17 @@ above it is inline whether or not it says so.
 
 ## Inside a native modal
 
-A native `Modal`, or a screen a navigator presents as one, is its own window, and a sheet
-teleported to the root host draws behind it. Wrap that screen's content in
-`<BottomSheet.Host name="modal">` and every sheet written inside targets it.
+A sheet in a [`Screen`](/docs/native/components/screen) presented as `modal`, `fullScreenModal` or
+`formSheet` draws over that modal, with nothing to write. It needs
+[`OverlayProvider`](/docs/native/components/overlay) in the root layout.
 
-```tsx
-<Modal animationType="slide" visible={visible}>
-  <BottomSheet.Host name="modal" style={{ flex: 1 }}>
-    <BottomSheet>
-      <BottomSheet.Trigger asChild>
-        <Button>Open</Button>
-      </BottomSheet.Trigger>
-      <BottomSheet.Portal>
-        <BottomSheet.Overlay />
-        <BottomSheet.Container>…</BottomSheet.Container>
-      </BottomSheet.Portal>
-    </BottomSheet>
-  </BottomSheet.Host>
-</Modal>
-```
+A React Native `Modal`, or a modal route with no `Screen` in it, wants
+[`Overlay.Host`](/docs/native/components/overlay#a-native-modal-with-no-screen) around its content.
 
-Written with no children, `<BottomSheet.Host name="modal" />` is an absolute fill instead: put it
-last in the screen, and a sheet elsewhere names it with `hostName="modal"`. Who is on top when two
-sheets are open is on [Portal and host](/docs/bottom-sheet/portal-and-host).
+`<BottomSheet.Host name="modal">` still works, and wins over both for the sheets written inside it.
+Use it to send sheets to a place of your own: written with no children it is an absolute fill, and a
+sheet elsewhere names it with `hostName="modal"`. Who is on top when two sheets are open is on
+[Portal and host](/docs/bottom-sheet/portal-and-host).
 
 ## Provider
 
@@ -306,7 +294,7 @@ only by an app that imports this subpath — and the app mounts
 | --- | --- |
 | `BottomSheet` | State, sizing and behaviour. Renders no view |
 | `BottomSheet.Trigger` | Opens the sheet — a `Pressable`, or `asChild` to donate the press to a `Button` |
-| `BottomSheet.Portal` | Where the sheet draws: the root host by default, in place with `inline` |
+| `BottomSheet.Portal` | Where the sheet draws: over the app or the native modal it is in by default, in place with `inline` |
 | `BottomSheet.Overlay` | The scrim. Omit it and no scrim is drawn |
 | `BottomSheet.Container` | The panel that moves. Writes `Background` and `Handle` when you write neither |
 | `BottomSheet.Background` | The panel's surface — `bg-popover`, top corners rounded, every corner when detached |
@@ -319,7 +307,7 @@ only by an app that imports this subpath — and the app mounts
 | `BottomSheet.Title` | The heading — a `Text.Header` the panel is labelled by, with the close control's clearance |
 | `BottomSheet.Description` | Supporting copy — a muted `Text.Paragraph` |
 | `BottomSheet.TextInput` | An `Input` registered with the sheet's keyboard handling |
-| `BottomSheet.Host` | A teleport target inside a native modal |
+| `BottomSheet.Host` | A teleport target of your own; a native modal needs none |
 | `BottomSheetProvider` | The root host, mounted once inside `DelacourProvider` |
 
 Every part renders where it is written. The engine provides its contexts once at the root and
@@ -427,7 +415,7 @@ is the trigger and the engine's `onPress` is donated to it rather than wrapping 
       type: "boolean",
       description: "Render where written — an absolute fill of the nearest positioned ancestor — rather than teleporting.",
     },
-    hostName: { type: "string", description: "The BottomSheet.Host to teleport to. Default: the nearest one." },
+    hostName: { type: "string", description: "The host to teleport to. Default: the nearest one, or the native modal's." },
     unmountOnClose: {
       type: "boolean",
       description: "Unmount the children once a close has settled. Default true when teleported, false when inline.",

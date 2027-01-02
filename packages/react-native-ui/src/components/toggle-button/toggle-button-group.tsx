@@ -37,7 +37,7 @@ export type ToggleButtonGroupProps = Omit<ViewProps, "children"> & {
 	isDisabled?: boolean;
 	/** Haptic for every toggle that does not name its own. */
 	haptic?: false | HapticFeedback;
-	/** Press treatment for every toggle. Unset, an attached toggle fades rather than scaling. */
+	/** Press treatment for every toggle that does not name its own. Unset, an attached toggle fades rather than scaling. */
 	feedback?: PressableFeedback;
 	className?: string;
 	children?: ReactNode;
@@ -75,8 +75,19 @@ function ToggleButtonGroupRoot({
 	);
 
 	const context = useMemo<ToggleButtonGroupContextValue>(
-		() => ({ haptic, isDisabled, layout, orientation, selected: values, selectionMode, size, toggle, variant }),
-		[haptic, isDisabled, layout, orientation, selectionMode, size, toggle, values, variant]
+		() => ({
+			feedback,
+			haptic,
+			isDisabled,
+			layout,
+			orientation,
+			selected: values,
+			selectionMode,
+			size,
+			toggle,
+			variant,
+		}),
+		[feedback, haptic, isDisabled, layout, orientation, selectionMode, size, toggle, values, variant]
 	);
 
 	// A single-choice group is a radio group, and says so. A set of independent
@@ -130,8 +141,8 @@ const EMPTY: string[] = [];
  * works between them. `detached` spaces them apart and wraps, for a row of
  * filters.
  *
- * `variant`, `size`, `isDisabled` and `haptic` are defaults a member may
- * override, so one option can disable itself. An attached group owns the size
+ * `variant`, `size`, `isDisabled`, `haptic` and `feedback` are defaults a member
+ * may override, so one option can disable itself. An attached group owns the size
  * step outright, because controls of different heights do not join; a square
  * member stays square.
  *

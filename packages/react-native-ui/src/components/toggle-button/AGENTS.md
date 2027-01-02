@@ -72,7 +72,9 @@ consumer, so each lives beside the component it types. See
 - **`ToggleButton.Label` is a `Button.Label` with a part check.** The colour is
   already right — the toggle hands its button the variant for the state it is
   in — so the part adds nothing but an error that names the toggle when it is
-  rendered outside one.
+  rendered outside one, and a static `isButtonLabel`. A button showing only its
+  spinner reads its spoken name off its label's text and knows its own label
+  part, not this one; without the mark a loading toggle was announced with no name.
 
 ## ToggleButton.Group
 
@@ -99,9 +101,10 @@ consumer, so each lives beside the component it types. See
   an attached run must never have. It is the shape for a row of filters. The
   classes are compound cells on `layout` × `orientation`, and an attached group
   emits none of them.
-- **The axes are defaults, not overrides.** `variant`, `size`, `isDisabled` and
-  `haptic` are published raw, so a member's own value wins and one option can
-  disable itself inside a group that did not — `own ?? group ?? default`, the
-  `Checkbox.Group` ladder.
+- **The axes are defaults, not overrides.** `variant`, `size`, `isDisabled`,
+  `haptic` and `feedback` are published raw, so a member's own value wins and one
+  option can disable itself inside a group that did not — `own ?? group ??
+  default`, the `Checkbox.Group` ladder. All five go through this group's own
+  context, because a `detached` group has no `Button.Group` to carry them.
 - **The group paints nothing.** A disabled group publishes `isDisabled` and each
   member fades itself; a group fading too would compound the two.

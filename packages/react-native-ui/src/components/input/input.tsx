@@ -1,9 +1,10 @@
-import { type ReactElement, type Ref, useCallback, useLayoutEffect, useState } from "react";
-import { TextInput, type TextInputInstance, type TextInputProps } from "react-native";
+import { type ReactElement, type Ref, useCallback, useLayoutEffect, useRef, useState } from "react";
+import { Platform, TextInput, type TextInputInstance, type TextInputProps } from "react-native";
 import { composeRefs } from "../../lib/compose-refs";
 import { useButtonGroupItemContext } from "../button/button.context";
 import { resolveButtonSizeStep } from "../button/button.variants";
 import { useFieldContext } from "../field/field.context";
+import { resolveTextFieldAccessibility } from "../field/field.variants";
 import { useFieldControlAccessibility } from "../field/field-control";
 import { useInputGroupContext } from "./input.context";
 import {
@@ -58,6 +59,32 @@ export type InputProps = Omit<TextInputProps, "placeholderTextColorClassName"> &
 	ref?: Ref<TextInputInstance>;
 };
 
+/**
+ * Whether an uncontrolled field holds text, which only its accessibility props need.
+ *
+ * `clear()` empties the native field without a change event, and React Native
+ * assigns the method again each time it attaches the ref, so it is wrapped there.
+ */
+function useHasOwnText(defaultValue: string | undefined): {
+	hasText: boolean;
+	setText: (text: string) => void;
+	ref: (instance: TextInputInstance | null) => void;
+} {
+	const [hasText, setHasText] = useState(Boolean(defaultValue));
+	const setText = useCallback((text: string) => setHasText(text !== ""), []);
+	const wrapped = useRef<TextInputInstance["clear"] | null>(null);
+	const ref = useCallback((instance: TextInputInstance | null) => {
+		if (!instance || instance.clear === wrapped.current) return;
+		const clear = instance.clear;
+		wrapped.current = () => {
+			clear?.();
+			setHasText(false);
+		};
+		Object.assign(instance, { clear: wrapped.current });
+	}, []);
+	return { hasText, ref, setText };
+}
+
 function InputRoot({
 	variant,
 	size,
@@ -72,6 +99,7 @@ function InputRoot({
 	editable,
 	multiline,
 	onBlur,
+	onChangeText,
 	onFocus,
 	ref,
 	...props
@@ -144,6 +172,28 @@ function InputRoot({
 		isRequired,
 	});
 
+	const { hasText, ref: ownRef, setText } = useHasOwnText(props.defaultValue);
+	const handleChangeText = useCallback(
+		(text: string) => {
+			setText(text);
+			onChangeText?.(text);
+		},
+		[onChangeText, setText]
+	);
+
+	// Android reads a label in place of the text, so there the name moves to the hint.
+	const spoken = resolveTextFieldAccessibility({
+		accessibilityHint: a11y.accessibilityHint,
+		accessibilityLabel: a11y.accessibilityLabel,
+		accessibilityState: props.accessibilityState,
+		accessibilityValue: props.accessibilityValue,
+		"aria-busy": props["aria-busy"],
+		"aria-label": props["aria-label"],
+		isEmpty: props.value === undefined ? !hasText : props.value === "",
+		placeholder: props.placeholder,
+		platform: Platform.OS,
+	});
+
 	const selectionAccent = resolveSelectionAccentClass({
 		className: selectionColorClassName,
 		isInvalid: resolved.isInvalid,
@@ -167,13 +217,13 @@ function InputRoot({
 			selectionColorClassName={selectionAccent}
 			textAlignVertical={multiline ? "top" : undefined}
 			{...props}
-			accessibilityHint={a11y.accessibilityHint}
-			accessibilityLabel={a11y.accessibilityLabel}
+			{...spoken}
 			accessibilityLabelledBy={a11y.accessibilityLabelledBy}
 			editable={resolved.isDisabled ? false : editable}
 			onBlur={handleBlur}
+			onChangeText={handleChangeText}
 			onFocus={handleFocus}
-			ref={composeRefs(ref, group?.fieldRef)}
+			ref={composeRefs(ownRef, ref, group?.fieldRef)}
 		/>
 	);
 }

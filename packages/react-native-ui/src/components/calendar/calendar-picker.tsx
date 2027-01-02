@@ -1,5 +1,5 @@
 import { type ReactElement, type ReactNode, useCallback, useMemo, useRef } from "react";
-import { type LayoutChangeEvent, ScrollView, type ScrollViewInstance, View, type ViewProps } from "react-native";
+import { ScrollView, type ScrollViewInstance, View, type ViewInstance, type ViewProps } from "react-native";
 import {
 	type ComposedGesture,
 	GestureDetector,
@@ -91,11 +91,17 @@ export function CalendarPicker({ className, ...props }: CalendarPickerProps): Re
 
 	const scroller = useRef<ScrollViewInstance>(null);
 	const hasScrolled = useRef(false);
-	const handleCurrentLayout = useCallback((event: LayoutChangeEvent) => {
-		if (hasScrolled.current) return;
-		hasScrolled.current = true;
-		scroller.current?.scrollTo({ animated: false, y: event.nativeEvent.layout.y });
+	const yearGrid = useRef<ViewInstance>(null);
+	const currentYear = useRef<ViewInstance>(null);
+	// Measured against the grid: a `Pressable`'s own `onLayout` always reports `y: 0`.
+	const handleCurrentLayout = useCallback(() => {
+		if (hasScrolled.current || !yearGrid.current) return;
+		currentYear.current?.measureLayout(yearGrid.current, (_x, y) => {
+			hasScrolled.current = true;
+			scroller.current?.scrollTo({ animated: false, y });
+		});
 	}, []);
+	const currentYearProps = { onLayout: handleCurrentLayout, ref: currentYear };
 
 	const pickMonth = useCallback(
 		(month: number) => {
@@ -148,7 +154,7 @@ export function CalendarPicker({ className, ...props }: CalendarPickerProps): Re
 						showsVerticalScrollIndicator={false}
 						testID={resolvePartTestID(calendar.testID, "years")}
 					>
-						<View accessibilityRole="list" className={slots.pickerGrid()}>
+						<View accessibilityRole="list" className={slots.pickerGrid()} ref={yearGrid}>
 							{years.map((year) => {
 								const isCurrent = year === visibleMonth.year;
 								const item = calendarVariants({ size, tone: isCurrent ? "selected" : "plain", variant });
@@ -163,9 +169,9 @@ export function CalendarPicker({ className, ...props }: CalendarPickerProps): Re
 										feedback="fade"
 										haptic="selection"
 										key={year}
-										onLayout={isCurrent ? handleCurrentLayout : undefined}
 										onPress={() => pickYear(year)}
 										testID={resolvePartTestID(calendar.testID, `year-${year}`)}
+										{...(isCurrent ? currentYearProps : undefined)}
 									>
 										<Text className={item.pickerItemLabel()}>{formatYear(year, locale)}</Text>
 									</Pressable>

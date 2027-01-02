@@ -102,8 +102,8 @@ export const searchBarVariants = tv({
 		tokensContent: "flex-row items-center gap-1",
 		/** The reveal: clips Cancel while its width animates. */
 		cancel: "overflow-hidden",
-		/** Cancel's first frame: out of the row and invisible, so it can be measured at its natural width. */
-		cancelMeasure: "absolute end-0 opacity-0",
+		/** The room Cancel is laid out in: wider than any label, so the clip never squeezes what it measures. */
+		cancelTrack: "w-[2000px] flex-row",
 		/** Cancel itself, with the gap to the field inside its measured width. */
 		cancelContent: "flex-row items-center ps-2",
 		clear: "items-center justify-center",

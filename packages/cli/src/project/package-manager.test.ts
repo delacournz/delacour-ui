@@ -169,6 +169,67 @@ describe("planDependencies", () => {
 	});
 });
 
+describe("every package the registry can ask for", () => {
+	const names = Object.keys(PACKAGE_INSTALL);
+	const routed = (kind: string) => names.filter((name) => PACKAGE_INSTALL[name] === kind);
+	const request = {
+		expoDependencies: routed("expo"),
+		dependencies: routed("npm"),
+		devDependencies: routed("dev"),
+	};
+	const wanted = Object.values(request).flat();
+
+	test.each(["bun", "npm", "pnpm", "yarn"] as const)("is in a command when it is missing, on %s", (packageManager) => {
+		const plan = planDependencies({ ...request, packageManager }, {});
+
+		expect(wanted).toContain("@legendapp/list");
+		expect(plan.missing).toEqual([...new Set(wanted)].sort());
+		expect(plan.groups.flatMap((group) => group.packages).sort()).toEqual(plan.missing);
+	});
+});
+
+describe("planDependencies, against a workspace catalog", () => {
+	const request = {
+		packageManager: "bun",
+		expoDependencies: [],
+		dependencies: ["tailwind-variants", "cn"],
+		devDependencies: [],
+	} as const;
+	const packageJson = { dependencies: { "tailwind-variants": "catalog:", cn: "catalog:ui" } };
+	const older = { default: { "tailwind-variants": "3.3.1" }, named: { ui: { cn: "^0.5.0" } } };
+
+	test("a catalog version below the range is outdated, not satisfied", () => {
+		const plan = planDependencies(request, packageJson, older);
+
+		expect(plan.outdated).toEqual([
+			{ name: "tailwind-variants", declared: "3.3.1", required: "^4.0.0", catalog: "catalog:" },
+		]);
+		expect(plan.satisfied).toEqual(["cn"]);
+	});
+
+	test("it is not installed over, since that would swap the app's catalog: for a range of its own", () => {
+		const plan = planDependencies(request, packageJson, older);
+
+		expect(plan.missing).toEqual([]);
+		expect(plan.groups).toEqual([]);
+	});
+
+	test("a catalog version inside the range is satisfied", () => {
+		const plan = planDependencies(request, packageJson, {
+			default: { "tailwind-variants": "^4.1.0" },
+			named: { ui: { cn: "0.5.2" } },
+		});
+
+		expect(plan.satisfied).toEqual(["cn", "tailwind-variants"]);
+		expect(plan.outdated).toEqual([]);
+	});
+
+	test("an entry the catalog does not hold is left alone, as a tag is", () => {
+		const plan = planDependencies(request, packageJson, { default: {}, named: {} });
+		expect(plan.satisfied).toEqual(["cn", "tailwind-variants"]);
+	});
+});
+
 describe("commandLine", () => {
 	test("renders a group as the line a user could paste", () => {
 		const [group] = installCommands({ ...NONE, packageManager: "pnpm", expoDependencies: ["react-native-svg"] });

@@ -23,6 +23,7 @@
 		"use-keyboard-state-sync",
 		"use-labels",
 		"use-minimum-hit-target",
+		"use-native-modal",
 		"use-screen-bottom-edge",
 		"use-screen-bottom-inset",
 		"use-scroll-source",
@@ -265,6 +266,14 @@
 			"target": "screen/screen-root.tsx",
 			"namespace": "ui",
 			"rewrites": [
+				{
+					"from": "../../hooks/use-native-modal",
+					"to": "@registry/hooks/use-native-modal"
+				},
+				{
+					"from": "../../lib/compose-refs",
+					"to": "@registry/lib/compose-refs"
+				},
 				{
 					"from": "../../lib/labels",
 					"to": "@registry/lib/labels"

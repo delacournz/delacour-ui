@@ -1,5 +1,6 @@
 import { type ReactElement, useCallback } from "react";
-import { TextInput, type TextInputProps } from "react-native";
+import { Platform, TextInput, type TextInputProps } from "react-native";
+import { resolveTextFieldAccessibility } from "../field/field.variants";
 import { useFieldControlAccessibility } from "../field/field-control";
 import { resolvePlaceholderAccentClass, resolveSelectionAccentClass } from "../input/input.variants";
 import { useFeedbackPart } from "./feedback.context";
@@ -67,12 +68,21 @@ export function FeedbackField({
 
 	const handleChangeText = useCallback((text: string) => setValue(text), [setValue]);
 
+	const spoken = resolveTextFieldAccessibility({
+		accessibilityHint: a11y.accessibilityHint,
+		accessibilityLabel: a11y.accessibilityLabel,
+		accessibilityState: props.accessibilityState ?? { disabled: isReadOnly },
+		accessibilityValue: props.accessibilityValue,
+		"aria-busy": props["aria-busy"],
+		"aria-label": props["aria-label"],
+		isEmpty: value === "",
+		placeholder,
+		platform: Platform.OS,
+	});
+
 	return (
 		<TextInput
-			accessibilityHint={a11y.accessibilityHint}
-			accessibilityLabel={a11y.accessibilityLabel}
 			accessibilityLabelledBy={a11y.accessibilityLabelledBy}
-			accessibilityState={{ disabled: isReadOnly }}
 			className={feedbackVariants().field({ className })}
 			cursorColorClassName={selectionAccent}
 			placeholderTextColorClassName={resolvePlaceholderAccentClass()}
@@ -80,6 +90,7 @@ export function FeedbackField({
 			style={[resolveFeedbackFieldHeightStyle({ maxRows, minRows }), style]}
 			textAlignVertical="top"
 			{...props}
+			{...spoken}
 			editable={isReadOnly ? false : editable}
 			multiline
 			onChangeText={handleChangeText}

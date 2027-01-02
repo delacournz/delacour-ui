@@ -34,10 +34,17 @@ keeps a type with one consumer in that consumer's file.
   menu, iOS's QuickType code from Messages and Android's SMS autofill as one value. The cells are
   a picture of that value.
 - **The field is laid over the row and is transparent, not invisible.** `absolute inset-0`, so a
-  tap anywhere on the row lands on it, with transparent text, a hidden caret and a transparent
+  tap anywhere on the row lands on it, with see-through text, a hidden caret and a transparent
   selection — at full opacity. Some iOS versions treat an `opacity: 0` field as hidden and stop
   offering the code from Messages, which is the one feature this component exists for. The row
   under it is `pointerEvents="none"`.
+- **The hidden text is see-through white, `text-[#ffffff00]`, never `text-transparent`.** React Native on
+  Android stores "no colour" as 0, and fully transparent black is also 0, so `text-transparent`
+  reads as no colour at all: the text falls back to the default black and the whole code is drawn a second
+  time over the first cell, a masked PIN included. See-through white draws nothing either but is not 0,
+  so Android keeps it. A faint colour is no substitute: it hides from the eye, and a masked PIN could still be
+  read off a screenshot with the contrast raised. Any other field hidden this way needs the same class.
+  `cursorColor`, `selectionColor` and `underlineColorAndroid` are not text colours and stay `transparent`.
 - **Masking is visual, never `secureTextEntry`.** A secure field turns off one-time-code autofill
   and pulls in the platform's password heuristics (the save-password prompt, the strong-password
   suggestion). The value is the same with `isMasked` on or off; only the cell draws `•`. There is

@@ -1,6 +1,7 @@
 import { type ReactElement, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View, type ViewProps } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
+import { scheduleOnUI } from "react-native-worklets";
 import { useControllableState } from "../../hooks/use-controllable-state";
 import { useLabels } from "../../hooks/use-labels";
 import type { SliderLabels } from "../../lib/labels";
@@ -49,9 +50,9 @@ export type SliderProps = Omit<ViewProps, "children"> & {
 	isInvalid?: boolean;
 	/** Played on grab and as the value crosses a step. `false` silences it. */
 	haptic?: false | HapticFeedback;
-	/** Fires on every change during the drag. */
+	/** Fires on every change during a drag, and once per assistive step. Never for a `value` passed in from outside. */
 	onChange?: (value: number | number[]) => void;
-	/** Fires once, when the drag is released. Where a network write belongs. */
+	/** Fires once, when a drag is released or an assistive step lands. Where a network write belongs. */
 	onChangeEnd?: (value: number | number[]) => void;
 	/**
 	 * The spoken strings, laid over `DelacourProvider`'s `labels`, which sit over English. A
@@ -117,38 +118,36 @@ function SliderRoot({
 	// A ref rather than state: the pan reads it a few times a drag and nothing
 	// renders differently for it, so a re-render on touch-down would be pure cost.
 	const isDragging = useRef(false);
-	// Bumped when a drag finishes, purely to make the sync effect below run again.
-	// Without it a controlled parent that *rejects* the dragged value leaves the
-	// thumb where the finger let go, because `current` never changed to sync from.
-	const [settledDrags, setSettledDrags] = useState(0);
+	// Bumped when a drag or an assistive step finishes, purely to make the sync
+	// effect below run again. Without it a controlled parent that *rejects* the new
+	// value leaves the thumb on it, because `current` never changed to sync from.
+	const [settles, setSettles] = useState(0);
 
-	// `settledDrags` is not read in the body — being unread is the whole point of
-	// it. A controlled parent that rejects a dragged value leaves `current`
-	// unchanged, so without a token that moves on every release there is nothing to
-	// re-run on, and the thumb stays where the finger let go rather than snapping
-	// back to the value the parent actually holds.
+	// `settles` is not read in the body — being unread is the whole point of it.
+	// `current` is unchanged when the parent rejects a value, so only a token that
+	// moves on every settle re-runs this and puts the thumb back on the value the
+	// parent actually holds.
+	//
+	// The write asks the UI thread about the grab as well. `isDragging` hears of it
+	// a hop late, and a value passed in during that hop would be drawn under the
+	// finger until it next moved.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the extra dependency is the re-run trigger, see above
 	useEffect(() => {
 		if (isDragging.current) return;
-		positions.value = toValueArray(current);
-	}, [current, positions, settledDrags]);
+		const next = toValueArray(current);
+		scheduleOnUI(() => {
+			"worklet";
+			if (activeIndex.value >= 0) return;
+			positions.value = next;
+		});
+	}, [activeIndex, current, positions, settles]);
 
 	const setDragging = useCallback((dragging: boolean) => {
 		isDragging.current = dragging;
 	}, []);
 
-	// What `updateValue` has already reported. Writing `positions` makes the track's
-	// reaction mirror the same values back through `commitValues`; without this the
-	// caller would hear every assistive step twice.
-	const reportedRef = useRef<number[] | null>(null);
-
 	const commitValues = useCallback(
 		(next: number[]) => {
-			const reported = reportedRef.current;
-			if (reported) {
-				reportedRef.current = null;
-				if (reported.length === next.length && reported.every((entry, index) => entry === next[index])) return;
-			}
 			setCurrent(fromValueArray(next, isRange));
 		},
 		[isRange, setCurrent]
@@ -156,7 +155,7 @@ function SliderRoot({
 
 	const commitEnd = useCallback(
 		(next: number[]) => {
-			setSettledDrags((count) => count + 1);
+			setSettles((count) => count + 1);
 			onChangeEnd?.(fromValueArray(next, isRange));
 		},
 		[isRange, onChangeEnd]
@@ -178,8 +177,8 @@ function SliderRoot({
 			const updated = [...from];
 			updated[index] = settled;
 			positions.value = updated;
-			reportedRef.current = updated;
 			setCurrent(fromValueArray(updated, isRange));
+			setSettles((count) => count + 1);
 			onChangeEnd?.(fromValueArray(updated, isRange));
 		},
 		[isRange, maxValue, minValue, onChangeEnd, positions, setCurrent, step]
@@ -275,7 +274,8 @@ function SliderRoot({
  * on first render.
  *
  * `onChange` fires throughout the drag; `onChangeEnd` fires once on release,
- * which is where a network write or a persisted preference belongs.
+ * which is where a network write or a persisted preference belongs. An assistive
+ * step fires each once. Neither fires for a `value` passed in from outside.
  *
  * `isInvalid` and `isDisabled` cascade in from an enclosing `Field`, so
  * `<Field isDisabled>` dims it with nothing said here — and an explicit prop still

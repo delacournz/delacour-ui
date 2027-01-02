@@ -102,7 +102,8 @@ half-initialised.
   React Native `Pressable` — or `Overlay.Scrim` with `hasScrim` — that closes on a tap when
   dismissible. It never passes the tap through: the mobile convention, and the reason a tap
   outside never presses the button under it. With `isDismissible={false}` it still takes the
-  touch and does nothing, for the scrim's reason.
+  touch and does nothing, for the scrim's reason. The layer has no colour, so it holds
+  `OverlayTouchBlocker`: without it, Gesture Handler on Android passed the tap to a row behind.
 - **`width`.** `"trigger"` is the anchor's measured width, `"full"` the safe span, a number as
   given, each raised to `minWidth` and capped at the safe span; `"content-fit"` (the default)
   lets the content size itself, with `minWidth` as a floor and the safe span as `maxWidth`.

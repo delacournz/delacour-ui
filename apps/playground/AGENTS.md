@@ -736,7 +736,8 @@ shrinks it to its content.
 
 `warden e2e components --all` (`--platform android` for the other platform) checks what only a layout
 engine and a finger can: that the Tabs indicator covers the selected tab, that a swipe steps over a
-disabled one, that a list opens where it should, and what a press does when the finger leaves it. The render suites in `react-native-ui` have neither.
+disabled one, that a list opens where it should, that a grouped `Textarea` grows with its text, and what
+a press does when the finger leaves it. The render suites in `react-native-ui` have neither.
 
 | Piece | What it owns |
 | --- | --- |

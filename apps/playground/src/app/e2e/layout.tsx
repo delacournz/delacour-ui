@@ -1,4 +1,5 @@
 import { Calendar } from "@delacour/react-native-ui/calendar";
+import { Input } from "@delacour/react-native-ui/input";
 import { Screen } from "@delacour/react-native-ui/screen";
 import { Tabs } from "@delacour/react-native-ui/tabs";
 import { Text } from "@delacour/react-native-ui/text";
@@ -11,6 +12,7 @@ import {
 	LAYOUT_FIXTURE,
 	LAYOUT_GROWING_MAX_ROWS,
 	LAYOUT_INITIAL_SECTION,
+	LAYOUT_MAX_ROWS,
 	LAYOUT_SECTIONS,
 	LAYOUT_YEAR,
 	type LayoutCase,
@@ -197,8 +199,35 @@ function TextareaCase(): ReactElement {
 	);
 }
 
+/**
+ * The fixture's column has a definite height, as a composer's screen does. In a scroll view the field grew anyway.
+ *
+ * Controlled, as a composer's field is. `TextareaCase` covers a field with no `value`.
+ */
+function GroupTextareaCase(): ReactElement {
+	const [value, setValue] = useState("");
+	return (
+		<Input.Group>
+			<Textarea
+				accessibilityLabel="Message"
+				autoGrow
+				maxRows={LAYOUT_MAX_ROWS}
+				onChangeText={setValue}
+				rows={1}
+				testID={LAYOUT_FIXTURE.groupField}
+				value={value}
+			/>
+			<Input.Group.Button testID={LAYOUT_FIXTURE.groupRowButton}>Beside</Input.Group.Button>
+			<Input.Group.Block position="end">
+				<Input.Group.Button testID={LAYOUT_FIXTURE.groupBlockButton}>Under</Input.Group.Button>
+			</Input.Group.Block>
+		</Input.Group>
+	);
+}
+
 const CASES: Record<LayoutCase, () => ReactElement> = {
 	calendar: CalendarCase,
+	"group-textarea": GroupTextareaCase,
 	tabs: TabsCase,
 	"tabs-scroll": TabsScrollCase,
 	"tabs-swipe": TabsSwipeCase,

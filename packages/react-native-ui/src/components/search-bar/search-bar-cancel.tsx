@@ -9,8 +9,8 @@ export type SearchBarCancelProps = Omit<ButtonProps, "size">;
  * The Cancel action beside the field.
  *
  * A ghost `Button` at the field's own step, labelled with the bar's
- * `cancelLabel`. A press empties the text, blurs the field and dismisses the
- * keyboard, then ticks a `selection` haptic — the one press in the bar that
+ * `cancelLabel`. A press empties the text (unless the field is read-only), blurs
+ * the field and dismisses the keyboard, then ticks a `selection` haptic — the one press in the bar that
  * plays one, because it ends the search.
  *
  * Rendered by default whenever `cancel` is not `never`. Pass one as the bar's

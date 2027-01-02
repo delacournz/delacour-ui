@@ -227,7 +227,7 @@ export function Textarea({
 		<View className={slots.root({ className: containerClassName })}>
 			<Input
 				{...props}
-				className={resolveTextareaFieldClass({ className, size: resolvedSize })}
+				className={resolveTextareaFieldClass({ className, isGrouped, size: resolvedSize })}
 				defaultValue={resolveTextareaNativeDefault({
 					autoGrow,
 					defaultValue,

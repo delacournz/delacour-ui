@@ -2,7 +2,7 @@
  * What the layout fixture (`src/app/e2e/layout.tsx`) and its spec (`e2e/components/layout.e2e.ts`) both name:
  * the cases, and the ids a case draws. No React Native imports, so the spec can read it on the host.
  */
-export const LAYOUT_CASES = ["tabs", "tabs-scroll", "tabs-swipe", "calendar", "textarea"] as const;
+export const LAYOUT_CASES = ["tabs", "tabs-scroll", "tabs-swipe", "calendar", "textarea", "group-textarea"] as const;
 
 export type LayoutCase = (typeof LAYOUT_CASES)[number];
 
@@ -26,6 +26,10 @@ export const LAYOUT_FIXTURE = {
 	/** An uncontrolled growing `Textarea`, and the button that changes its text colour. */
 	growingField: "layout-growing-field",
 	recolour: "layout-recolour",
+	/** A growing `Textarea` in an `Input.Group`, the button beside it and the one in the block under it. */
+	groupField: "layout-group-field",
+	groupRowButton: "layout-group-row-button",
+	groupBlockButton: "layout-group-block-button",
 	tab: (value: string) => `layout-tab-${value}`,
 } as const;
 
@@ -38,3 +42,6 @@ export const LAYOUT_YEAR = 2026;
 
 /** The most lines the uncontrolled `Textarea` grows to. */
 export const LAYOUT_GROWING_MAX_ROWS = 5;
+
+/** The most lines the grouped `Textarea` grows to. */
+export const LAYOUT_MAX_ROWS = 6;

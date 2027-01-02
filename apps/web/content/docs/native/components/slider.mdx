@@ -203,8 +203,8 @@ prop at your call site, not something the component can set.
       type: 'false | "selection" | "light" | "medium" | "heavy" | "success" | "warning" | "error"',
       description: "Played on grab and as the value crosses a step.",
     },
-    onChange: { type: "(value: number | number[]) => void", description: "Fires on every change during the drag." },
-    onChangeEnd: { type: "(value: number | number[]) => void", description: "Fires once, when the drag is released. Where a network write belongs." },
+    onChange: { type: "(value: number | number[]) => void", description: "Fires on every change during the drag, and once per assistive step. Never for a value passed in from outside." },
+    onChangeEnd: { type: "(value: number | number[]) => void", description: "Fires once, when the drag is released or an assistive step lands. Where a network write belongs." },
     labels: { type: "Partial<SliderLabels>", description: "The names a thumb nothing names speaks (minimum, maximum, \"2 of 3\"), over `DelacourProvider`'s `labels`. A thumb's `accessibilityLabel` wins." },
     children: { type: "ReactNode" },
   }}

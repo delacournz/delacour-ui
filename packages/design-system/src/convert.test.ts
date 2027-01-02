@@ -152,6 +152,36 @@ describe("convertTheme", () => {
 		expect(generic.css).toContain('--font-mono: "monospace";');
 	});
 
+	describe("Android's body and heading faces", () => {
+		const PALETTE = ":root { --background: oklch(1 0 0); }\n.dark { --background: oklch(0 0 0); }";
+		const android = (css: string) => css.split("@variant android {")[1]?.split("}")[0] ?? "";
+		const ios = (css: string) => css.split("@variant ios {")[1]?.split("}")[0] ?? "";
+		const plain = convertTheme(parseTheme(PALETTE)).css;
+
+		// A quoted reference would be a family of that name, which is the bug again.
+		test("name no family when the theme names none, so numeric weights draw", () => {
+			expect(android(plain)).toContain("--font-sans: var(--font-platform-default);");
+			expect(android(plain)).toContain("--font-heading: var(--font-platform-default);");
+			expect(ios(plain)).toContain('--font-sans: "System";');
+			expect(ios(plain)).toContain('--font-heading: "System";');
+			expect(plain).not.toContain("sans-serif");
+		});
+
+		test("survive being read back", () => {
+			expect(convertTheme(parseTheme(plain)).css).toBe(plain);
+		});
+
+		test("replace the generic family an earlier version wrote", () => {
+			const earlier = plain.replaceAll("var(--font-platform-default)", '"sans-serif"');
+			expect(convertTheme(parseTheme(earlier)).css).toBe(plain);
+		});
+
+		test("take a family the theme does name", () => {
+			expect(android(result.css)).toContain('--font-sans: "Inter";');
+			expect(android(result.css)).toContain("--font-heading: var(--font-platform-default);");
+		});
+	});
+
 	// The corner scale here is derived from `--radius` alone; carrying a
 	// source's own steps would fight `tokens.css` and pin them at one size.
 	test("drops a source's derived radius steps and keeps --radius", () => {

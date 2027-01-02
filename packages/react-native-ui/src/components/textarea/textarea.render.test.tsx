@@ -260,8 +260,8 @@ describe("Textarea threshold announcements", () => {
 
 	test("Android speaks through the announcement route, with no live region", async () => {
 		setPlatform("android");
-		await renderWithProviders(<Textarea accessibilityLabel="Notes" maxLength={10} showCount />);
-		await fireEvent.changeText(screen.getByLabelText("Notes"), "0123456789");
+		await renderWithProviders(<Textarea accessibilityLabel="Notes" maxLength={10} showCount testID="notes" />);
+		await fireEvent.changeText(screen.getByTestId("notes"), "0123456789");
 		expect(androidSpy).toHaveBeenCalledWith("Character limit reached");
 		expect(screen.getByLabelText("10 of 10 characters").props.accessibilityLiveRegion).toBeUndefined();
 	});

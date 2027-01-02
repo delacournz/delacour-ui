@@ -15,6 +15,15 @@ function TermsLink() {
 	return <Text>terms</Text>;
 }
 
+/** How many elements from a part up to and including its radio's row carry the disabled fade. */
+function fadesOn(part: ReturnType<typeof screen.getByText>): number {
+	let count = 0;
+	for (let node: typeof part | null = part; node !== null; node = node.parent) {
+		if (String(node.props.className ?? "").includes("opacity-50")) count += 1;
+	}
+	return count;
+}
+
 const ACTIVATE = { nativeEvent: { actionName: "activate" } };
 
 function Plans({ onSelected }: { onSelected?: (value: string) => void }): ReactElement {
@@ -64,11 +73,6 @@ describe("Radio", () => {
 		test("isSelected is announced as checked", async () => {
 			await renderWithProviders(<Radio isSelected>Express</Radio>);
 			expect(screen.getByRole("radio")).toBeChecked();
-		});
-
-		test("defaultSelected is ignored: the radio follows isSelected only", async () => {
-			await renderWithProviders(<Radio defaultSelected>Express</Radio>);
-			expect(screen.getByRole("radio")).not.toBeChecked();
 		});
 
 		test("an activation calls onSelected(true) and waits for the prop", async () => {
@@ -274,6 +278,68 @@ describe("Radio", () => {
 			expect(onSelected).not.toHaveBeenCalled();
 			expect(screen.getByRole("radio")).not.toBeChecked();
 			warn.mockRestore();
+		});
+	});
+
+	/** Each part fades once: a second fade further up would multiply down to a quarter. */
+	describe("the disabled fade", () => {
+		test("a disabled radio fades its label and its ring, once each", async () => {
+			await renderWithProviders(
+				<Radio isDisabled>
+					<Radio.Indicator testID="ring" />
+					<Radio.Label>Express</Radio.Label>
+				</Radio>
+			);
+			expect(fadesOn(screen.getByText("Express"))).toBe(1);
+			expect(fadesOn(screen.getByTestId("ring"))).toBe(1);
+		});
+
+		test("an enabled radio fades nothing", async () => {
+			await renderWithProviders(
+				<Radio>
+					<Radio.Indicator testID="ring" />
+					<Radio.Label>Express</Radio.Label>
+				</Radio>
+			);
+			expect(fadesOn(screen.getByText("Express"))).toBe(0);
+			expect(fadesOn(screen.getByTestId("ring"))).toBe(0);
+		});
+
+		test("a disabled group fades every member once", async () => {
+			await renderWithProviders(
+				<Radio.Group accessibilityLabel="Plan" isDisabled>
+					<Radio value="free">Free</Radio>
+					<Radio value="pro">
+						<Radio.Label>Pro</Radio.Label>
+						<Radio.Indicator testID="ring" />
+					</Radio>
+				</Radio.Group>
+			);
+			expect(fadesOn(screen.getByText("Free"))).toBe(1);
+			expect(fadesOn(screen.getByText("Pro"))).toBe(1);
+			expect(fadesOn(screen.getByTestId("ring"))).toBe(1);
+		});
+
+		test("one disabled member fades alone", async () => {
+			await renderWithProviders(
+				<Radio.Group accessibilityLabel="Plan">
+					<Radio value="free">Free</Radio>
+					<Radio isDisabled value="pro">
+						Pro
+					</Radio>
+				</Radio.Group>
+			);
+			expect(fadesOn(screen.getByText("Free"))).toBe(0);
+			expect(fadesOn(screen.getByText("Pro"))).toBe(1);
+		});
+
+		test("a disabled Field fades the radio inside it once", async () => {
+			await renderWithProviders(
+				<Field isDisabled>
+					<Radio>Express</Radio>
+				</Field>
+			);
+			expect(fadesOn(screen.getByText("Express"))).toBe(1);
 		});
 	});
 

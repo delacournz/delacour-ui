@@ -117,6 +117,11 @@ A multiline text field, sized in rows. One component, no parts: it renders an
   like an `Input`: the group owns the box, the size and the state axes, and
   `resolveTextareaHeightStyle({ isGrouped: true })` counts only the lines,
   because the group draws the padding and border around every section at once.
+  The wrapper takes the row's width (`flex-1`); the field, one level down in the
+  wrapper's column, is `flex-none`. `Input`'s grouped `flex-1` there was a zero
+  height basis: under a parent with a definite height `autoGrow` never left its
+  floor, though in a scroll view it grew.<!-- registry:omit --> The playground's `components` suite
+  measures it on a device.<!-- /registry:omit -->
   `Input.Group.Block` stacks a toolbar or a footer in the same box — a message
   composer is one border and one focus ring. **Not for `Button.Group`**: a
   joined paragraph is not a control this library draws.

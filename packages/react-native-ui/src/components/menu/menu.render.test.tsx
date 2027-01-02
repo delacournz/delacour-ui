@@ -1,11 +1,18 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { type ReactElement, type ReactNode, useState } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
+import { State } from "react-native-gesture-handler";
+import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { LabelsProvider } from "../../hooks/use-labels";
 import { act, fireEvent, renderWithProviders, screen, waitFor } from "../../test/render";
 import { Button } from "../button";
 import { OverlayProvider } from "../overlay";
 import { Menu, type MenuProps } from "./menu";
+
+const mockSelectionHaptic = jest.fn();
+jest.mock("react-native-pulsar", () => ({
+	Presets: { System: { selection: () => mockSelectionHaptic() } },
+}));
 
 function Overlays({ children }: { children: ReactNode }): ReactElement {
 	return <OverlayProvider>{children}</OverlayProvider>;
@@ -98,6 +105,47 @@ describe("Menu", () => {
 		expect(onRename).toHaveBeenCalledTimes(1);
 		expect(onOpenChange).toHaveBeenLastCalledWith(false);
 		expect(screen.getByRole("button", { name: "Options" })).toBeCollapsed();
+	});
+
+	describe("a tap on a row", () => {
+		async function tapRow(end: State): Promise<{ onSelect: jest.Mock; onOpenChange: jest.Mock }> {
+			const onSelect = jest.fn();
+			const onOpenChange = jest.fn();
+			await renderWithProviders(
+				<Menu defaultOpen haptic="selection" onOpenChange={onOpenChange}>
+					<Menu.Content>
+						<Menu.Item onSelect={onSelect} testID="rename">
+							Rename
+						</Menu.Item>
+					</Menu.Content>
+				</Menu>,
+				{ wrapper: Overlays }
+			);
+			mockSelectionHaptic.mockClear();
+			await act(async () => {
+				fireGestureHandler(getByGestureTestId("rename-press"), [
+					{ state: State.BEGAN },
+					{ state: State.ACTIVE },
+					{ state: end },
+				]);
+			});
+			return { onOpenChange, onSelect };
+		}
+
+		test("chooses the row, plays the haptic and closes the menu", async () => {
+			const { onOpenChange, onSelect } = await tapRow(State.END);
+			expect(onSelect).toHaveBeenCalledTimes(1);
+			expect(mockSelectionHaptic).toHaveBeenCalledTimes(1);
+			expect(onOpenChange).toHaveBeenLastCalledWith(false);
+		});
+
+		test("cancelled after it activated runs nothing and leaves the menu open", async () => {
+			const { onOpenChange, onSelect } = await tapRow(State.CANCELLED);
+			expect(onSelect).not.toHaveBeenCalled();
+			expect(mockSelectionHaptic).not.toHaveBeenCalled();
+			expect(onOpenChange).not.toHaveBeenCalled();
+			expect(screen.getByRole("menuitem", { name: "Rename" })).toBeOnTheScreen();
+		});
 	});
 
 	test("a disabled item is announced disabled and does not fire onSelect or close", async () => {

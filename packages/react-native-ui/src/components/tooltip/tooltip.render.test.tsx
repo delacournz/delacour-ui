@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
-import type { ReactElement, ReactNode } from "react";
-import { AccessibilityInfo, Platform } from "react-native";
+import { type ComponentRef, createRef, type ReactElement, type ReactNode } from "react";
+import { AccessibilityInfo, Platform, Text } from "react-native";
+import type Animated from "react-native-reanimated";
 import { fireEvent, renderWithProviders, screen } from "../../test/render";
 import { Button } from "../button";
 import { OverlayProvider } from "../overlay";
@@ -79,6 +80,32 @@ describe("Tooltip", () => {
 		await renderWithProviders(<ShareTooltip defaultOpen />, { wrapper: Overlays });
 		expect(screen.getByText("Share this file", hidden)).toBeOnTheScreen();
 		expect(screen.queryByText("Share this file")).not.toBeOnTheScreen();
+	});
+
+	test.each([
+		{ asChild: false, name: "on its own" },
+		{ asChild: true, name: "with asChild" },
+	])("a ref on the trigger $name is filled, and the panel still measures that node", async ({ asChild }) => {
+		const ref = createRef<ComponentRef<typeof Animated.View>>();
+		const { unmount } = await renderWithProviders(
+			<Tooltip>
+				<Tooltip.Trigger asChild={asChild} ref={ref}>
+					{asChild ? <Button>Share</Button> : <Text>Share</Text>}
+				</Tooltip.Trigger>
+				<Tooltip.Content>
+					<Tooltip.Text>Share this file</Tooltip.Text>
+				</Tooltip.Content>
+			</Tooltip>,
+			{ wrapper: Overlays }
+		);
+		const node = ref.current;
+		if (node === null) throw new Error("the caller's ref was not filled");
+		const measure = jest.spyOn(node, "measureInWindow");
+		await longPress("Share");
+		expect(measure).toHaveBeenCalled();
+
+		await unmount();
+		expect(ref.current).toBeNull();
 	});
 
 	test("a long press opens it and reports true", async () => {

@@ -8,6 +8,7 @@
 		"layout"
 	],
 	"registryDependencies": [
+		"bottom-inset",
 		"cn",
 		"color",
 		"compose-refs",
@@ -23,6 +24,8 @@
 		"use-labels",
 		"use-minimum-hit-target",
 		"use-native-modal",
+		"use-screen-bottom-edge",
+		"use-screen-bottom-inset",
 		"use-scroll-source",
 		"use-theme-color"
 	],
@@ -32,6 +35,7 @@
 	"expoDependencies": [
 		"@legendapp/list",
 		"expo-linear-gradient",
+		"react-native-gesture-handler",
 		"react-native-keyboard-controller",
 		"react-native-reanimated",
 		"react-native-safe-area-context",
@@ -50,6 +54,18 @@
 			"target": "screen/index.ts",
 			"namespace": "ui",
 			"rewrites": [
+				{
+					"from": "../../hooks/use-screen-bottom-edge",
+					"to": "@registry/hooks/use-screen-bottom-edge"
+				},
+				{
+					"from": "../../hooks/use-screen-bottom-inset",
+					"to": "@registry/hooks/use-screen-bottom-inset"
+				},
+				{
+					"from": "../../lib/bottom-inset",
+					"to": "@registry/lib/bottom-inset"
+				},
 				{
 					"from": "../../lib/labels",
 					"to": "@registry/lib/labels"
@@ -117,6 +133,17 @@
 			"namespace": "ui"
 		},
 		{
+			"path": "packages/react-native-ui/src/components/screen/screen-footer-touch-band.tsx",
+			"target": "screen/screen-footer-touch-band.tsx",
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../hooks/use-screen-bottom-inset",
+					"to": "@registry/hooks/use-screen-bottom-inset"
+				}
+			]
+		},
+		{
 			"path": "packages/react-native-ui/src/components/screen/screen-footer.tsx",
 			"target": "screen/screen-footer.tsx",
 			"namespace": "ui",
@@ -124,6 +151,14 @@
 				{
 					"from": "../../hooks/use-keyboard-state-sync",
 					"to": "@registry/hooks/use-keyboard-state-sync"
+				},
+				{
+					"from": "../../hooks/use-screen-bottom-inset",
+					"to": "@registry/hooks/use-screen-bottom-inset"
+				},
+				{
+					"from": "../../lib/bottom-inset",
+					"to": "@registry/lib/bottom-inset"
 				}
 			]
 		},
@@ -267,6 +302,10 @@
 			"namespace": "ui",
 			"rewrites": [
 				{
+					"from": "../../hooks/use-screen-bottom-inset",
+					"to": "@registry/hooks/use-screen-bottom-inset"
+				},
+				{
 					"from": "../../hooks/use-theme-color",
 					"to": "@registry/hooks/use-theme-color"
 				},
@@ -301,7 +340,13 @@
 		{
 			"path": "packages/react-native-ui/src/components/screen/screen-view.tsx",
 			"target": "screen/screen-view.tsx",
-			"namespace": "ui"
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../hooks/use-screen-bottom-inset",
+					"to": "@registry/hooks/use-screen-bottom-inset"
+				}
+			]
 		},
 		{
 			"path": "packages/react-native-ui/src/components/screen/screen.context.tsx",
@@ -317,7 +362,13 @@
 		{
 			"path": "packages/react-native-ui/src/components/screen/screen.tsx",
 			"target": "screen/screen.tsx",
-			"namespace": "ui"
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../hooks/use-screen-bottom-inset",
+					"to": "@registry/hooks/use-screen-bottom-inset"
+				}
+			]
 		},
 		{
 			"path": "packages/react-native-ui/src/components/screen/screen.types.ts",
@@ -329,6 +380,10 @@
 			"target": "screen/screen.variants.ts",
 			"namespace": "ui",
 			"rewrites": [
+				{
+					"from": "../../lib/bottom-inset",
+					"to": "@registry/lib/bottom-inset"
+				},
 				{
 					"from": "../../lib/labels",
 					"to": "@registry/lib/labels"
@@ -357,7 +412,21 @@
 		{
 			"path": "packages/react-native-ui/src/components/screen/use-screen-scroll-insets.ts",
 			"target": "screen/use-screen-scroll-insets.ts",
-			"namespace": "ui"
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../hooks/use-screen-bottom-edge",
+					"to": "@registry/hooks/use-screen-bottom-edge"
+				},
+				{
+					"from": "../../hooks/use-screen-bottom-inset",
+					"to": "@registry/hooks/use-screen-bottom-inset"
+				},
+				{
+					"from": "../../lib/bottom-inset",
+					"to": "@registry/lib/bottom-inset"
+				}
+			]
 		}
 	],
 	"tests": [
@@ -398,6 +467,14 @@
 				{
 					"from": "../../hooks/use-labels",
 					"to": "@registry/hooks/use-labels"
+				},
+				{
+					"from": "../../hooks/use-screen-bottom-edge",
+					"to": "@registry/hooks/use-screen-bottom-edge"
+				},
+				{
+					"from": "../../hooks/use-screen-bottom-inset",
+					"to": "@registry/hooks/use-screen-bottom-inset"
 				},
 				{
 					"from": "../../test/render",

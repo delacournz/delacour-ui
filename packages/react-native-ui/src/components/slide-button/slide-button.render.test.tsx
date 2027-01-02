@@ -52,6 +52,24 @@ describe("SlideButton", () => {
 		expect(screen.getByRole("button", { name: "Ship the order" })).toBeOnTheScreen();
 	});
 
+	test.each([
+		["with no onLayout", {}],
+		["with an undefined onLayout", { onLayout: undefined }],
+		["with a caller's onLayout, which hears every layout", { onLayout: jest.fn() }],
+	])("a full drag confirms, %s", async (_name, props: { onLayout?: ReturnType<typeof jest.fn> }) => {
+		const onComplete = jest.fn();
+		await mountRail(
+			<SlideButton onComplete={onComplete} {...props}>
+				<SlideButton.Label>Slide</SlideButton.Label>
+			</SlideButton>
+		);
+		await drag(288);
+		await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
+		const wider = { nativeEvent: { layout: { height: 56, width: 320, x: 0, y: 0 } } };
+		await fireEvent(screen.getByRole("button"), "layout", wider);
+		if (props.onLayout) expect(props.onLayout.mock.calls).toEqual([[RAIL], [wider]]);
+	});
+
 	test("the default activate action label is Confirm", async () => {
 		await renderWithProviders(
 			<SlideButton>

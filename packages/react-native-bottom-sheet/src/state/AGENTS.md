@@ -63,8 +63,10 @@ A list that changes during an animation is caught up with when the animation
 settles: the same reaction sees the sheet go idle and animates to the same
 index in the new list. Without that, content that grew while the sheet opened
 stayed cut off at the old height. It applies only when the animation was going
-to a snap point (`animToSnapPoint`) — a `snapToPosition` height or a
-`fillParent` is not one, and moves for nobody.
+to a snap point (`animToSnapPoint`): a `snapToPosition` height or a
+`fillParent` is not one, and growth during that animation leaves it where it
+was sent. Growth after it has settled still moves the sheet to a snap point,
+through the idle path above.
 
 `animIndex` is recorded when the animation begins and never worked out from
 `animTarget` afterwards. The old height on the new list is a different index,

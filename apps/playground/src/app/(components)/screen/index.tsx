@@ -6,6 +6,7 @@ import {
 	IconLayoutBottom,
 	IconLayoutTop,
 	IconLayoutTopBottom,
+	IconSquareBehindSquare1,
 	IconWarningSign,
 } from "@delacour/react-native-ui/icons/central";
 import type { ReactElement } from "react";
@@ -55,6 +56,12 @@ const DEMOS: readonly FolderIndexItem[] = [
 		title: "Chat list",
 	},
 	{
+		description: "In a native form sheet, scrolling and fixed",
+		href: "/screen/form-sheet",
+		icon: IconSquareBehindSquare1,
+		title: "Form sheet",
+	},
+	{
 		description: "Screen.Loading and Screen.Error",
 		href: "/screen/states",
 		icon: IconWarningSign,
@@ -67,7 +74,7 @@ const DEMOS: readonly FolderIndexItem[] = [
  *
  * Itself a `Screen`, through `FolderIndex`, so the plain navbar-plus-scroll
  * composition is on show here and needs no demo of its own — and so this page
- * proves the API on the way to demonstrating it. The eight routes beneath it
+ * proves the API on the way to demonstrating it. The routes beneath it
  * are screens themselves and must not be nested inside another one.
  */
 export default function ScreenGallery(): ReactElement {

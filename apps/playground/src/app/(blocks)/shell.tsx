@@ -14,12 +14,13 @@ import {
 import { Item } from "@delacour/react-native-ui/item";
 import { Kpi } from "@delacour/react-native-ui/kpi";
 import { ListGroup } from "@delacour/react-native-ui/list-group";
-import { Screen } from "@delacour/react-native-ui/screen";
+import { SCREEN_FLOATING_BOTTOM_GAP, Screen } from "@delacour/react-native-ui/screen";
 import { Tabs } from "@delacour/react-native-ui/tabs";
 import { Text } from "@delacour/react-native-ui/text";
 import { useRouter } from "expo-router";
 import { type ReactElement, useState } from "react";
 import { View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ACTIVITY, SHELL_TABS, type ShellTab } from "@/blocks/shell-data";
 import { BlockSection } from "@/components/block-section";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -124,7 +125,13 @@ const TAB_BODIES: Record<ShellTab, () => ReactElement> = {
 };
 
 /**
- * App shell: a navbar over a tab's content, and a tab bar in the sticky footer.
+ * App shell: one screen per tab, and a tab bar drawn over them by the shell.
+ *
+ * The bar belongs to the shell rather than to a `Screen.Footer`, as it would in a
+ * navigator's layout, so it stays put while the screen under it changes. The
+ * shell measures it and publishes the height through
+ * `Screen.BottomInsetProvider`, and the screen clears it without knowing it is
+ * there.
  *
  * The bar is `Tabs` with no panels — triggers driving the state held here — so it
  * gets the library's sliding indicator and press feedback and the shell writes no
@@ -135,23 +142,34 @@ const TAB_BODIES: Record<ShellTab, () => ReactElement> = {
 export default function ShellBlock(): ReactElement {
 	const router = useRouter();
 	const [tab, setTab] = useState<ShellTab>("home");
+	const [barHeight, setBarHeight] = useState(0);
+	const { bottom } = useSafeAreaInsets();
 	const Body = TAB_BODIES[tab];
 	const current = SHELL_TABS.find((entry) => entry.id === tab);
 
 	return (
-		<Screen>
-			<Screen.Navbar actions={<ThemeToggle />}>
-				<Screen.Navbar.BackButton onPress={() => router.back()}>
-					<View className="min-w-0 flex-1">
-						<Screen.Navbar.Title>{current?.title ?? ""}</Screen.Navbar.Title>
-						<Screen.Navbar.Subtitle>App shell</Screen.Navbar.Subtitle>
-					</View>
-				</Screen.Navbar.BackButton>
-			</Screen.Navbar>
-			<Screen.ScrollArea contentContainerClassName={LIST_GAP}>
-				<Body />
-			</Screen.ScrollArea>
-			<Screen.Footer sticky>
+		<View className="flex-1">
+			<Screen.BottomInsetProvider height={barHeight}>
+				<Screen>
+					<Screen.Navbar actions={<ThemeToggle />}>
+						<Screen.Navbar.BackButton onPress={() => router.back()}>
+							<View className="min-w-0 flex-1">
+								<Screen.Navbar.Title>{current?.title ?? ""}</Screen.Navbar.Title>
+								<Screen.Navbar.Subtitle>App shell</Screen.Navbar.Subtitle>
+							</View>
+						</Screen.Navbar.BackButton>
+					</Screen.Navbar>
+					<Screen.ScrollArea contentContainerClassName={LIST_GAP}>
+						<Body />
+					</Screen.ScrollArea>
+				</Screen>
+			</Screen.BottomInsetProvider>
+			<View
+				className="absolute right-0 bottom-0 left-0 px-screen-gutter pt-4"
+				onLayout={(event) => setBarHeight(event.nativeEvent.layout.height)}
+				pointerEvents="box-none"
+				style={{ paddingBottom: SCREEN_FLOATING_BOTTOM_GAP + bottom }}
+			>
 				<Tabs onValueChange={(value) => setTab(value as ShellTab)} size="sm" value={tab} variant="primary">
 					<Tabs.List>
 						<Tabs.Indicator />
@@ -174,7 +192,7 @@ export default function ShellBlock(): ReactElement {
 						))}
 					</Tabs.List>
 				</Tabs>
-			</Screen.Footer>
-		</Screen>
+			</View>
+		</View>
 	);
 }

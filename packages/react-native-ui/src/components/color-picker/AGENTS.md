@@ -101,6 +101,8 @@ registers a press: tapping the label opens the sheet, or focuses the hex field i
 
 ## Accessibility
 
+- **A caller's `onLayout` on `ColorPicker.Area` is called from the measuring handler**, never spread
+  over it: an unmeasured area hides its thumb and cannot place a touch.
 - **The spoken strings are the `labels` prop, not literals**: part names, the area, hue and
   opacity values, the hue's colour name, the Brighter / Darker actions, the trigger's name and
   the Field join (`partInField`) come from `lib/labels` through `useLabels("colorPicker", labels)`.

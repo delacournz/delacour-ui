@@ -71,13 +71,6 @@ const EXPOSED = /\baccessible\b(?!\s*=\s*\{\s*false\s*\})|\baccessibilityRole\b|
 const SHARED_PATH = /\b(resolvePressableActivation|wireActivation)\(/;
 const OWNED_ACTIVATE = /name:\s*"activate"/;
 
-/**
- * Files that list `activate` and do not answer `onAccessibilityTap` yet. Unlike
- * {@link EXEMPT} an entry may outlive its need, so a fix on another branch can
- * land first; delete it when the file sets `onAccessibilityTap`.
- */
-const TAP_UNANSWERED = new Set(["number-input/number-input-stepper.tsx"]);
-
 /** The folder's `*.variants.ts` files, where a resolver may declare the actions a part lists. */
 function variantsSource(dir: string): string {
 	return readdirSync(dir)
@@ -87,11 +80,10 @@ function variantsSource(dir: string): string {
 }
 
 /** Whether a file's source wires a screen-reader activation for its tap. */
-function hasActivationPath({ path, source, variants }: { path: string; source: string; variants: string }): boolean {
+function hasActivationPath({ source, variants }: { source: string; variants: string }): boolean {
 	if (SHARED_PATH.test(source)) return true;
 	const listsActivate = OWNED_ACTIVATE.test(source) || OWNED_ACTIVATE.test(variants);
-	const answersTap = source.includes("onAccessibilityTap") || TAP_UNANSWERED.has(path);
-	return listsActivate && source.includes("onAccessibilityAction") && answersTap;
+	return listsActivate && source.includes("onAccessibilityAction") && source.includes("onAccessibilityTap");
 }
 
 const CANDIDATES = componentFiles(COMPONENTS)

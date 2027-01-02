@@ -8,6 +8,7 @@
 		"overlays"
 	],
 	"registryDependencies": [
+		"compose-refs",
 		"icon",
 		"icons",
 		"labels",
@@ -103,6 +104,10 @@
 				{
 					"from": "../overlay",
 					"to": "@registry/ui/overlay"
+				},
+				{
+					"from": "../overlay/overlay-touch-blocker",
+					"to": "@registry/ui/overlay/overlay-touch-blocker"
 				}
 			]
 		},
@@ -133,6 +138,10 @@
 			"target": "popover/popover-trigger.tsx",
 			"namespace": "ui",
 			"rewrites": [
+				{
+					"from": "../../lib/compose-refs",
+					"to": "@registry/lib/compose-refs"
+				},
 				{
 					"from": "../../lib/slot",
 					"to": "@registry/lib/slot"
@@ -206,6 +215,10 @@
 				{
 					"from": "../overlay",
 					"to": "@registry/ui/overlay"
+				},
+				{
+					"from": "../overlay/overlay.context",
+					"to": "@registry/ui/overlay/overlay.context"
 				}
 			]
 		}

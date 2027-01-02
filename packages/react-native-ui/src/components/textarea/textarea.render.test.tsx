@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { useState } from "react";
-import { AccessibilityInfo, Platform } from "react-native";
+import { createRef, useState } from "react";
+import { AccessibilityInfo, Platform, type TextInputInstance } from "react-native";
 import { resetAnnouncer } from "../../hooks/use-announce";
 import { LabelsProvider } from "../../hooks/use-labels";
-import { fireEvent, renderWithProviders, screen } from "../../test/render";
+import { act, fireEvent, renderWithProviders, screen } from "../../test/render";
 import { Field } from "../field";
 import { Input } from "../input";
 import { Textarea } from "./textarea";
@@ -260,8 +260,8 @@ describe("Textarea threshold announcements", () => {
 
 	test("Android speaks through the announcement route, with no live region", async () => {
 		setPlatform("android");
-		await renderWithProviders(<Textarea accessibilityLabel="Notes" maxLength={10} showCount />);
-		await fireEvent.changeText(screen.getByLabelText("Notes"), "0123456789");
+		await renderWithProviders(<Textarea accessibilityLabel="Notes" maxLength={10} showCount testID="notes" />);
+		await fireEvent.changeText(screen.getByTestId("notes"), "0123456789");
 		expect(androidSpy).toHaveBeenCalledWith("Character limit reached");
 		expect(screen.getByLabelText("10 of 10 characters").props.accessibilityLiveRegion).toBeUndefined();
 	});
@@ -310,5 +310,82 @@ describe("Textarea threshold announcements", () => {
 			await fireEvent.changeText(screen.getByLabelText("B"), "0123456789");
 			expect(iosSpy).toHaveBeenLastCalledWith("Schluss", { queue: false });
 		});
+	});
+});
+
+/**
+ * React Native measures an uncontrolled multiline field by its props in some states, not by what was typed. Jest has
+ * no layout, so these hold what the field is handed; the playground's `components` suite measures the height on a
+ * device.
+ */
+describe("Textarea autoGrow without a value", () => {
+	afterEach(() => setPlatform(originalOS));
+
+	const field = () => screen.getByTestId("notes");
+
+	test.each(["ios", "android"] as const)("%s: the typed text is handed back as defaultValue", async (os) => {
+		setPlatform(os);
+		await renderWithProviders(<Textarea accessibilityLabel="Notes" testID="notes" autoGrow />);
+		expect(field().props.defaultValue).toBeUndefined();
+		await fireEvent.changeText(field(), "one\ntwo");
+		expect(field().props.defaultValue).toBe("one\ntwo");
+		expect(field().props.value).toBeUndefined();
+		await fireEvent.changeText(field(), "");
+		expect(field().props.defaultValue).toBe("");
+	});
+
+	test("a new defaultValue replaces the typed text", async () => {
+		const view = await renderWithProviders(
+			<Textarea accessibilityLabel="Notes" testID="notes" autoGrow defaultValue="a" />
+		);
+		await fireEvent.changeText(field(), "ab");
+		expect(field().props.defaultValue).toBe("ab");
+		await view.rerender(<Textarea accessibilityLabel="Notes" testID="notes" autoGrow defaultValue="z" />);
+		expect(field().props.defaultValue).toBe("z");
+	});
+
+	test("a defaultValue that comes back does not bring back what was typed over it", async () => {
+		const at = (defaultValue: string) => (
+			<Textarea
+				accessibilityLabel="Notes"
+				testID="notes"
+				autoGrow
+				defaultValue={defaultValue}
+				maxLength={10}
+				showCount
+			/>
+		);
+		const view = await renderWithProviders(at("a"));
+		await fireEvent.changeText(field(), "abc");
+		await view.rerender(at("z"));
+		await view.rerender(at("a"));
+		expect(field().props.defaultValue).toBe("a");
+		expect(screen.getByText("1/10")).toBeOnTheScreen();
+	});
+
+	test("clear() drops the typed text, so a later render cannot bring it back", async () => {
+		const ref = createRef<TextInputInstance>();
+		await renderWithProviders(
+			<Textarea accessibilityLabel="Notes" testID="notes" autoGrow maxLength={10} ref={ref} showCount />
+		);
+		await fireEvent.changeText(field(), "one\ntwo");
+		expect(screen.getByText("7/10")).toBeOnTheScreen();
+		await act(async () => ref.current?.clear());
+		expect(field().props.defaultValue).toBe("");
+		expect(screen.getByText("0/10")).toBeOnTheScreen();
+	});
+
+	test("a controlled field and a fixed one are handed what the caller gave", async () => {
+		await renderWithProviders(
+			<>
+				<Textarea accessibilityLabel="Controlled" autoGrow onChangeText={() => {}} value="a" />
+				<Textarea accessibilityLabel="Fixed" defaultValue="a" />
+			</>
+		);
+		await fireEvent.changeText(screen.getByLabelText("Controlled"), "ab");
+		await fireEvent.changeText(screen.getByLabelText("Fixed"), "ab");
+		expect(screen.getByLabelText("Controlled").props).toMatchObject({ value: "a" });
+		expect(screen.getByLabelText("Controlled").props.defaultValue).toBeUndefined();
+		expect(screen.getByLabelText("Fixed").props.defaultValue).toBe("a");
 	});
 });

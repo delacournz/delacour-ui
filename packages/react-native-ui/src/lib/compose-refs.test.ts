@@ -61,4 +61,30 @@ describe("composeRefs", () => {
 		cleanup?.();
 		expect(obj.current).toBeNull();
 	});
+
+	test("sends null to a callback with no cleanup when a sibling returned one", () => {
+		const seen: (string | null)[] = [];
+		const cleanup = composeRefs<string>(
+			(n) => {
+				seen.push(n);
+			},
+			() => () => {}
+		)("node");
+		cleanup?.();
+		expect(seen).toEqual(["node", null]);
+	});
+
+	test("does not also send null to a callback that returned its own cleanup", () => {
+		const seen: (string | null)[] = [];
+		const cleanup = composeRefs<string>((n) => {
+			seen.push(n);
+			return () => {};
+		})("node");
+		cleanup?.();
+		expect(seen).toEqual(["node"]);
+	});
+
+	test("returns no cleanup when no ref returned one", () => {
+		expect(composeRefs<string>({ current: null }, () => {})("node")).toBeUndefined();
+	});
 });

@@ -47,6 +47,7 @@ export type ColorPickerAreaProps = Omit<ViewProps, "children" | "style"> & {
 export function ColorPickerArea({
 	accessibilityLabel,
 	className,
+	onLayout,
 	testID,
 	...props
 }: ColorPickerAreaProps): ReactElement {
@@ -76,8 +77,9 @@ export function ColorPickerArea({
 		(event: LayoutChangeEvent) => {
 			width.value = event.nativeEvent.layout.width;
 			height.value = event.nativeEvent.layout.height;
+			onLayout?.(event);
 		},
-		[height, width]
+		[height, onLayout, width]
 	);
 
 	// Beside its callers rather than at module scope — see Slider's AGENTS.md on

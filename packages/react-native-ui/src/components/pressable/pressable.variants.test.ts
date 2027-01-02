@@ -6,6 +6,8 @@ import {
 	MATERIAL_MIN_HIT_TARGET,
 	MIN_HIT_TARGET,
 	normalizeHitSlop,
+	PRESS_RETENTION_MAX_DURATION_MS,
+	PRESS_RETENTION_UNBOUNDED,
 	PRESSABLE_FEEDBACK,
 	PRESSABLE_FEEDBACK_FALLBACK,
 	PRESSABLE_FEEDBACKS,
@@ -14,6 +16,7 @@ import {
 	resolvePressableAccessibilityState,
 	resolvePressableActivation,
 	resolvePressedState,
+	resolvePressTracking,
 	resolveRestOpacity,
 	resolveThemeLength,
 } from "./pressable.variants";
@@ -601,5 +604,64 @@ describe("resolveThemeLength", () => {
 		expect(resolveMinimumHitSlop(resolveThemeLength(32, 36))).toBe(6);
 		expect(resolveMinimumHitSlop(resolveThemeLength(undefined, 36))).toBe(4);
 		expect(resolveMinimumHitSlop(resolveThemeLength("36px", 44))).toBe(4);
+	});
+});
+
+describe("resolvePressTracking", () => {
+	// The default has to be the config every pressable has always had: a key left
+	// `undefined` is one Gesture Handler reads as unset.
+	test("cancel leaves every native default alone", () => {
+		expect(resolvePressTracking({ hasLongPress: false, retention: "cancel" })).toEqual({
+			cancelsOutside: true,
+			longPressMaxDistance: undefined,
+			tapMaxDistance: undefined,
+			tapMaxDuration: undefined,
+		});
+	});
+
+	test("cancel ignores a distance, which only bounds a retained press", () => {
+		expect(resolvePressTracking({ distance: 40, hasLongPress: true, retention: "cancel" })).toEqual(
+			resolvePressTracking({ hasLongPress: false, retention: "cancel" })
+		);
+	});
+
+	test("retain stops cancelling at the edge", () => {
+		expect(resolvePressTracking({ hasLongPress: false, retention: "retain" }).cancelsOutside).toBe(false);
+	});
+
+	test("retain without a distance follows the finger anywhere", () => {
+		const tracking = resolvePressTracking({ hasLongPress: true, retention: "retain" });
+		expect(tracking.tapMaxDistance).toBeUndefined();
+		// A long press has a native limit of ten points, so "no limit" has to be said out loud.
+		expect(tracking.longPressMaxDistance).toBe(PRESS_RETENTION_UNBOUNDED);
+	});
+
+	test("a distance bounds the tap and the long press alike", () => {
+		const tracking = resolvePressTracking({ distance: 40, hasLongPress: true, retention: "retain" });
+		expect(tracking.tapMaxDistance).toBe(40);
+		expect(tracking.longPressMaxDistance).toBe(40);
+	});
+
+	test("a distance that is no distance is no bound", () => {
+		for (const distance of [Number.NaN, Number.POSITIVE_INFINITY, -1]) {
+			expect(
+				resolvePressTracking({ distance, hasLongPress: false, retention: "retain" }).tapMaxDistance
+			).toBeUndefined();
+		}
+	});
+
+	// With a long press, the two stay exclusive because the tap gives up where the
+	// hold begins. With none, nothing takes over, so a slow press must still land.
+	test("a retained press outlasts half a second only when no long press would take over", () => {
+		expect(resolvePressTracking({ hasLongPress: true, retention: "retain" }).tapMaxDuration).toBeUndefined();
+		expect(resolvePressTracking({ hasLongPress: false, retention: "retain" }).tapMaxDuration).toBe(
+			PRESS_RETENTION_MAX_DURATION_MS
+		);
+	});
+
+	// Android reads the duration with `getInt`.
+	test("the longest press fits a 32-bit integer", () => {
+		expect(PRESS_RETENTION_MAX_DURATION_MS).toBeLessThanOrEqual(2 ** 31 - 1);
+		expect(Number.isInteger(PRESS_RETENTION_MAX_DURATION_MS)).toBe(true);
 	});
 });

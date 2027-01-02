@@ -347,6 +347,22 @@
 			]
 		},
 		{
+			"name": "bottom-inset",
+			"type": "registry:lib",
+			"title": "bottomInset",
+			"description": "How much of the bottom of the screen the safe area, a floating bar and the keyboard cover.",
+			"registryDependencies": [],
+			"dependencies": [],
+			"expoDependencies": [],
+			"devDependencies": [],
+			"files": [
+				"lib/bottom-inset.ts"
+			],
+			"testDependencies": [
+				"@types/bun"
+			]
+		},
+		{
 			"name": "bottom-sheet",
 			"type": "registry:ui",
 			"title": "Bottom Sheet",
@@ -2106,7 +2122,8 @@
 				"use-calm-motion",
 				"use-controllable-state",
 				"use-labels",
-				"use-modal-accessibility"
+				"use-modal-accessibility",
+				"use-native-modal"
 			],
 			"dependencies": [
 				"tailwind-variants"
@@ -3001,6 +3018,22 @@
 			]
 		},
 		{
+			"name": "native-modal",
+			"type": "registry:lib",
+			"title": "nativeModal",
+			"description": "Whether a mounted view is inside a native modal screen, read from the host tree.",
+			"registryDependencies": [],
+			"dependencies": [],
+			"expoDependencies": [],
+			"devDependencies": [],
+			"files": [
+				"lib/native-modal.ts"
+			],
+			"testDependencies": [
+				"@types/bun"
+			]
+		},
+		{
 			"name": "navigation-theme",
 			"type": "registry:lib",
 			"title": "navigationTheme",
@@ -3075,6 +3108,65 @@
 			]
 		},
 		{
+			"name": "number-pad",
+			"type": "registry:ui",
+			"title": "Number Pad",
+			"description": "A pad of digits: a dialler, a PIN entry or an amount, with letters, alternates and hold-to-delete.",
+			"categories": [
+				"forms"
+			],
+			"registryDependencies": [
+				"icon",
+				"icons",
+				"labels",
+				"pressable",
+				"text",
+				"tv",
+				"use-announce",
+				"use-controllable-state",
+				"use-labels"
+			],
+			"dependencies": [
+				"tailwind-variants"
+			],
+			"expoDependencies": [
+				"react-native-gesture-handler",
+				"react-native-reanimated",
+				"react-native-worklets"
+			],
+			"devDependencies": [],
+			"files": [
+				"ui/number-pad/AGENTS.md",
+				"ui/number-pad/index.ts",
+				"ui/number-pad/number-pad-action.tsx",
+				"ui/number-pad/number-pad-backspace.tsx",
+				"ui/number-pad/number-pad-hardware-field.tsx",
+				"ui/number-pad/number-pad-key.tsx",
+				"ui/number-pad/number-pad-keys.tsx",
+				"ui/number-pad/number-pad-row.tsx",
+				"ui/number-pad/number-pad-spacer.tsx",
+				"ui/number-pad/number-pad-value.tsx",
+				"ui/number-pad/number-pad.context.tsx",
+				"ui/number-pad/number-pad.editing.ts",
+				"ui/number-pad/number-pad.tsx",
+				"ui/number-pad/number-pad.variants.ts",
+				"ui/number-pad/use-key-repeat.ts"
+			],
+			"testRegistryDependencies": [
+				"styles"
+			],
+			"testDependencies": [
+				"@types/bun"
+			],
+			"renderTestRegistryDependencies": [
+				"test-kit"
+			],
+			"renderTestDependencies": [
+				"@jest/globals",
+				"@testing-library/react-native"
+			]
+		},
+		{
 			"name": "otp-input",
 			"type": "registry:ui",
 			"title": "OTP Input",
@@ -3130,13 +3222,15 @@
 			],
 			"registryDependencies": [
 				"tv",
-				"use-modal-accessibility"
+				"use-modal-accessibility",
+				"use-native-modal"
 			],
 			"dependencies": [
 				"tailwind-variants"
 			],
 			"expoDependencies": [
 				"react-native-reanimated",
+				"react-native-screens",
 				"react-native-teleport",
 				"react-native-worklets"
 			],
@@ -3144,15 +3238,20 @@
 			"files": [
 				"ui/overlay/AGENTS.md",
 				"ui/overlay/index.ts",
+				"ui/overlay/overlay-host-view.tsx",
+				"ui/overlay/overlay-host.ts",
 				"ui/overlay/overlay-portal.tsx",
 				"ui/overlay/overlay-presence.ts",
 				"ui/overlay/overlay-registry.ts",
 				"ui/overlay/overlay-scrim.tsx",
 				"ui/overlay/overlay-teleport.ts",
+				"ui/overlay/overlay-touch-blocker.tsx",
+				"ui/overlay/overlay-window.tsx",
 				"ui/overlay/overlay.context.tsx",
 				"ui/overlay/overlay.tsx",
 				"ui/overlay/overlay.variants.ts",
 				"ui/overlay/use-overlay-back-handler.ts",
+				"ui/overlay/use-overlay-host.ts",
 				"ui/overlay/use-overlay-modal-accessibility.ts",
 				"ui/overlay/use-overlay-presence.ts"
 			],
@@ -3163,6 +3262,11 @@
 				"@types/bun"
 			],
 			"renderTestRegistryDependencies": [
+				"bottom-sheet",
+				"dialog",
+				"image-viewer",
+				"native-modal",
+				"screen",
 				"test-kit"
 			],
 			"renderTestDependencies": [
@@ -3383,6 +3487,7 @@
 				"overlays"
 			],
 			"registryDependencies": [
+				"compose-refs",
 				"icon",
 				"icons",
 				"labels",
@@ -3898,6 +4003,7 @@
 				"layout"
 			],
 			"registryDependencies": [
+				"bottom-inset",
 				"cn",
 				"color",
 				"compose-refs",
@@ -3912,6 +4018,9 @@
 				"use-keyboard-state-sync",
 				"use-labels",
 				"use-minimum-hit-target",
+				"use-native-modal",
+				"use-screen-bottom-edge",
+				"use-screen-bottom-inset",
 				"use-scroll-source",
 				"use-theme-color"
 			],
@@ -3921,6 +4030,7 @@
 			"expoDependencies": [
 				"@legendapp/list",
 				"expo-linear-gradient",
+				"react-native-gesture-handler",
 				"react-native-keyboard-controller",
 				"react-native-reanimated",
 				"react-native-safe-area-context",
@@ -3937,6 +4047,7 @@
 				"ui/screen/screen-error.tsx",
 				"ui/screen/screen-flat-list.tsx",
 				"ui/screen/screen-footer-background.tsx",
+				"ui/screen/screen-footer-touch-band.tsx",
 				"ui/screen/screen-footer.tsx",
 				"ui/screen/screen-header.tsx",
 				"ui/screen/screen-legend-list.tsx",
@@ -5795,6 +5906,7 @@
 				"forms"
 			],
 			"registryDependencies": [
+				"compose-refs",
 				"input",
 				"labels",
 				"text",
@@ -6106,7 +6218,9 @@
 				"test-kit"
 			],
 			"renderTestDependencies": [
-				"@jest/globals"
+				"@jest/globals",
+				"react-native-gesture-handler",
+				"react-native-reanimated"
 			]
 		},
 		{
@@ -6118,6 +6232,7 @@
 				"overlays"
 			],
 			"registryDependencies": [
+				"compose-refs",
 				"overlay",
 				"popover",
 				"pressable",
@@ -6432,6 +6547,21 @@
 			]
 		},
 		{
+			"name": "use-native-modal",
+			"type": "registry:hook",
+			"title": "useNativeModal",
+			"description": "Tells a component it is inside a native modal, and gives that modal a host for overlays to draw in.",
+			"registryDependencies": [
+				"native-modal"
+			],
+			"dependencies": [],
+			"expoDependencies": [],
+			"devDependencies": [],
+			"files": [
+				"hooks/use-native-modal.tsx"
+			]
+		},
+		{
 			"name": "use-navigation-theme",
 			"type": "registry:hook",
 			"title": "useNavigationTheme",
@@ -6460,6 +6590,42 @@
 			"devDependencies": [],
 			"files": [
 				"hooks/use-reduce-transparency.ts"
+			]
+		},
+		{
+			"name": "use-screen-bottom-edge",
+			"type": "registry:hook",
+			"title": "useScreenBottomEdge",
+			"description": "The bottom edge a keyboard-lifted list clears, held still while the keyboard is up.",
+			"registryDependencies": [
+				"bottom-inset",
+				"use-screen-bottom-inset"
+			],
+			"dependencies": [],
+			"expoDependencies": [
+				"react-native-keyboard-controller",
+				"react-native-reanimated",
+				"react-native-safe-area-context",
+				"react-native-worklets"
+			],
+			"devDependencies": [],
+			"files": [
+				"hooks/use-screen-bottom-edge.ts"
+			]
+		},
+		{
+			"name": "use-screen-bottom-inset",
+			"type": "registry:hook",
+			"title": "useScreenBottomInset",
+			"description": "What a bar drawn outside every screen occupies, for a scrollable that has to clear it.",
+			"registryDependencies": [],
+			"dependencies": [],
+			"expoDependencies": [
+				"react-native-reanimated"
+			],
+			"devDependencies": [],
+			"files": [
+				"hooks/use-screen-bottom-inset.tsx"
 			]
 		},
 		{

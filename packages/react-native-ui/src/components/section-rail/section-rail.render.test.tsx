@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { type ComponentRef, createRef } from "react";
 import { AccessibilityInfo, Platform } from "react-native";
+import { State } from "react-native-gesture-handler";
+import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import type Animated from "react-native-reanimated";
 import { LabelsProvider } from "../../hooks/use-labels";
 import { act, fireEvent, renderWithProviders, screen } from "../../test/render";
@@ -58,9 +60,9 @@ async function pickRow(title: string) {
 	await fireEvent(screen.getByRole("button", { name: title, ...ANY }), "accessibilityTap");
 }
 
-// A touch, a scrub and the scrim's outside tap run through Gesture Handler on the UI thread and
-// cannot be driven from Jest, so opening is exercised through the trigger's `activate` action,
-// which is the same `setOpen` path. The scrub's pure maths is covered by section-rail.variants.test.ts.
+// Most tests open the rail through the trigger's `activate` action, the same `setOpen` path a touch
+// takes. The tap and the scrub are driven with `fireGestureHandler`; the scrub's pure maths is covered
+// by section-rail.variants.test.ts. The scrim's outside tap is not driven here.
 describe("SectionRail", () => {
 	beforeEach(() => {
 		jest.useFakeTimers();
@@ -301,6 +303,93 @@ describe("SectionRail", () => {
 		await adjust(trigger(), "increment");
 		expect(onValueChange).toHaveBeenCalledTimes(2);
 		expect(spoken()).toBe("Pricing details");
+	});
+
+	describe("a touch on the trigger", () => {
+		type Calls = { onOpenChange: jest.Mock; onValueChange: jest.Mock };
+
+		async function mountRail(): Promise<Calls> {
+			const calls: Calls = { onOpenChange: jest.fn(), onValueChange: jest.fn() };
+			await renderWithProviders(
+				<SectionRail closeDelay={300} defaultValue="overview" {...calls}>
+					<SectionRail.Trigger>
+						{SECTIONS.map((section) => (
+							<SectionRail.Bar key={section.id} testID={`bar-${section.id}`} value={section.id} />
+						))}
+					</SectionRail.Trigger>
+					<SectionRail.Content>
+						{SECTIONS.map((section) => (
+							<SectionRail.Item key={section.id} value={section.id}>
+								{section.title}
+							</SectionRail.Item>
+						))}
+					</SectionRail.Content>
+				</SectionRail>
+			);
+			for (const [index, section] of SECTIONS.entries()) {
+				await fireEvent(screen.getByTestId(`bar-${section.id}`, ANY), "layout", {
+					nativeEvent: { layout: { x: 0, y: index * 10, width: 8, height: 4 } },
+				});
+			}
+			return calls;
+		}
+
+		async function tapTrigger(end: State): Promise<void> {
+			await act(async () => {
+				fireGestureHandler(getByGestureTestId("section-rail-tap"), [
+					{ state: State.BEGAN },
+					{ state: State.ACTIVE },
+					{ state: end },
+				]);
+				// `scheduleOnRN` waits on a timer, and the suite's timers are fake.
+				jest.advanceTimersByTime(50);
+			});
+		}
+
+		async function scrubToPricing(end: State): Promise<void> {
+			await act(async () => {
+				fireGestureHandler(getByGestureTestId("section-rail-pan"), [
+					{ state: State.BEGAN, y: 2 },
+					{ state: State.ACTIVE, y: 2 },
+					{ state: State.ACTIVE, y: 12 },
+					{ state: end, y: 12 },
+				]);
+				// `scheduleOnRN` waits on a timer, and the suite's timers are fake.
+				jest.advanceTimersByTime(50);
+			});
+		}
+
+		test("a tap opens the panel", async () => {
+			const { onOpenChange } = await mountRail();
+			await tapTrigger(State.END);
+			expect(onOpenChange).toHaveBeenCalledWith(true);
+		});
+
+		test("a cancelled tap leaves the panel closed", async () => {
+			const { onOpenChange } = await mountRail();
+			await tapTrigger(State.CANCELLED);
+			expect(onOpenChange).not.toHaveBeenCalled();
+			expect(trigger()).not.toBeExpanded();
+		});
+
+		test("a scrub commits the section it is released on", async () => {
+			const { onValueChange } = await mountRail();
+			await scrubToPricing(State.END);
+			expect(onValueChange).toHaveBeenCalledTimes(1);
+			expect(onValueChange).toHaveBeenCalledWith("pricing");
+			expect(spoken()).toBe("Pricing");
+		});
+
+		test("a cancelled scrub commits nothing, hands the highlight back and leaves the panel open", async () => {
+			const { onValueChange } = await mountRail();
+			await scrubToPricing(State.CANCELLED);
+			await act(async () => {
+				jest.advanceTimersByTime(500);
+			});
+			expect(onValueChange).not.toHaveBeenCalled();
+			expect(spoken()).toBe("Overview");
+			expect(trigger()).toBeExpanded();
+		});
 	});
 
 	test("tapping a row commits it, calls onValueChange and updates the trigger's value", async () => {

@@ -140,6 +140,10 @@
 				{
 					"from": "../../test/render",
 					"to": "@registry/lib/test/render"
+				},
+				{
+					"from": "../pressable",
+					"to": "@registry/ui/pressable"
 				}
 			]
 		}
@@ -148,6 +152,8 @@
 		"test-kit"
 	],
 	"renderTestDependencies": [
-		"@jest/globals"
+		"@jest/globals",
+		"react-native-gesture-handler",
+		"react-native-reanimated"
 	]
 }

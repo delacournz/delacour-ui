@@ -382,6 +382,20 @@ describe("DELACOUR_DEFAULT_LABELS", () => {
 		expect(labels.limit("1", "min")).toBe("1, minimum");
 	});
 
+	test("numberPad is today's English", () => {
+		const labels = DELACOUR_DEFAULT_LABELS.numberPad;
+		expect([labels.backspace, labels.clear, labels.value, labels.empty]).toEqual([
+			"Delete",
+			"Clear",
+			"Number",
+			"Empty",
+		]);
+		expect(labels.entered(3, 4)).toBe("3 of 4 digits entered");
+		expect([labels.entered(1), labels.entered(2)]).toEqual(["1 digit entered", "2 digits entered"]);
+		expect(Array.from("5*#+.", labels.character)).toEqual(["5", "star", "hash", "plus", "point"]);
+		expect(labels.typeAlternate("plus")).toBe("Type plus");
+	});
+
 	test("otpInput is today's English", () => {
 		const labels = DELACOUR_DEFAULT_LABELS.otpInput;
 		expect(labels.defaultLabel).toBe("Verification code");

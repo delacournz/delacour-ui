@@ -7,6 +7,7 @@ import {
 	resolveTextareaCount,
 	resolveTextareaFieldClass,
 	resolveTextareaHeightStyle,
+	resolveTextareaNativeDefault,
 	resolveTextareaRows,
 	resolveTextareaRowsHeight,
 	resolveTextareaThresholdAnnouncement,
@@ -248,6 +249,23 @@ describe("a grouped textarea", () => {
 		});
 	});
 
+	// The field sits in the wrapper's column, where a grouped `Input`'s `flex-1` is
+	// a zero height basis: in a parent with a definite height the field stopped at
+	// its floor however much was typed.
+	test("takes the row's width on the wrapper, and leaves the field its own height", () => {
+		for (const size of INPUT_SIZES) {
+			const classes = resolveInputFieldClass({
+				className: resolveTextareaFieldClass({ isGrouped: true, size }),
+				isGrouped: true,
+				isMultiline: true,
+				size,
+			}).split(" ");
+			expect(classes).toContain("flex-none");
+			expect(classes).not.toContain("flex-1");
+		}
+		expect(resolveTextareaFieldClass({ size: "md" })).not.toContain("flex");
+	});
+
 	test("stretches its wrapper across the group's row", () => {
 		expect(textareaVariants({ isGrouped: true }).root()).toContain("flex-1");
 		expect(textareaVariants({ isGrouped: false }).root()).not.toContain("flex-1");
@@ -336,5 +354,14 @@ describe("textarea labels", () => {
 		expect(
 			resolveTextareaThresholdAnnouncement({ length: 280, maxLength: 280, previous: "warning" }, german)?.message
 		).toBe("Zeichenlimit erreicht");
+	});
+});
+
+describe("the text of a field with no value", () => {
+	test("is handed to a growing field only when it is uncontrolled", () => {
+		const given = { defaultValue: "a", ownText: "ab" };
+		expect(resolveTextareaNativeDefault({ ...given, autoGrow: true, isControlled: false })).toBe("ab");
+		expect(resolveTextareaNativeDefault({ ...given, autoGrow: true, isControlled: true })).toBe("a");
+		expect(resolveTextareaNativeDefault({ ...given, isControlled: false })).toBe("a");
 	});
 });

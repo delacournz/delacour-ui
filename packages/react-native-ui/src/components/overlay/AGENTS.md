@@ -15,19 +15,25 @@ imports an overlay never resolves it. The consequence is the same one thing to d
 | File | What it holds |
 | --- | --- |
 | `index.ts` | → `@delacour/react-native-ui/overlay` |
-| `overlay.tsx` | `Overlay` — the root is the provider: teleport's `PortalProvider` (skipped when one is already above), the registry and the touch-start fan-out; the `Object.assign` names `Portal` and `Scrim`. `OverlayProvider` is the same component, under the name a root layout reads best with |
-| `overlay-portal.tsx` | `Overlay.Portal` — registers while mounted, reports `isExiting`, takes `isPassive` for an overlay read past (a tooltip), teleports to `"root"` in a `box-none` absolute fill carrying the registry's `zIndex`; inline without a provider |
+| `overlay.tsx` | `Overlay` — the root is the provider: teleport's `PortalProvider` (skipped when one is already above), the registry, the hosts, the window layer and the touch-start fan-out; the `Object.assign` names `Host`, `Portal` and `Scrim`. `OverlayProvider` is the same component, under the name a root layout reads best with |
+| `overlay-portal.tsx` | `Overlay.Portal` — registers while mounted, reports `isExiting`, takes `isPassive` for an overlay read past (a tooltip), teleports to the host `useOverlayHost` picks in a `box-none` absolute fill carrying the registry's `zIndex`; inline without a provider |
+| `overlay-host.ts` | **Pure.** `resolveOverlayHost` and `resolveFloatingHost` — which host an overlay draws in — plus `ROOT_OVERLAY_HOST`, `WINDOW_OVERLAY_HOST`, `isBesideApp` |
+| `overlay-host-view.tsx` | `Overlay.Host`, and `OverlayNativeModalHost`, the same thing handed to `Screen` and `ImageViewer` by context |
+| `overlay-window.tsx` | `OverlayWindow` — the iOS window layer, a teleport host in `react-native-screens`' `FullWindowOverlay`. Nothing on Android, or without `react-native-screens` |
+| `use-overlay-host.ts` | `useOverlayHost` — `resolveOverlayHost` fed from the provider, the nearest host and the native-modal probe |
 | `overlay-scrim.tsx` | `Overlay.Scrim` — `bg-overlay`, opacity follows presence, hidden from assistive technology |
-| `overlay.context.tsx` | **Leaf.** `OverlayContext`, `TeleportProvidedContext` and their hooks. `bottom-sheet/` imports it |
-| `overlay-registry.ts` | **Pure.** The z-order reducer, `zIndexOfOverlay`, `topOverlay`, `isTopOverlay`, `hasModalOverlay`, `hidesAppContent`, `topModalOverlay`, `isBelowTopModal`, `isModalOnTop`, `OVERLAY_LAYER_BASE` |
+| `overlay-touch-blocker.tsx` | `OverlayTouchBlocker` — internal. The clear view that makes a full-screen React Native `Pressable` block touches on Android whatever its colour; `Overlay.Scrim` and `Popover.Content` render it |
+| `overlay.context.tsx` | **Leaf.** `OverlayContext`, `OverlayHostContext`, `TeleportProvidedContext` and their hooks. `bottom-sheet/` imports it |
+| `overlay-registry.ts` | **Pure.** The z-order reducer, `zIndexOfOverlay`, `topOverlay`, `isTopOverlay`, `hasModalOverlay`, `hidesAppContent`, `topModalOverlay`, `isBelowTopModal`, `isModalOnTop`, `liveTopBand`, `modalHostNames`, `OVERLAY_LAYER_BASE` |
 | `overlay-presence.ts` | **Pure.** `reducePresence` — `closed → entering → open → exiting → closed`; `isCurrentFinish` |
 | `overlay-teleport.ts` | **Pure.** `TELEPORT_INLINE`, `isTeleportInline` — whether teleport draws an overlay in place, as its Jest mock does |
 | `overlay.variants.ts` | `overlayVariants` (`scrim`), `OVERLAY_MOTION`, `OVERLAY_SCRIM_TOKEN` |
 | `use-overlay-presence.ts` | `useOverlayPresence` — keeps an overlay mounted through its exit, drives `progress` 0 → 1 |
 | `use-overlay-modal-accessibility.ts` | `useOverlayModalAccessibility` — `hooks/use-modal-accessibility` with `isOnTop` read from the registry by `isModalOnTop` |
 | `use-overlay-back-handler.ts` | `useOverlayBackHandler` — Android back, only while the overlay is the top |
-| `overlay.render.test.tsx` | Mounted under Jest — provider and portal mounting, registry entry and z-order while mounted, scrim semantics and dismiss, app content hidden behind a modal only when teleport moves it out and reachable again while it exits, a dialog under another dialog hidden, presence unmount after exit and one timing per transition under owner re-renders, back handler (top-only, toast excluded), touch fan-out |
-| `*.test.ts` | The registry, the presence machine, the scrim token and the motion constants |
+| `overlay.render.test.tsx` | Mounted under Jest — provider and portal mounting, registry entry and z-order while mounted, scrim semantics, dismiss and touch blocker, app content hidden behind a modal only when teleport moves it out and reachable again while it exits, a dialog under another dialog hidden, presence unmount after exit and one timing per transition under owner re-renders, back handler (top-only, toast excluded), touch fan-out |
+| `overlay-host.render.test.tsx` | Mounted under Jest — which host each layer teleports to in the app, in a native modal with and without a host, and in the window layer; hosts registering and unregistering; what the screen reader is held in |
+| `*.test.ts` | The registry, host resolution, the presence machine, the scrim token and the motion constants |
 
 ## Design
 
@@ -37,14 +43,15 @@ imports an overlay never resolves it. The consequence is the same one thing to d
   mean seven hosts called `"root"`. So `OverlayProvider` and this library's `BottomSheetProvider`
   each mount teleport's provider only when `TeleportProvidedContext` says none is above, and set
   it when they do — either mount order works, and the engine's provider learned
-  `hasPortalProvider` to make the skip possible. Everything draws into one `"root"` host.
-- **One host means one z-order, so the layers are bands.** Sheets are stamped from 1 by the
+  `hasPortalProvider` to make the skip possible. That is one provider, not one host: see [Hosts](#hosts).
+- **One z-order, so the layers are bands.** Sheets are stamped from 1 by the
   engine's registry; overlays take `modal` 1000+, `anchored` 2000+, `toast` 3000+. Every overlay
   draws over every sheet, a popover over the dialog that opened it, a toast over both. Within a
   band the later open is on top, and a re-open brings an overlay forward. The number is base plus
   **rank** in the band, never the raw open counter, so a long session cannot walk a dialog into
-  the popover band — a test opens five thousand to prove it. The cost: a sheet opened *from* a
-  dialog draws under it. Do not open a sheet from a dialog.
+  the popover band — a test opens five thousand to prove it. A sheet opened while
+  a dialog or popover is up joins this registry in the band that overlay draws in, so it is
+  over the dialog it was opened from. A sheet opened with nothing over it stays in its own.
 - **The registry entry lives exactly as long as `Overlay.Portal` is mounted.** Mount the portal
   only while `useOverlayPresence().isPresent`, and the registry, the z-order and the back button
   all follow presence with nothing else to keep in sync.
@@ -71,6 +78,12 @@ imports an overlay never resolves it. The consequence is the same one thing to d
   It always takes the touch, even with no `onDismiss`, because the app under a non-dismissible
   dialog must not be pressable. It is hidden from assistive technology; a screen reader user
   dismisses through the panel's `onAccessibilityEscape` or the back button.
+- **A clear scrim still blocks.** On Android, Gesture Handler searches the views under a touch by
+  itself, and one with no handler stops the search only when it has a background drawable. React
+  Native makes none for `transparent`, so a `Pressable` row behind a clear scrim took the tap that
+  closed the overlay. `OverlayTouchBlocker`, inside the scrim, is a `collapsable={false}` view in
+  white at zero alpha: it has the drawable and paints nothing. Any new full-screen catcher built on
+  React Native's `Pressable` needs it; one built on this library's has a handler and does not.
 - **A modal overlay hides the app from screen readers.** Teleport's `"root"` host is a sibling of
   the provider's content `View`, so a panel's `accessibilityViewIsModal` hides only its siblings in
   the host, and VoiceOver or TalkBack could still reach the app behind a dialog. While
@@ -84,14 +97,15 @@ imports an overlay never resolves it. The consequence is the same one thing to d
   and every query for it would fail. The test kit sets the global `TELEPORT_INLINE` symbol to say
   so, and the provider then leaves the app visible. It is a symbol on `globalThis`, not an import, so
   the test kit installs without Overlay. **Not for a modal drawn in the app.** A portal with
-  `isInline` or a `hostName` other than `"root"` may be inside that `View`, so it registers with
-  `isInApp` and does not hide the app. It still stacks and takes the back button.
+  `isInline`, or in any host but the root and the window layer (`isBesideApp`), may be inside that
+  `View`, so it registers with `isInApp` and does not hide the app. Its host holds the screen reader
+  instead: `accessibilityViewIsModal` on the host while a modal is open in it. It still stacks and takes the back button.
 - **Screen readers stay inside the top modal.** Hiding the app content does not hide a dialog under
   another dialog: both draw in the `"root"` host. So each portal reads the registry: the top open modal's frame sets `accessibilityViewIsModal`, and every frame drawn
   under it sets `accessibilityElementsHidden` and `importantForAccessibility="no-hide-descendants"`.
   A popover or toast above the top dialog is in a higher band and stays reachable. When the top
-  dialog starts to exit, the one under it is the top again. A bottom sheet is not in this registry,
-  so a sheet under a dialog is not hidden yet.
+  dialog starts to exit, the one under it is the top again. A bottom sheet is in this
+  registry only while it was opened over an overlay, so a sheet under a dialog is not hidden yet.
 - **Every modal container goes through `useModalAccessibility`; an overlay through
   `useOverlayModalAccessibility`.** Dialog, Drawer, Menu, Popover, Fab.Group, SectionProgress,
   SectionRail, Tour and ImageViewer each held VoiceOver, wired the escape scrub and moved focus in
@@ -134,6 +148,64 @@ imports an overlay never resolves it. The consequence is the same one thing to d
 - **`DelacourProvider` cannot mount this** — the peer decision in
   [DelacourProvider](../provider/AGENTS.md): teleport is optional. `apps/playground/src/app/_layout.tsx`
   is the reference mount.
+
+## Hosts
+
+A host is where teleport puts the native view. An iOS native modal — a route presented as `modal`,
+`fullScreenModal`, `formSheet`, `pageSheet` or `transparentModal`, or a React Native `Modal` — is a
+view controller presented over the app's, so the `"root"` host is behind it: an overlay there was
+drawn under the modal, or not at all under a full-screen one. `resolveOverlayHost` takes the first
+that applies:
+
+| # | Host | When |
+| --- | --- | --- |
+| 1 | The portal's `hostName` | It has one |
+| 2 | The window layer | It is a toast, on iOS |
+| 3 | The nearest `Overlay.Host` | One is above it in React — `Screen` and `ImageViewer` mount one in a native modal |
+| 4 | The window layer | It is written in a native modal with no host, on iOS |
+| 5 | The topmost native modal's host, else `"root"` | Everything else: an overlay in the app, or beside the navigator |
+
+- **Dialogs go in a host inside the modal, not in the window layer.** Drawing everything in the
+  window layer was tried on a simulator and is visible, but a view there has no view controller, so a
+  React Native `Modal` opened from it never presents: a `Menu` in a dialog did nothing. The window
+  layer is right for a toast, which opens nothing, has to draw over a modal opened later, and has to
+  outlive the one it was raised in.
+- **`useNativeModalProbe` asks the host tree, not the navigator.** A ref walks `parentElement` for
+  `RNSModalScreen` or `ModalHostView`. It needs no navigation library, holds at any depth, and
+  teleport does not disturb it. On Android `react-native-screens` draws a modal route in the app's own
+  window, so only React Native's `Modal` matches there.
+- **`Screen` and `ImageViewer` get the host by context** (`hooks/use-native-modal.tsx`), because an
+  import of this folder would make every `Screen` install teleport. A `Screen` inside a host adds none;
+  the viewer `startsModal`, so it adds one over whatever host is above it.
+- **`layer` is what an overlay is, `band` is where it draws.** They differ for a modal opened over a
+  higher band. Only `zIndexOfOverlay` and `liveTopBand` read the band; back, focus, what is hidden and
+  which host is held read `layer`, so a dialog raised to the popover band is still a modal.
+- **A sheet opened over an overlay is in this registry.** It is a `modal` in the band the top overlay
+  draws in, through `presentAbove`, under an id `BottomSheetRoot` makes, so the root can tell its own entry from one over
+  it and keep Android back while it is on top. A modal opened while another
+  modal is in the popover band joins that band too, or it would draw behind the one it came from: a dialog
+  from a sheet over a popover, and a sheet or dialog from that dialog once the sheet is gone.
+- **An open overlay keeps its host.** One written outside every modal takes the topmost host when it
+  opens, and moves only if that host unmounts. A modal presented over an open dialog covers it.
+- **The window layer is mounted for as long as the provider is.** Mounting it posts a layout-changed
+  notification that moves VoiceOver's focus, which a toast must never do. Empty, it takes no touch.
+- **A popover subtracts its host's origin.** Anchors are measured in the window and a host in a form
+  sheet does not start at the window's corner, so `Popover` places against `OverlayHostContext`'s
+  `measure`.
+
+What is left to the app is a native modal with no `Screen` in it. On iOS its overlays fall back to
+the window layer, where a `Menu` or a system picker opened from a dialog cannot present, and in a form
+sheet a popover sits off its anchor. On Android a React Native `Modal` has no fallback. Both want
+`Overlay.Host` around the content, and on Android a `GestureHandlerRootView` around that, or no
+press in the modal is heard at all.
+
+A written `Overlay.Host` always wins. In an Android modal route, which is in the app's own window, it
+therefore draws inside the route and under any root-level sibling of the navigator, where the root
+host would have drawn over both.
+
+`apps/playground/src/app/native-modals/` has a route per presentation, and
+`warden e2e overlays --platform ios|android` drives them. It compares pixels where each overlay
+should be: on iOS a press reaches a button that is covered, so a press proves nothing.
 
 ## Testing
 

@@ -500,6 +500,13 @@ import * as demo_number_input_decimal_step from "./number-input/decimal-step";
 import * as demo_number_input_hold_to_repeat from "./number-input/hold-to-repeat";
 import * as demo_number_input_in_field from "./number-input/in-field";
 import * as demo_number_input_sizes_variants from "./number-input/sizes-variants";
+import * as demo_number_pad_amount_entry from "./number-pad/amount-entry";
+import * as demo_number_pad_dialler from "./number-pad/dialler";
+import * as demo_number_pad_in_call_tones from "./number-pad/in-call-tones";
+import * as demo_number_pad_pin_entry from "./number-pad/pin-entry";
+import * as demo_number_pad_sizes from "./number-pad/sizes";
+import * as demo_number_pad_states from "./number-pad/states";
+import * as demo_number_pad_variants_and_materials from "./number-pad/variants-and-materials";
 import * as demo_otp_input_alphanumeric from "./otp-input/alphanumeric";
 import * as demo_otp_input_basic from "./otp-input/basic";
 import * as demo_otp_input_in_field from "./otp-input/in-field";
@@ -549,6 +556,7 @@ import * as demo_pressable_as_child from "./pressable/as-child";
 import * as demo_pressable_disabled_and_busy from "./pressable/disabled-and-busy";
 import * as demo_pressable_haptics from "./pressable/haptics";
 import * as demo_pressable_named_feedback from "./pressable/named-feedback";
+import * as demo_pressable_press_retention from "./pressable/press-retention";
 import * as demo_progress_button_auto_reset from "./progress-button/auto-reset";
 import * as demo_progress_button_controlled from "./progress-button/controlled";
 import * as demo_progress_button_custom_done from "./progress-button/custom-done";
@@ -597,6 +605,8 @@ import * as demo_rating_read_only from "./rating/read-only";
 import * as demo_rating_sizes from "./rating/sizes";
 import * as demo_screen_a_floating_tab_bar from "./screen/a-floating-tab-bar";
 import * as demo_screen_a_pushed_screen from "./screen/a-pushed-screen";
+import * as demo_screen_floating_bar from "./screen/floating-bar";
+import * as demo_screen_footer_pass_through from "./screen/footer-pass-through";
 import * as demo_screen_inbox from "./screen/inbox";
 import * as demo_screen_loading_and_error from "./screen/loading-and-error";
 import * as demo_screen_showcase from "./screen/showcase";
@@ -1379,6 +1389,13 @@ export const DEMOS = {
 	"number-input/hold-to-repeat": demo_number_input_hold_to_repeat,
 	"number-input/in-field": demo_number_input_in_field,
 	"number-input/sizes-variants": demo_number_input_sizes_variants,
+	"number-pad/amount-entry": demo_number_pad_amount_entry,
+	"number-pad/dialler": demo_number_pad_dialler,
+	"number-pad/in-call-tones": demo_number_pad_in_call_tones,
+	"number-pad/pin-entry": demo_number_pad_pin_entry,
+	"number-pad/sizes": demo_number_pad_sizes,
+	"number-pad/states": demo_number_pad_states,
+	"number-pad/variants-and-materials": demo_number_pad_variants_and_materials,
 	"otp-input/alphanumeric": demo_otp_input_alphanumeric,
 	"otp-input/basic": demo_otp_input_basic,
 	"otp-input/in-field": demo_otp_input_in_field,
@@ -1428,6 +1445,7 @@ export const DEMOS = {
 	"pressable/disabled-and-busy": demo_pressable_disabled_and_busy,
 	"pressable/haptics": demo_pressable_haptics,
 	"pressable/named-feedback": demo_pressable_named_feedback,
+	"pressable/press-retention": demo_pressable_press_retention,
 	"progress-button/auto-reset": demo_progress_button_auto_reset,
 	"progress-button/controlled": demo_progress_button_controlled,
 	"progress-button/custom-done": demo_progress_button_custom_done,
@@ -1476,6 +1494,8 @@ export const DEMOS = {
 	"rating/sizes": demo_rating_sizes,
 	"screen/a-floating-tab-bar": demo_screen_a_floating_tab_bar,
 	"screen/a-pushed-screen": demo_screen_a_pushed_screen,
+	"screen/floating-bar": demo_screen_floating_bar,
+	"screen/footer-pass-through": demo_screen_footer_pass_through,
 	"screen/inbox": demo_screen_inbox,
 	"screen/loading-and-error": demo_screen_loading_and_error,
 	"screen/showcase": demo_screen_showcase,

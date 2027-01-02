@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import { StyleSheet, View, type ViewProps } from "react-native";
 import Animated, { interpolate, useAnimatedStyle, useDerivedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useScreenBottomInset } from "../../hooks/use-screen-bottom-inset";
 import { useThemeColor } from "../../hooks/use-theme-color";
 import { transparentOf } from "../../lib/color";
 import { useScreenPart } from "./screen.context";
@@ -106,6 +107,10 @@ export type ScreenScrollShadowProps = Omit<ViewProps, "children" | "pointerEvent
  * opaque chrome and gets no fill. Mount this BEFORE the footer: paint order is
  * source order, and a fill mounted after an overlay footer covers it.
  *
+ * **A bar floating over the screen counts as an overlay footer.** With a
+ * `Screen.BottomInsetProvider` above it the fade sits on the bar's top edge, solid
+ * beneath, and follows a bar that hides.
+ *
  * **`coverTop` extends the band, it does not move it.** Chrome floating between
  * the navbar and the body — a tab bar, say — wants the content already gone
  * where it passes behind, so the band is solid for those points and only then
@@ -157,6 +162,7 @@ export function ScreenScrollShadow({
 }: ScreenScrollShadowProps): ReactElement {
 	const { scrollY, contentHeight, layoutHeight, navbar, footer } = useScreenPart("Screen.ScrollShadow");
 	const { bottom: safeAreaBottom } = useSafeAreaInsets();
+	const bottomInset = useScreenBottomInset();
 	const background = useThemeColor("background");
 	const paint = color ?? background;
 	const faded = transparentOf(paint);
@@ -177,6 +183,7 @@ export function ScreenScrollShadow({
 	const bottomEdge = useDerivedValue(() => {
 		if (anchor === "parent") return { anchor: 0, fill: false };
 		return resolveScrollShadowBottom({
+			bottomInset: bottomInset.value,
 			footerHeight: footer.height.value,
 			footerOverlayHeight: footer.overlayHeight.value,
 			footerPlacement: footer.placement.value,

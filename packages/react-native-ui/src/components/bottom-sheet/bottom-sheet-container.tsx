@@ -8,7 +8,7 @@ import { withUniwind } from "uniwind";
 import { cn } from "../../lib/cn";
 import { BottomSheetBackground } from "./bottom-sheet-background";
 import { BottomSheetHandle } from "./bottom-sheet-handle";
-import { useHideAppWhileModal, useIsInRootHost } from "./bottom-sheet-modal.context";
+import { useHoldScreenReader } from "./bottom-sheet-modal.context";
 
 /**
  * The engine's panel, taught `className`.
@@ -61,9 +61,10 @@ export function hasSurfaceParts(children: ReactNode): boolean {
  * reach the parts it writes; a part you write takes its own `className`.
  *
  * **A modal sheet hides the app from screen readers.** While the sheet is
- * open, `modal` and the top of its host, and is presented in the `"root"` host,
- * the panel registers with `BottomSheetProvider`, which hides the app — with or
- * without a scrim. An `Overlay` with `enableTouchThrough`, or `modal={false}`,
+ * open, `modal` and the top of its host, and draws beside the app — the root
+ * host or the window layer — the panel registers with `BottomSheetProvider`,
+ * which hides the app, with or without a scrim. In a host inside a native modal
+ * it tells that host instead, which is then modal for VoiceOver. An `Overlay` with `enableTouchThrough`, or `modal={false}`,
  * makes the sheet non-modal and leaves the app reachable.
  *
  * **Sizing and behaviour live on the root, not here.** `snapPoints`,
@@ -93,8 +94,7 @@ export function BottomSheetContainer({
 	...props
 }: BottomSheetContainerProps): ReactElement {
 	const { presented, isModal } = useBottomSheetInternal();
-	const isInRootHost = useIsInRootHost();
-	useHideAppWhileModal(presented && isModal && isInRootHost);
+	useHoldScreenReader(presented && isModal);
 
 	const surface = hasSurfaceParts(children) ? null : (
 		<>

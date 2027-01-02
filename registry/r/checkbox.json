@@ -64,6 +64,10 @@
 				{
 					"from": "../../hooks/use-controllable-state",
 					"to": "@registry/hooks/use-controllable-state"
+				},
+				{
+					"from": "../field/field.context",
+					"to": "@registry/ui/field/field.context"
 				}
 			]
 		},
@@ -81,7 +85,13 @@
 		{
 			"path": "packages/react-native-ui/src/components/checkbox/checkbox.context.tsx",
 			"target": "checkbox/checkbox.context.tsx",
-			"namespace": "ui"
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../field/field.context",
+					"to": "@registry/ui/field/field.context"
+				}
+			]
 		},
 		{
 			"path": "packages/react-native-ui/src/components/checkbox/checkbox.tsx",

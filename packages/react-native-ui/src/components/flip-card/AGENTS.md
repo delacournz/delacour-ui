@@ -20,7 +20,7 @@ the back, a profile with details behind it. A compound root plus `FlipCard.Front
 | `flip-card.types.ts` | `FlipCardFaceProps`, shared by the two faces |
 | `flip-card.variants.ts` | Slotted `tv()`, motion presets, every pure resolver; no RN imports |
 | `flip-card.variants.test.ts` | |
-| `flip-card.render.test.tsx` | Mounted under Jest — face state (controlled, uncontrolled, ref), the activate action per trigger, the hidden face leaving the accessibility tree, `FlipCard.Trigger`, `useFlipCard`, parts outside a root throwing. The drag itself is not reachable |
+| `flip-card.render.test.tsx` | Mounted under Jest — face state (controlled, uncontrolled, ref), the activate action per trigger, the hidden face leaving the accessibility tree, `FlipCard.Trigger`, `useFlipCard`, parts outside a root throwing, a swipe across the measured width |
 
 ## Design
 
@@ -65,6 +65,10 @@ the back, a profile with details behind it. A compound root plus `FlipCard.Front
   announcement behave identically. A swipe card no longer scrubs (a turn that follows the finger
   is the motion the setting removed): the drag is measured and the release flips past half way.
   The timing ends, so an E2E runner waiting for the screen to settle does not stall.
+- **A swipe is measured against the card.** With no `swipeDistance`, a drag across the card's own
+  laid-out width (height for `axis="x"`) is a half turn, so a caller's `onLayout` is called from the
+  measuring handler and never spread over it. The pan carries `testID: FLIP_CARD_PAN_TEST_ID`
+  (exported from `flip-card.tsx`, not the barrel) so a render test can drive it.
 - **The press dips the whole card to 0.98** on `Pressable`'s spring, so a tap card presses like
   every other control. Swipe and manual cards do not dip.
 - **The front is in flow and the back fills it.** The root's `className` is the footprint

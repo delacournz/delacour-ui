@@ -7,6 +7,7 @@ export {
 	useOptionalOverlay,
 } from "./overlay.context";
 export { OVERLAY_MOTION, OVERLAY_SCRIM_TOKEN, type OverlayVariantProps, overlayVariants } from "./overlay.variants";
+export type { OverlayHostProps } from "./overlay-host-view";
 export type { OverlayPortalProps } from "./overlay-portal";
 export { isPresent, type PresenceEvent, type PresencePhase, presenceTarget, reducePresence } from "./overlay-presence";
 export {

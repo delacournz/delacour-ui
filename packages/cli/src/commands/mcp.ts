@@ -4,10 +4,10 @@ import { z } from "zod";
 import { findConfig, readConfig } from "../config/resolve";
 import { CONFIG_FILENAME } from "../config/schema";
 import { detectProject } from "../project/detect";
-import { commandLine } from "../project/package-manager";
+import { commandLine, type DependencyPlan } from "../project/package-manager";
 import { createRegistryClient } from "../registry/client";
 import { resolveItemGraph } from "../registry/resolve";
-import { type AddResult, add } from "./add";
+import { type AddResult, add, CLOSED_PACKAGE, describeOutdated } from "./add";
 import { runChecks } from "./doctor";
 import { init } from "./init";
 import { type UpdateResult, update } from "./update";
@@ -219,6 +219,12 @@ export async function mcp(options: McpOptions): Promise<void> {
 					.optional()
 					.describe("Where that package goes, relative to the workspace root. Defaults to `packages/ui`"),
 				force: z.boolean().optional().describe("Rewrite an existing `native-components.json`"),
+				overwrite: z
+					.boolean()
+					.optional()
+					.describe(
+						"Replace files already here with the registry's. Without it, a file the lock does not record — a theme or a hook the project already had — stops the setup before anything is written, and the reply names it. Ask the user before setting this."
+					),
 				install: z
 					.boolean()
 					.optional()
@@ -227,7 +233,7 @@ export async function mcp(options: McpOptions): Promise<void> {
 					),
 			},
 		},
-		async ({ src, packageName, packagePath, force, install }) => {
+		async ({ src, packageName, packagePath, force, overwrite, install }) => {
 			const result = await init([], {
 				cwd: options.cwd,
 				ref: options.ref,
@@ -236,6 +242,7 @@ export async function mcp(options: McpOptions): Promise<void> {
 				packageName,
 				packagePath,
 				force,
+				overwrite,
 				install: install ?? false,
 				yes: true,
 				silent: true,
@@ -316,6 +323,8 @@ function describeUpdate(result: UpdateResult): string[] {
 		lines.push("Not installed. Run from the app:", ...groups.map((group) => `  ${commandLine(group)}`));
 	}
 
+	if (result.dependencies) lines.push(...describeStale(result.dependencies));
+
 	for (const entry of result.missing) {
 		lines.push(
 			`Not added: ${entry.name}, needed by ${entry.neededBy.join(", ")} — the project does not hold it. Ask before calling add_components for it.`
@@ -356,6 +365,13 @@ function describeConfig(config: UpdateResult["config"]): string[] {
 	];
 }
 
+/** The packages the workspace catalog holds too low, which no install here puts right. */
+function describeStale(dependencies: DependencyPlan): string[] {
+	return dependencies.outdated
+		.filter((entry) => entry.catalog !== undefined)
+		.map((entry) => `Too old, and not installed over: ${describeOutdated(entry)}.`);
+}
+
 /**
  * Everything `add` would have printed, which under `--silent` it did not.
  *
@@ -367,8 +383,12 @@ function describeAdd(result: AddResult): string[] {
 	const { dependencies } = result;
 	const lines = [`Added ${result.items.join(", ")} — ${result.written} files.`];
 
+	const stale = describeStale(dependencies);
+	lines.push(...stale);
+
 	if (dependencies.missing.length === 0) {
-		if (dependencies.wanted.length > 0) lines.push("Every package they need is already installed.");
+		if (dependencies.wanted.length > 0 && stale.length === 0)
+			lines.push("Every package they need is already installed.");
 	} else if (result.installed) {
 		lines.push(`Installed: ${dependencies.missing.join(", ")}.`);
 	} else {
@@ -382,6 +402,14 @@ function describeAdd(result: AddResult): string[] {
 	if (dependencies.groups.some((group) => group.label === "expo install")) {
 		lines.push("A native module changed — rebuild the dev client; a JS reload will not pick it up.");
 	}
+
+	if (result.keptExports.length > 0) {
+		lines.push(
+			`The shared package already exports ${result.keptExports.join(", ")}, so those names still reach its own files, not the copied ones.`
+		);
+	}
+
+	if (result.closedPackage) lines.push(CLOSED_PACKAGE);
 
 	const { renderTests } = result;
 	if (renderTests?.skipped) lines.push(renderTests.skipped);

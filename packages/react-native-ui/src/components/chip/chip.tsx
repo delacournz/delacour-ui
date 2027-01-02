@@ -79,7 +79,11 @@ function ChipRoot({
 }: ChipProps): ReactElement {
 	const labels = useLabels("chip", labelsProp);
 	const mode = resolveChipMode({ defaultSelected, isSelected, onLongPress, onPress, onSelectedChange });
-	const closeExposure = resolveChipCloseExposure({ hasClose: onClose !== undefined, mode });
+	const closeExposure = resolveChipCloseExposure({
+		accessible: props.accessible,
+		hasClose: onClose !== undefined,
+		mode,
+	});
 
 	const [ownSelected, setSelected] = useControllableState({
 		defaultValue: defaultSelected ?? false,
@@ -112,8 +116,8 @@ function ChipRoot({
 	const content = useMemo(() => wrapTextChildren(children), [children]);
 	const rootClassName = slots.root({ className });
 
-	// Inside a pressable chip the close control is folded into the chip's own
-	// accessibility element, so it is hidden there and offered as the `remove`
+	// Inside a pressable or `accessible` chip the close control is folded into the
+	// chip's own accessibility element, so it is hidden there and offered as the `remove`
 	// action below instead — see `resolveChipCloseExposure`.
 	const closeHidden = closeExposure === "action";
 	const inner = (
@@ -155,9 +159,9 @@ function ChipRoot({
 		return (
 			<ChipProvider value={context}>
 				<View
-					accessibilityActions={accessibilityActions}
+					accessibilityActions={actions}
 					className={rootClassName}
-					onAccessibilityAction={onAccessibilityAction}
+					onAccessibilityAction={handleAccessibilityAction}
 					{...props}
 				>
 					{inner}
@@ -240,7 +244,7 @@ function wrapTextChildren(children: ReactNode): ReactNode {
  *   whether it is selected. Controlled or uncontrolled, like `Checkbox`.
  * - **`onClose`** — adds a trailing remove control, a pressable of its own, so
  *   removing a chip never also toggles it. Combines with any of the above; on
- *   a pressable chip a screen reader reaches it as a `remove` action.
+ *   a pressable or `accessible` chip a screen reader reaches it as a `remove` action.
  *
  * Shares Badge's `color` and `size` axes and its tones: an unselected chip is
  * painted exactly as the badge of the same `variant` and `color`. Selection

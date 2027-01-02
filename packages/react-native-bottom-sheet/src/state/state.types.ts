@@ -67,6 +67,15 @@ export type SheetSharedState = {
 	animStatus: SharedValue<AnimStatus>;
 	animSource: SharedValue<AnimationSource>;
 	animTarget: SharedValue<number>;
+	/**
+	 * The index `animTarget` had when the animation began, fractional between
+	 * snap points. Read this rather than working an index out of `animTarget`:
+	 * the snap points may have moved since, and the old height on the new list
+	 * is a different index, or none.
+	 */
+	animIndex: SharedValue<number>;
+	/** Whether `animTarget` was a snap point, rather than a height asked for by `snapToPosition` or `fillParent`. */
+	animToSnapPoint: SharedValue<boolean>;
 	gestureSource: SharedValue<GestureSource>;
 	/** The scrollable's live offset, written by its scroll handler; negative while bounced past the top. */
 	scrollOffsetY: SharedValue<number>;

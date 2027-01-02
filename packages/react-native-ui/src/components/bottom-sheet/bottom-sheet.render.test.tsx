@@ -3,13 +3,13 @@ import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globa
 import { Fragment, type ReactElement, type ReactNode, useState } from "react";
 import { BackHandler } from "react-native";
 import { LabelsProvider } from "../../hooks/use-labels";
-import { fireEvent, renderWithProviders, screen } from "../../test/render";
+import { blocksTouches, fireEvent, renderWithProviders, screen } from "../../test/render";
 import { Button } from "../button";
 import { Overlay, OverlayProvider } from "../overlay";
 import { TELEPORT_INLINE } from "../overlay/overlay-teleport";
 import { Text } from "../text";
 import { BottomSheet, type BottomSheetProps } from "./bottom-sheet";
-import { teleportsToRoot } from "./bottom-sheet-portal";
+import { explicitSheetHost } from "./bottom-sheet-portal";
 import { BottomSheetProvider } from "./bottom-sheet-provider";
 
 function Providers({ children }: { children: ReactNode }): ReactElement {
@@ -166,6 +166,22 @@ describe("BottomSheet", () => {
 		expect(screen.queryByRole("button", { name: "Scrim", includeHiddenElements: true })).not.toBeOnTheScreen();
 	});
 
+	test.each(["close", "none"] as const)("a clear overlay with pressBehavior %s blocks touches", async (behavior) => {
+		await renderWithProviders(
+			<BottomSheet defaultOpen>
+				<BottomSheet.Portal>
+					<BottomSheet.Overlay className="bg-transparent" pressBehavior={behavior} testID="overlay" />
+				</BottomSheet.Portal>
+			</BottomSheet>,
+			{ wrapper: Providers }
+		);
+		const overlay = screen.getByTestId("overlay", { includeHiddenElements: true });
+		if (overlay.parent === null) throw new Error("no portal frame");
+		expect(blocksTouches(overlay.parent)).toBe(true);
+		// Beside the scrim, never in it: Gesture Handler skips a subtree that has faded out.
+		expect(blocksTouches(overlay)).toBe(false);
+	});
+
 	describe("outside its root", () => {
 		let spy: ReturnType<typeof jest.spyOn>;
 		beforeEach(() => {
@@ -312,11 +328,11 @@ describe("BottomSheetProvider and screen readers", () => {
 		});
 	});
 
-	test("only a portal teleported to the root host counts", () => {
-		expect(teleportsToRoot({ inline: false, hostName: undefined, nearest: "root" })).toBe(true);
-		expect(teleportsToRoot({ inline: true, hostName: undefined, nearest: "root" })).toBe(false);
-		expect(teleportsToRoot({ inline: false, hostName: undefined, nearest: null })).toBe(false);
-		expect(teleportsToRoot({ inline: false, hostName: "modal", nearest: "root" })).toBe(false);
+	test("a hostName or a BottomSheet.Host is kept; the root leaves the choice to the overlay layer", () => {
+		expect(explicitSheetHost({ hostName: "mine", nearest: "root" })).toBe("mine");
+		expect(explicitSheetHost({ hostName: undefined, nearest: "modal" })).toBe("modal");
+		expect(explicitSheetHost({ hostName: undefined, nearest: "root" })).toBeUndefined();
+		expect(explicitSheetHost({ hostName: undefined, nearest: null })).toBeUndefined();
 	});
 });
 
@@ -538,5 +554,78 @@ describe("BottomSheet labels", () => {
 	test("a part's own accessibilityLabel still wins", async () => {
 		await renderWithProviders(<Sheet handleLabel="Griff" labels={german} />, { wrapper: Providers });
 		expect(screen.getByRole("adjustable", { name: "Griff" })).toBeOnTheScreen();
+	});
+});
+
+describe("a BottomSheet part given an onLayout", () => {
+	const BAND = 34;
+	const layoutOf = (height: number) => ({ nativeEvent: { layout: { height, width: 400, x: 0, y: 0 } } });
+	const HANDLERS: [string, () => { onLayout?: ReturnType<typeof jest.fn> }][] = [
+		["with no onLayout", () => ({})],
+		["with an undefined onLayout", () => ({ onLayout: undefined })],
+		["with a caller's onLayout, which hears every layout", () => ({ onLayout: jest.fn() })],
+	];
+	let sheet: ReturnType<typeof useBottomSheetInternal>;
+	function Body(): ReactElement {
+		sheet = useBottomSheetInternal();
+		return <Text>Body</Text>;
+	}
+
+	async function layOut(part: "content" | "footer" | "handle", props: { onLayout?: ReturnType<typeof jest.fn> }) {
+		const on = (name: typeof part) => (name === part ? props : {});
+		await renderWithProviders(
+			<BottomSheet bottomInset={BAND} defaultOpen>
+				<BottomSheet.Portal>
+					<BottomSheet.Container>
+						<BottomSheet.Handle testID="handle" {...on("handle")} />
+						<BottomSheet.Content testID="content" {...on("content")}>
+							<Body />
+						</BottomSheet.Content>
+						<BottomSheet.Footer sticky testID="footer" {...on("footer")}>
+							<Text>Footer</Text>
+						</BottomSheet.Footer>
+					</BottomSheet.Container>
+				</BottomSheet.Portal>
+			</BottomSheet>,
+			{ wrapper: Providers }
+		);
+		await fireEvent(screen.getByTestId(part), "layout", layoutOf(120));
+		await fireEvent(screen.getByTestId(part), "layout", layoutOf(160));
+		if (props.onLayout) expect(props.onLayout.mock.calls).toEqual([[layoutOf(120)], [layoutOf(160)]]);
+	}
+
+	test.each(HANDLERS)("Content measures itself, %s", async (_name, props) => {
+		await layOut("content", props());
+		expect(sheet.state.contentHeight.value).toBe(160);
+	});
+
+	test.each(HANDLERS)("a sticky Footer measures itself less the band, %s", async (_name, props) => {
+		await layOut("footer", props());
+		expect(sheet.state.footerContentHeight.value).toBe(160 - BAND);
+	});
+
+	test.each(HANDLERS)("Handle measures itself, %s", async (_name, props) => {
+		await layOut("handle", props());
+		expect(sheet.state.handleHeight.value).toBe(160);
+	});
+
+	test("a Footer that is not sticky calls it too", async () => {
+		const onLayout = jest.fn();
+		await renderWithProviders(
+			<BottomSheet defaultOpen>
+				<BottomSheet.Portal>
+					<BottomSheet.Container>
+						<BottomSheet.Content>
+							<BottomSheet.Footer onLayout={onLayout} testID="footer">
+								<Text>Footer</Text>
+							</BottomSheet.Footer>
+						</BottomSheet.Content>
+					</BottomSheet.Container>
+				</BottomSheet.Portal>
+			</BottomSheet>,
+			{ wrapper: Providers }
+		);
+		await fireEvent(screen.getByTestId("footer"), "layout", layoutOf(40));
+		expect(onLayout.mock.calls).toEqual([[layoutOf(40)]]);
 	});
 });

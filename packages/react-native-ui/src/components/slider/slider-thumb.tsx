@@ -89,6 +89,7 @@ export function SliderThumb({
 	accessibilityLabel,
 	className,
 	knobProps,
+	onLayout,
 	...props
 }: SliderThumbProps): ReactElement {
 	const {
@@ -118,8 +119,9 @@ export function SliderThumb({
 			// Every thumb writes the same number — they are one size — so the last
 			// one to lay out wins with the value all of them hold.
 			thumbSize.value = isVertical ? event.nativeEvent.layout.height : event.nativeEvent.layout.width;
+			onLayout?.(event);
 		},
-		[isVertical, thumbSize]
+		[isVertical, onLayout, thumbSize]
 	);
 
 	// The capsule carries the position and the knob carries the squeeze, on two

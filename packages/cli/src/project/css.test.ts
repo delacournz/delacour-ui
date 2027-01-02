@@ -58,12 +58,66 @@ describe("patchGlobalCss", () => {
 		expect(result.content).toContain(block);
 	});
 
-	test("appends to an existing entry, keeping what was there", () => {
+	test("goes after the last import, above the rules, keeping every line that was there", () => {
 		const existing = '@import "tailwindcss";\n@import "uniwind";\n\n.custom { color: red; }\n';
 		const result = patchGlobalCss(existing, block);
 
-		expect(result.content.startsWith(existing)).toBe(true);
-		expect(result.content).toContain(block);
+		expect(result.content).toBe(`@import "tailwindcss";\n@import "uniwind";\n\n${block}\n\n.custom { color: red; }\n`);
+	});
+
+	test("goes after an import that follows a bodiless at-rule, not between the two", () => {
+		const existing = '@import "tailwindcss";\n@source "../app";\n@import "uniwind";\n@theme {\n\t--radius: 4px;\n}\n';
+		const { content } = patchGlobalCss(existing, block);
+
+		expect(content.indexOf("delacour:start")).toBeGreaterThan(content.indexOf('@import "uniwind"'));
+		expect(content.indexOf("delacour:end")).toBeLessThan(content.indexOf("@theme"));
+	});
+
+	test("reads no import out of a comment, a string or a block", () => {
+		const existing = [
+			'@import "tailwindcss"; /* the engine; first */',
+			'/* @import "old.css"; */',
+			'.a::after { content: "@import \\"x\\";"; }',
+			'/* @import "older.css"; */',
+			"",
+		].join("\n");
+		const { content } = patchGlobalCss(existing, block);
+
+		expect(content.startsWith(`@import "tailwindcss"; /* the engine; first */\n\n${block}\n`)).toBe(true);
+	});
+
+	test("reads an unquoted url() holding a semicolon as one import", () => {
+		const existing = "@import url(https://fonts.example/css?a;b);\n.a { color: red; }\n";
+		expect(patchGlobalCss(existing, block).content.startsWith(`${existing.split("\n")[0]}\n\n${block}`)).toBe(true);
+	});
+
+	test("closes a last import that ended the file without a semicolon", () => {
+		expect(patchGlobalCss('@import "tailwindcss"', block).content).toBe(`@import "tailwindcss";\n\n${block}\n`);
+	});
+
+	test("goes first in an entry with no import, but after @charset", () => {
+		expect(patchGlobalCss(".a { color: red; }\n", block).content).toBe(`${block}\n\n.a { color: red; }\n`);
+		expect(patchGlobalCss('@charset "utf-8";\n.a { color: red; }\n', block).content).toBe(
+			`@charset "utf-8";\n\n${block}\n\n.a { color: red; }\n`
+		);
+	});
+
+	test("a fresh entry puts the block's import above its own @source", () => {
+		const { content } = patchGlobalCss(null, block);
+		expect(content.lastIndexOf("@import")).toBeLessThan(content.indexOf("@source"));
+	});
+
+	test("moves a block an older version left below the rules, once", () => {
+		const existing = `@import "tailwindcss";\n\n.mine { color: blue; }\n\n${block}\n`;
+		const first = patchGlobalCss(existing, block);
+
+		expect(first.content).toBe(`@import "tailwindcss";\n\n${block}\n\n.mine { color: blue; }\n`);
+		expect(patchGlobalCss(first.content, block).changed).toBe(false);
+	});
+
+	test("leaves a valid block where it is, imports of the project's own below it included", () => {
+		const existing = `@import "tailwindcss";\n\n${block}\n@import "./overrides.css";\n`;
+		expect(patchGlobalCss(existing, block)).toEqual({ content: existing, changed: false });
 	});
 
 	test("replaces the managed block instead of appending a second one", () => {

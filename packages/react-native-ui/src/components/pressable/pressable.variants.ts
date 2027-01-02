@@ -161,7 +161,7 @@ export type PressableActivation<A extends PressableAccessibilityAction> = {
  *   `onAccessibilityTap` on Android.
  *
  * A caller that lists `activate` itself owns it on both platforms — a
- * `NumberInput` stepper, a `FlipCard` — and the pressable wires
+ * `FlipCard`, say — and the pressable wires
  * nothing for it, so the press cannot fire twice. `longpress` is owned the same
  * way, by `SelectionMode.Item` and `Attachment`. A caller's own
  * `onAccessibilityTap` wins too. With no handler there is nothing to reach.
@@ -379,4 +379,69 @@ export function normalizeHitSlop(
 			? { bottom: hitSlop, left: hitSlop, right: hitSlop, top: hitSlop }
 			: { bottom: hitSlop.bottom ?? 0, left: hitSlop.left ?? 0, right: hitSlop.right ?? 0, top: hitSlop.top ?? 0 };
 	return insets.bottom || insets.left || insets.right || insets.top ? insets : undefined;
+}
+
+/** Whether a press survives the finger leaving the element. */
+export const PRESS_RETENTIONS = ["cancel", "retain"] as const;
+
+export type PressRetention = (typeof PRESS_RETENTIONS)[number];
+
+/** Which end of the touch `onPress` fires on. */
+export const PRESS_FIRE_POINTS = ["release", "pressIn"] as const;
+
+export type PressFirePoint = (typeof PRESS_FIRE_POINTS)[number];
+
+/** Farther than any screen, in points: the long press's way of saying "no limit". */
+export const PRESS_RETENTION_UNBOUNDED = 100_000;
+
+/** Longer than any press, and an integer Android can read. */
+export const PRESS_RETENTION_MAX_DURATION_MS = 3_600_000;
+
+/** What the two gestures are configured with. A key left `undefined` keeps Gesture Handler's own default. */
+export type PressTracking = {
+	cancelsOutside: boolean;
+	tapMaxDistance: number | undefined;
+	tapMaxDuration: number | undefined;
+	longPressMaxDistance: number | undefined;
+};
+
+/**
+ * How a press follows the finger once it is down.
+ *
+ * `cancel` is every native default, untouched: the press ends at the edge, and a
+ * tap at half a second.
+ *
+ * `retain` turns the edge off for both gestures. Two native limits would still
+ * end a retained press, so each is answered here. A long press gives up after ten
+ * points of drift, which a rolling thumb exceeds before the hold lands. A tap gives
+ * up after half a second, which is right when a long press takes over there and
+ * loses the press when none does.
+ *
+ * `distance` bounds both, measured from where the finger landed rather than from
+ * the edge — the only form Gesture Handler offers natively on both platforms.
+ */
+export function resolvePressTracking({
+	distance,
+	hasLongPress,
+	retention,
+}: {
+	distance?: number;
+	hasLongPress: boolean;
+	retention: PressRetention;
+}): PressTracking {
+	if (retention === "cancel") {
+		return {
+			cancelsOutside: true,
+			longPressMaxDistance: undefined,
+			tapMaxDistance: undefined,
+			tapMaxDuration: undefined,
+		};
+	}
+	const bound = distance !== undefined && Number.isFinite(distance) && distance >= 0 ? distance : undefined;
+	return {
+		cancelsOutside: false,
+		longPressMaxDistance: bound ?? PRESS_RETENTION_UNBOUNDED,
+		tapMaxDistance: bound,
+		tapMaxDuration: hasLongPress ? undefined : PRESS_RETENTION_MAX_DURATION_MS,
+	};
 }

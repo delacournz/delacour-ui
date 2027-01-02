@@ -58,7 +58,10 @@ export const textareaVariants = tv({
 		},
 		// Inside an `Input.Group` the wrapper shares the group's row with the
 		// decorators, so it takes the width they leave, as a grouped `Input` does.
-		isGrouped: { true: { root: "flex-1" }, false: {} },
+		// The field is in the wrapper's column, not that row, so `Input`'s own
+		// `flex-1` would be a zero height basis there, and the field would stay at
+		// its floor in any parent with a definite height. `flex-none` replaces it.
+		isGrouped: { true: { root: "flex-1", field: "flex-none" }, false: {} },
 	},
 	defaultVariants: {
 		size: "md",
@@ -73,12 +76,22 @@ export type TextareaVariantProps = VariantProps<typeof textareaVariants>;
  *
  * `Input` merges it after its own field slot, so the `leading-*` here replaces
  * the `leading-tight` that slot sets rather than sitting beside it — and a
- * caller's className, merged last here, still wins over both.
+ * caller's className, merged last here, still wins over both. In a group its
+ * `flex-none` replaces the grouped field's `flex-1` the same way.
  *
  * Pure, so it is unit-testable. See AGENTS.md.
  */
-export function resolveTextareaFieldClass({ size, className }: { size: InputSize; className?: string }): string {
-	return textareaVariants({ size }).field({ className });
+export function resolveTextareaFieldClass({
+	size,
+	className,
+	isGrouped = false,
+}: {
+	size: InputSize;
+	className?: string;
+	/** Inside an `Input.Group`, whose row the wrapper stretches across instead of the field. */
+	isGrouped?: boolean;
+}): string {
+	return textareaVariants({ isGrouped, size }).field({ className });
 }
 
 /** A whole, positive line count, or the fallback when the value is not one. */
@@ -160,6 +173,35 @@ export function resolveTextareaHeightStyle({
 		maxHeight: resolveTextareaRowsHeight({ isGrouped, rows: lines.maxRows, size }),
 		minHeight: resolveTextareaRowsHeight({ isGrouped, rows: lines.rows, size }),
 	};
+}
+
+/**
+ * The `defaultValue` the native field is given.
+ *
+ * A growing field with no `value` is given the text it already holds, which
+ * changes nothing in it. React Native otherwise measures it by what its props
+ * say: one that mounted empty never grew on iOS, and one on Android fell back
+ * to its floor when the theme changed. It has to follow every change, because
+ * text that native holds and the props do not is lost when the text style
+ * changes.
+ *
+ * A controlled field is handed its text as `value`, and a fixed one is not
+ * measured, so both get the caller's own `defaultValue`.
+ *
+ * Pure, so it is unit-testable. See AGENTS.md.
+ */
+export function resolveTextareaNativeDefault({
+	autoGrow = false,
+	defaultValue,
+	isControlled,
+	ownText,
+}: {
+	autoGrow?: boolean;
+	defaultValue: string | undefined;
+	isControlled: boolean;
+	ownText: string | undefined;
+}): string | undefined {
+	return autoGrow && !isControlled ? ownText : defaultValue;
 }
 
 /** What the character count shows, announces and is coloured. */

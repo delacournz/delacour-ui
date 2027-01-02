@@ -855,6 +855,10 @@ export const ITEM_META: Record<string, ItemMeta> = {
 		description:
 			"A modal container's VoiceOver containment and escape, with focus moved in on open and back to the trigger on close.",
 	},
+	"use-navigation-back": {
+		title: "useNavigationBack",
+		description: "How the app goes back, handed over once so no back button wires a router.",
+	},
 	"use-reduce-transparency": {
 		title: "useReduceTransparency",
 		description: "Whether iOS's Reduce Transparency is on, live, so a blur can swap for an opaque wash.",

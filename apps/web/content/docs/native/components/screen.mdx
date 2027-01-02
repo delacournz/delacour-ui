@@ -68,6 +68,57 @@ navbar's brightens as you leave the top, the footer's fades out as the content r
 <Screen.Footer fadeBorderOnScroll>…</Screen.Footer>
 ```
 
+`hasBorder={false}` removes the navbar's line altogether.
+
+<Preview id="screen/no-border" />
+
+```tsx
+<Screen.Navbar hasBorder={false}>…</Screen.Navbar>
+```
+
+## Hiding the navbar on scroll
+
+`hideOnScroll` slides the bar away as the page scrolls down and brings it back on a small scroll up,
+from anywhere in the page. The status bar stays covered and no content moves.
+
+<Preview id="screen/hide-on-scroll" />
+
+```tsx
+<Screen>
+  <Screen.Navbar hideOnScroll>…</Screen.Navbar>
+  <Screen.FlatList data={articles} renderItem={renderArticle} />
+</Screen>
+```
+
+- The bar stays at the top of the page, through a pull to refresh, and on a page too short to scroll.
+- It never hides while a screen reader is on, and returns if one is turned on.
+- Under Reduce Motion it fades instead of sliding.
+- It needs `placement="overlay"`, the default. A `static` bar takes its own space, so it stays.
+- Draw anything that sticks to the bar's lower edge at `navbar.height - navbar.offset` from
+  `useScreen()`. `Screen.ScrollShadow` already does.
+
+For a large title that collapses into the bar, use
+[`ScrollHeader`](/docs/native/components/scroll-header) instead.
+
+## Going back
+
+`Screen.Navbar.BackButton` calls no router itself. Hand yours over once, at the root, and every back
+button without an `onPress` uses it:
+
+```tsx title="app/_layout.tsx"
+import { router } from "expo-router";
+
+<DelacourProvider onBack={() => router.back()}>…</DelacourProvider>
+```
+
+```tsx
+<Screen.Navbar.BackButton />
+```
+
+Pass `onPress` where a screen goes somewhere else, and `onBeforeBack` to return `false` and stay, for
+an unsaved-changes prompt. `NavigationBackProvider`, from `hooks/use-navigation-back`, gives one part of
+the app another way back.
+
 ## Scroll shadow
 
 `Screen.ScrollShadow` fades the content at each end, anchored at the navbar's bottom edge and the footer's top edge — safe-area inset included — and paints solid under an `overlay` footer, so mount it before the footer.
@@ -210,6 +261,8 @@ Pinned chrome at the top. Publishes its measured height, which is what everythin
     actions: { type: "ReactNode", description: "Trailing content, laid out against the far edge." },
     center: { type: "ReactNode", description: "Content centred independently of the leading and trailing regions." },
     fadeBorderOnScroll: { type: "boolean", description: "Fade the bottom border in as content scrolls under it." },
+    hasBorder: { type: "boolean", default: "true", description: "Draw the bottom border. `false` removes it, whatever `fadeBorderOnScroll` says." },
+    hideOnScroll: { type: "boolean", default: "false", description: "Slide the bar away as the page scrolls down and back on a small scroll up. `overlay` only." },
     backgroundClassName: { type: "string", description: "The navbar's own surface, behind its content." },
     className: { type: "string" },
     children: { type: "ReactNode" },

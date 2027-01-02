@@ -45,7 +45,7 @@ src/
 │                         use-scroll-source, use-reduce-transparency,
 │                         use-minimum-hit-target, use-announce,
 │                         use-labels, use-modal-accessibility,
-│                         use-looping-motion
+│                         use-looping-motion, use-navigation-back
 ├── icons/central.ts      Central Icons re-export
 ├── lib/                  cn, tv, merge-props, compose-refs, slot, color,
 │                         keyboard-animation, navigation-theme, calm-motion, labels,
@@ -356,8 +356,8 @@ its slot set, so a sibling would buy nothing but a second file to open.
    Elsewhere the no-framework rule still holds. `useNavigationTheme` returns
    plain colour values from `src/hooks/`, and only the component that feeds them
    to `ThemeProvider` sits under `expo/`. That split is deliberate: the values
-   are useful to any navigator, and `Screen.Navbar.BackButton` still takes an
-   `onPress` rather than calling a router.
+   are useful to any navigator, and `Screen.Navbar.BackButton` still calls no
+   router: the app hands its own back over, through `DelacourProvider`'s `onBack`.
 
 5. **Central Icons only**, via `@delacour/react-native-ui/icons/central`.
 6. **Run `bun run gen-exports`** after adding or removing a component folder or
@@ -652,7 +652,7 @@ that is not the CLI — `convert.ts` itself.
 resolved from these tokens, plus whether the active theme is dark. It returns
 **plain values, not a `Theme`**, and imports nothing from a navigation library —
 this package takes no navigation dependency, the same reason
-`Screen.Navbar.BackButton` takes an `onPress` rather than calling a router. The
+`Screen.Navbar.BackButton` is handed the app's back rather than calling a router. The
 app spreads them over the framework's own base theme, which also supplies
 `fonts`, whose shape is platform-specific and would drift if restated here.
 

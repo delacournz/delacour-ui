@@ -168,7 +168,7 @@ export function ScreenScrollShadow({
 	// neither, which is a component that silently does nothing.
 	const topStyle = useAnimatedStyle(() => ({
 		opacity: interpolate(scrollY.value, [0, ramp], [0, 1], "clamp"),
-		top: anchor === "parent" ? 0 : navbar.height.value,
+		top: anchor === "parent" ? 0 : navbar.height.value - navbar.offset.value,
 	}));
 
 	// The band starts at the footer's top edge and, under an overlay footer,

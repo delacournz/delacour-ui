@@ -26,6 +26,19 @@ capture("screen/a-pushed-screen", async (f) => {
 	await f.tap("row-ada");
 });
 
+capture("screen/hide-on-scroll", async (f) => {
+	// Scrolling down: the bar slides away
+	await f.swipe({ x: 0.5, y: 0.75 }, { y: -0.4 }, { durationMs: 700, momentum: false });
+	await f.wait(500);
+	// A small scroll up, still far from the top: it comes back
+	await f.swipe({ x: 0.5, y: 0.45 }, { y: 0.08 }, { durationMs: 350, momentum: false });
+	await f.wait(500);
+	// And back to the top, so the clip loops without a jump cut
+	await f.swipe({ x: 0.5, y: 0.4 }, { y: 0.4 }, { durationMs: 500, momentum: false });
+});
+
+capture("screen/no-border");
+
 capture("screen/loading-and-error");
 
 capture("screen/showcase");

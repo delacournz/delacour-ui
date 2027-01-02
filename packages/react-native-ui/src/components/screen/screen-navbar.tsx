@@ -1,13 +1,16 @@
 import { type ReactElement, type ReactNode, useCallback, useEffect } from "react";
 import { type LayoutChangeEvent, View } from "react-native";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useScreenPart } from "./screen.context";
 import type { ScreenPlacementProps } from "./screen.types";
 import { screenVariants } from "./screen.variants";
+import { warnStaticNavbarCannotHide } from "./screen.warn";
 import { ScreenNavbarBackButton } from "./screen-navbar-back-button";
 import { ScreenNavbarBackground } from "./screen-navbar-background";
 import { ScreenNavbarSubtitle } from "./screen-navbar-subtitle";
 import { ScreenNavbarTitle } from "./screen-navbar-title";
+import { useNavbarHide } from "./use-navbar-hide";
 
 export type ScreenNavbarProps = ScreenPlacementProps & {
 	/** Leading content — a back button, a title, an avatar row. */
@@ -34,6 +37,23 @@ export type ScreenNavbarProps = ScreenPlacementProps & {
 	 * @default false
 	 */
 	fadeBorderOnScroll?: boolean;
+	/**
+	 * Draw the bottom hairline. `false` removes it, whatever `fadeBorderOnScroll` says.
+	 *
+	 * @default true
+	 */
+	hasBorder?: boolean;
+	/**
+	 * Slide the bar away as the page scrolls down, and back on a small scroll up
+	 * from anywhere in it. The safe-area band stays covered.
+	 *
+	 * For an `overlay` bar; a `static` one stays where it is. The bar never hides
+	 * while a screen reader is on, at the top of the page, or on a page too short
+	 * to scroll. Under calm motion it fades instead of sliding.
+	 *
+	 * @default false
+	 */
+	hideOnScroll?: boolean;
 };
 
 /**
@@ -51,6 +71,11 @@ export type ScreenNavbarProps = ScreenPlacementProps & {
  * The bottom hairline is drawn at rest. `fadeBorderOnScroll` ramps it in with
  * the content instead, for a header that should read as undivided until the
  * screen moves.
+ *
+ * `hideOnScroll` slides it out of the way of a long page. The whole box moves up
+ * by its row, so its backing and hairline come to rest on the safe-area band, and
+ * the row goes further, off the screen, where a tap cannot reach it. Nothing
+ * lays out again: the reserve the content starts below stays as it was.
  *
  * Every layout box is `pointerEvents="box-none"`, so the bar itself never
  * swallows a tap meant for the content beneath — only its actual controls do.
@@ -84,10 +109,14 @@ function ScreenNavbarRoot({
 	className,
 	backgroundClassName,
 	fadeBorderOnScroll = false,
+	hasBorder = true,
+	hideOnScroll = false,
 	children,
 	actions,
 	center,
 	onLayout,
+	style,
+	testID,
 	...props
 }: ScreenNavbarProps): ReactElement {
 	const { navbar } = useScreenPart("Screen.Navbar");
@@ -108,15 +137,34 @@ function ScreenNavbarRoot({
 		navbar.placement.value = placement;
 	}, [placement, navbar.placement]);
 
+	const isStuck = hideOnScroll && placement === "static";
+	useEffect(() => {
+		if (isStuck) warnStaticNavbarCannotHide();
+	}, [isStuck]);
+
+	const { offset, opacity } = useNavbarHide({ hideOnScroll, placement });
+	const barStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -offset.value }] }));
+	const rowStyle = useAnimatedStyle(() => {
+		const reach = Math.max(1, navbar.height.value - top);
+		return { opacity: opacity.value, transform: [{ translateY: (-top * offset.value) / reach }] };
+	});
+
 	return (
-		<View
+		<Animated.View
 			className={screenVariants({ placement }).navbar({ className })}
 			onLayout={handleLayout}
 			pointerEvents="box-none"
+			style={[style, barStyle]}
+			testID={testID}
 			{...props}
 		>
-			<ScreenNavbarBackground className={backgroundClassName} fadeOnScroll={fadeBorderOnScroll} />
-			<View pointerEvents="box-none" style={{ paddingTop: top }}>
+			<ScreenNavbarBackground
+				className={backgroundClassName}
+				fadeOnScroll={fadeBorderOnScroll}
+				hasBorder={hasBorder}
+				testID={testID}
+			/>
+			<Animated.View pointerEvents="box-none" style={[{ paddingTop: top }, rowStyle]}>
 				<View className={screenVariants().navbarRow()} pointerEvents="box-none">
 					<View className={screenVariants().navbarStart()} pointerEvents="box-none">
 						{children}
@@ -132,8 +180,8 @@ function ScreenNavbarRoot({
 						</View>
 					) : null}
 				</View>
-			</View>
-		</View>
+			</Animated.View>
+		</Animated.View>
 	);
 }
 
@@ -148,7 +196,7 @@ export const ScreenNavbar = Object.assign(ScreenNavbarRoot, {
 	Title: ScreenNavbarTitle,
 	/** The secondary line, a step down in scale and on the muted token. */
 	Subtitle: ScreenNavbarSubtitle,
-	/** The leading control. Takes an `onPress` — this library wires no router of its own. */
+	/** The leading control. Goes back through its `onPress`, else the app's own back. */
 	BackButton: ScreenNavbarBackButton,
 	displayName: "DelacourUI.Screen.Navbar",
 });

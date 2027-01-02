@@ -155,6 +155,7 @@
 		"./hooks/use-looping-motion": "./src/hooks/use-looping-motion.ts",
 		"./hooks/use-minimum-hit-target": "./src/hooks/use-minimum-hit-target.tsx",
 		"./hooks/use-modal-accessibility": "./src/hooks/use-modal-accessibility.ts",
+		"./hooks/use-navigation-back": "./src/hooks/use-navigation-back.tsx",
 		"./hooks/use-navigation-theme": "./src/hooks/use-navigation-theme.ts",
 		"./hooks/use-reduce-transparency": "./src/hooks/use-reduce-transparency.ts",
 		"./hooks/use-scroll-sections": "./src/hooks/use-scroll-sections.ts",

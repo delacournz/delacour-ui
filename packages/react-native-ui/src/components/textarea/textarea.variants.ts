@@ -58,7 +58,10 @@ export const textareaVariants = tv({
 		},
 		// Inside an `Input.Group` the wrapper shares the group's row with the
 		// decorators, so it takes the width they leave, as a grouped `Input` does.
-		isGrouped: { true: { root: "flex-1" }, false: {} },
+		// The field is in the wrapper's column, not that row, so `Input`'s own
+		// `flex-1` would be a zero height basis there, and the field would stay at
+		// its floor in any parent with a definite height. `flex-none` replaces it.
+		isGrouped: { true: { root: "flex-1", field: "flex-none" }, false: {} },
 	},
 	defaultVariants: {
 		size: "md",
@@ -73,12 +76,22 @@ export type TextareaVariantProps = VariantProps<typeof textareaVariants>;
  *
  * `Input` merges it after its own field slot, so the `leading-*` here replaces
  * the `leading-tight` that slot sets rather than sitting beside it — and a
- * caller's className, merged last here, still wins over both.
+ * caller's className, merged last here, still wins over both. In a group its
+ * `flex-none` replaces the grouped field's `flex-1` the same way.
  *
  * Pure, so it is unit-testable. See AGENTS.md.
  */
-export function resolveTextareaFieldClass({ size, className }: { size: InputSize; className?: string }): string {
-	return textareaVariants({ size }).field({ className });
+export function resolveTextareaFieldClass({
+	size,
+	className,
+	isGrouped = false,
+}: {
+	size: InputSize;
+	className?: string;
+	/** Inside an `Input.Group`, whose row the wrapper stretches across instead of the field. */
+	isGrouped?: boolean;
+}): string {
+	return textareaVariants({ isGrouped, size }).field({ className });
 }
 
 /** A whole, positive line count, or the fallback when the value is not one. */

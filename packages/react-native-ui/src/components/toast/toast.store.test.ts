@@ -51,7 +51,11 @@ describe("normalizeToastInput", () => {
 			id: "t1",
 			title: "Saved",
 			status: "default",
-			placement: "bottom",
+			placement: undefined,
+			isSwipeable: true,
+			entrance: "slide",
+			icon: undefined,
+			onPress: undefined,
 			isLoading: false,
 			isExiting: false,
 			revision: 0,
@@ -64,6 +68,11 @@ describe("normalizeToastInput", () => {
 		const item = normalizeToastInput({ render, placement: "top" }, { ...AT, id: "t2" });
 		expect(item.kind).toBe("custom");
 		expect(item.placement).toBe("top");
+	});
+
+	test("a custom toast takes isSwipeable and entrance too", () => {
+		const item = normalizeToastInput({ render: () => null, isSwipeable: false, entrance: "shake" }, { ...AT, id: "t" });
+		expect(item).toMatchObject({ isSwipeable: false, entrance: "shake" });
 	});
 
 	test("an id on the options wins over the generated one", () => {
@@ -95,6 +104,28 @@ describe("reduceToasts", () => {
 			patch: { status: "success", description: "All done" },
 		});
 		expect(state[0]).toMatchObject({ title: "a", status: "success", description: "All done", revision: 1 });
+	});
+
+	test("update keeps the icon, the press and isSwipeable unless the patch names them", () => {
+		const icon = () => null;
+		const onPress = () => {};
+		const before = normalizeToastInput({ id: "a", title: "a", icon, onPress, isSwipeable: false }, { ...AT, id: "a" });
+		const [kept] = reduceToasts([before], { type: "update", id: "a", patch: { title: "b" } });
+		expect(kept).toMatchObject({ icon, onPress, isSwipeable: false });
+		const [cleared] = reduceToasts([before], {
+			type: "update",
+			id: "a",
+			patch: { icon: undefined, onPress: undefined, isSwipeable: true },
+		});
+		expect(cleared).toMatchObject({ icon: undefined, onPress: undefined, isSwipeable: true });
+	});
+
+	test("an entrance is for one showing: an update shakes only when it asks to", () => {
+		const shaken = normalizeToastInput({ id: "a", title: "a", entrance: "shake" }, { ...AT, id: "a" });
+		const [saved] = reduceToasts([shaken], { type: "update", id: "a", patch: { title: "Saved" } });
+		expect(saved?.entrance).toBe("slide");
+		const [failed] = reduceToasts([message("a")], { type: "update", id: "a", patch: { entrance: "shake" } });
+		expect(failed?.entrance).toBe("shake");
 	});
 
 	test("update of an unknown id is the identity", () => {

@@ -8,13 +8,16 @@ import Animated, {
 	useReducedMotion,
 	useSharedValue,
 	withDelay,
+	withSequence,
 	withSpring,
 	withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { useAnnounce } from "../../hooks/use-announce";
+import { useCalmMotion } from "../../hooks/use-calm-motion";
 import { useLabels } from "../../hooks/use-labels";
 import { type AnnounceLiveRegion, resolveAnnounceRoute, resolveLiveRegion } from "../../lib/announce";
+import { Icon } from "../icon";
 import { OVERLAY_MOTION } from "../overlay/overlay.variants";
 import { playHaptic } from "../pressable";
 import { Spinner } from "../spinner";
@@ -37,8 +40,10 @@ import {
 	resolveToastHaptic,
 	resolveToastPoliteness,
 	resolveToastRelease,
+	resolveToastShakeDelay,
 	resolveToastStackedHeight,
 	TOAST_ENTER_DISTANCE,
+	TOAST_SHAKE,
 	toastVariants,
 } from "./toast.variants";
 
@@ -56,12 +61,20 @@ export type ToastViewportItemProps = {
 	isExiting: boolean;
 	/** Points from the screen edge to the toast's edge — safe area plus offset. */
 	edgeOffset: number;
+	/** The viewport's, for a toast with no `duration`. */
+	defaultDuration?: number;
 	/** False while the app is backgrounded; the clock stops. */
 	isAppActive: boolean;
 	isScreenReaderEnabled: boolean;
 	/** The front toast's height in this stack — the front one writes it, the ones behind take it. */
 	frontHeight: SharedValue<number>;
 };
+
+/** A spinner while loading, else the toast's own icon, else nothing — and the indicator draws the status glyph. */
+function renderIndicator({ icon, isLoading }: ToastItem & { kind: "message" }): ReactNode {
+	if (isLoading) return <Spinner accessibilityLabel="" />;
+	return icon ? <Icon icon={icon} /> : undefined;
+}
 
 /**
  * The default card for a message toast. `liveRegion` is `none` wherever the item announces itself,
@@ -72,11 +85,11 @@ function renderMessage(
 	handle: ToastHandle,
 	liveRegion: AnnounceLiveRegion
 ): ReactNode {
-	const { action } = item;
+	const { action, onPress } = item;
 	return (
 		<Toast accessibilityLiveRegion={liveRegion} onHide={handle.hide} status={item.status} testID={`toast-${item.id}`}>
-			<Toast.Indicator>{item.isLoading ? <Spinner accessibilityLabel="" /> : undefined}</Toast.Indicator>
-			<Toast.Content testID={`toast-${item.id}-message`}>
+			<Toast.Indicator>{renderIndicator(item)}</Toast.Indicator>
+			<Toast.Content onPress={onPress ? () => onPress(handle) : undefined} testID={`toast-${item.id}-message`}>
 				<Toast.Title>{item.title}</Toast.Title>
 				{item.description ? <Toast.Description>{item.description}</Toast.Description> : null}
 			</Toast.Content>
@@ -104,6 +117,9 @@ function renderMessage(
  * - **Swipe.** A pan follows the finger sideways and toward the edge and
  *   rubber-bands toward the centre; `resolveToastRelease` decides on release.
  *   It activates only past 10pt, so a tap still reaches the action and the ✕.
+ *   With `isSwipeable` false it resists every way and always springs back.
+ * - **Shake.** A revision whose `entrance` is `"shake"` shakes once, after the
+ *   card is in — at once on one already up — and not at all under calm motion.
  * - **Announcement.** Each revision is announced and plays its haptic once.
  */
 export function ToastViewportItem({
@@ -113,16 +129,21 @@ export function ToastViewportItem({
 	depth,
 	isExiting,
 	edgeOffset,
+	defaultDuration,
 	isAppActive,
 	isScreenReaderEnabled,
 	frontHeight,
 }: ToastViewportItemProps): ReactElement {
-	const { id, createdAt, batchIndex, revision, onHide } = item;
+	const { id, createdAt, batchIndex, revision, onHide, isSwipeable, entrance } = item;
 	const isReduced = useReducedMotion();
+	const isCalm = useCalmMotion();
 	const presence = useSharedValue(0);
 	const depthValue = useSharedValue(depth);
 	const dragX = useSharedValue(0);
 	const dragY = useSharedValue(0);
+	const shakeX = useSharedValue(0);
+	// When this showing finishes sliding in; null while it is leaving.
+	const enteredAt = useRef<number | null>(null);
 	const width = useSharedValue(0);
 	const height = useSharedValue(0);
 	const isFront = depth === 0 && !isExiting;
@@ -143,6 +164,7 @@ export function ToastViewportItem({
 
 	useEffect(() => {
 		if (isExiting) {
+			enteredAt.current = null;
 			presence.value = withTiming(0, { duration: OVERLAY_MOTION.exitMs, easing: EXIT_EASING }, (finished) => {
 				if (finished) scheduleOnRN(remove);
 			});
@@ -153,8 +175,20 @@ export function ToastViewportItem({
 		dragX.value = 0;
 		dragY.value = 0;
 		const delay = resolveToastEnterDelay({ createdAt, batchIndex, now: Date.now() });
+		enteredAt.current ??= Date.now() + delay + OVERLAY_MOTION.enterMs;
 		presence.value = withDelay(delay, withTiming(1, { duration: OVERLAY_MOTION.enterMs, easing: ENTER_EASING }));
 	}, [isExiting, createdAt, batchIndex, presence, dragX, dragY, remove]);
+
+	// Once per revision, so showing the same failure again shakes it again.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: revision is the trigger; the rest only changes with it
+	useEffect(() => {
+		if (entrance !== "shake" || isCalm || isExiting) return;
+		const now = Date.now();
+		shakeX.value = withDelay(
+			resolveToastShakeDelay({ enteredAt: enteredAt.current ?? now, now }),
+			withSequence(...TOAST_SHAKE.offsets.map((offset) => withTiming(offset, { duration: TOAST_SHAKE.stepMs })))
+		);
+	}, [revision]);
 
 	// A leaving toast holds the depth it was at, or moving to, when it was hidden.
 	// Its `depth` prop still orders it (zIndex), but the stack's depth for a
@@ -171,10 +205,14 @@ export function ToastViewportItem({
 	const duration =
 		item.kind === "message"
 			? resolveToastDuration(
-					{ duration: item.duration, hasAction: item.action !== undefined, isLoading: item.isLoading },
-					{ isScreenReaderEnabled }
+					{
+						duration: item.duration,
+						hasAction: item.action !== undefined || item.onPress !== undefined,
+						isLoading: item.isLoading,
+					},
+					{ isScreenReaderEnabled, defaultDuration }
 				)
-			: resolveToastDuration({ duration: item.duration }, { isScreenReaderEnabled });
+			: resolveToastDuration({ duration: item.duration }, { isScreenReaderEnabled, defaultDuration });
 	const isPaused = !isAppActive || isTouched;
 	const clock = useRef<{ key: string; timer: ToastTimer } | null>(null);
 
@@ -239,6 +277,7 @@ export function ToastViewportItem({
 				placement,
 				translationX: event.translationX,
 				translationY: event.translationY,
+				isSwipeable,
 			});
 			dragX.value = drag.x;
 			dragY.value = drag.y;
@@ -260,6 +299,7 @@ export function ToastViewportItem({
 				velocityY: event.velocityY,
 				width: width.value,
 				height: height.value,
+				isSwipeable,
 			});
 			if (release.kind === "settle") {
 				dragX.value = withSpring(0, SETTLE_SPRING);
@@ -294,7 +334,7 @@ export function ToastViewportItem({
 			height: stackedHeight ?? undefined,
 			opacity: Math.max(0, presence.value * stack.opacity),
 			transform: [
-				{ translateX: dragX.value },
+				{ translateX: dragX.value + shakeX.value },
 				{ translateY: stack.translateY + enter + dragY.value },
 				{ scale: stack.scale },
 			],

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { AlertStatus } from "../alert/alert.variants";
+import type { IconComponent } from "../icon/icon";
 import type { HapticFeedback } from "../pressable/pressable";
 
 /** What the toast says about what just happened — Alert's statuses, so the two read as one family. */
@@ -7,6 +8,9 @@ export type ToastStatus = AlertStatus;
 
 /** Which edge of the screen the toast enters from and stacks against. */
 export type ToastPlacement = "top" | "bottom";
+
+/** How the toast arrives. `"shake"` slides in, then shakes sideways once — for a failure. */
+export type ToastEntrance = "slide" | "shake";
 
 /** What `toast()` returns: the toast's id and a way to hide it. */
 export type ToastHandle = {
@@ -23,10 +27,14 @@ export type ToastActionOptions = {
 type ToastCommonOptions = {
 	/** Pass an existing toast's id to replace it in place rather than adding another. */
 	id?: string;
-	/** Milliseconds before it hides itself. `0` stays until hidden. Default 4000, 6000 with an action, at least 10000 under a screen reader, where one with an action stays. */
+	/** Milliseconds before it hides itself. `0` stays until hidden. Default the viewport's `defaultDuration`, else 4000; at least 6000 with an action or an `onPress`, at least 10000 under a screen reader, where one with either stays. */
 	duration?: number;
-	/** The edge it enters from. Default `"bottom"`. */
+	/** The edge it enters from. Default the viewport's `defaultPlacement`, else `"bottom"`. */
 	placement?: ToastPlacement;
+	/** Default `true`. `false` for a toast holding a control that matters: a swipe pulls it a little and it springs back. The ✕, the action and a screen reader's dismiss still hide it. */
+	isSwipeable?: boolean;
+	/** Default `"slide"`. `"shake"` also shakes it once it is in, and rests under Reduce Motion and calm motion. For this showing only: an update shakes again only when it says so. */
+	entrance?: ToastEntrance;
 	/** A haptic played as it appears. Defaults to the status's: success, warning, error, or none. `false` for none. */
 	haptic?: HapticFeedback | false;
 	/** Speak the title and description as it appears and on every update. Default `true`; `false` for an app that speaks the event itself. */
@@ -41,6 +49,10 @@ export type ToastOptions = ToastCommonOptions & {
 	title: string;
 	description?: string;
 	action?: ToastActionOptions;
+	/** Replaces the status glyph, at the same size and in the status's colour. */
+	icon?: IconComponent;
+	/** Makes the message a button. Pressing it calls `onPress` and hides the toast. Say in the title what it opens. */
+	onPress?: (handle: ToastHandle) => void;
 	/** Draws a spinner for the glyph and, unless `duration` says otherwise, stays until updated. `toast.promise` sets it. */
 	isLoading?: boolean;
 };
@@ -58,8 +70,12 @@ export type ToastPatch = Partial<Omit<ToastOptions, "id">> & { render?: ToastCus
 
 type ToastItemBase = {
 	id: string;
-	placement: ToastPlacement;
+	/** `undefined` takes the viewport's `defaultPlacement`. */
+	placement: ToastPlacement | undefined;
 	duration: number | undefined;
+	isSwipeable: boolean;
+	/** For the showing at `revision`; an update that does not name one is a `"slide"`. */
+	entrance: ToastEntrance;
 	haptic: HapticFeedback | false | undefined;
 	announce: boolean;
 	onHide: (() => void) | undefined;
@@ -79,6 +95,8 @@ export type ToastMessageItem = ToastItemBase & {
 	title: string;
 	description: string | undefined;
 	action: ToastActionOptions | undefined;
+	icon: IconComponent | undefined;
+	onPress: ((handle: ToastHandle) => void) | undefined;
 	isLoading: boolean;
 };
 
@@ -113,8 +131,10 @@ export function normalizeToastInput(
 	const options: ToastOptions | ToastCustomOptions = typeof input === "string" ? { title: input } : input;
 	const base: ToastItemBase = {
 		id: options.id ?? context.id,
-		placement: options.placement ?? "bottom",
+		placement: options.placement,
 		duration: options.duration,
+		isSwipeable: options.isSwipeable ?? true,
+		entrance: options.entrance ?? "slide",
 		haptic: options.haptic,
 		announce: options.announce ?? true,
 		onHide: options.onHide,
@@ -131,28 +151,32 @@ export function normalizeToastInput(
 		title: options.title,
 		description: options.description,
 		action: options.action,
+		icon: options.icon,
+		onPress: options.onPress,
 		isLoading: options.isLoading ?? false,
 	};
 }
 
-/** An update keeps the toast's announce setting unless it names one. */
-function patchedAnnounce(item: ToastItem, patch: ToastPatch): boolean {
-	return patch.announce ?? item.announce;
-}
-
-function patchItem(item: ToastItem, patch: ToastPatch): ToastItem {
-	const base: ToastItemBase = {
+/** What an update does to the options every toast has. `entrance` is the one it does not carry over. */
+function patchBase(item: ToastItem, patch: ToastPatch): ToastItemBase {
+	return {
 		id: item.id,
 		placement: patch.placement ?? item.placement,
 		duration: "duration" in patch ? patch.duration : item.duration,
+		isSwipeable: patch.isSwipeable ?? item.isSwipeable,
+		entrance: patch.entrance ?? "slide",
 		haptic: "haptic" in patch ? patch.haptic : item.haptic,
-		announce: patchedAnnounce(item, patch),
+		announce: patch.announce ?? item.announce,
 		onHide: patch.onHide ?? item.onHide,
 		isExiting: item.isExiting,
 		revision: item.revision + 1,
 		createdAt: item.createdAt,
 		batchIndex: item.batchIndex,
 	};
+}
+
+function patchItem(item: ToastItem, patch: ToastPatch): ToastItem {
+	const base = patchBase(item, patch);
 	if (patch.render) return { ...base, kind: "custom", render: patch.render };
 	if (item.kind === "custom") {
 		if (patch.title === undefined) return { ...base, kind: "custom", render: item.render };
@@ -163,6 +187,8 @@ function patchItem(item: ToastItem, patch: ToastPatch): ToastItem {
 			title: patch.title,
 			description: patch.description,
 			action: patch.action,
+			icon: patch.icon,
+			onPress: patch.onPress,
 			isLoading: patch.isLoading ?? false,
 		};
 	}
@@ -173,6 +199,8 @@ function patchItem(item: ToastItem, patch: ToastPatch): ToastItem {
 		title: patch.title ?? item.title,
 		description: "description" in patch ? patch.description : item.description,
 		action: "action" in patch ? patch.action : item.action,
+		icon: "icon" in patch ? patch.icon : item.icon,
+		onPress: "onPress" in patch ? patch.onPress : item.onPress,
 		isLoading: patch.isLoading ?? item.isLoading,
 	};
 }

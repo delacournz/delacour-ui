@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import type { ReactElement, ReactNode } from "react";
-import { AccessibilityInfo, Platform } from "react-native";
+import { AccessibilityInfo, Platform, View } from "react-native";
 import { State } from "react-native-gesture-handler";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { makeMutable, type SharedValue } from "react-native-reanimated";
 import { resetAnnouncer } from "../../hooks/use-announce";
+import { CalmMotionProvider } from "../../hooks/use-calm-motion";
 import { LabelsProvider } from "../../hooks/use-labels";
-import { act, fireEvent, renderWithProviders, screen } from "../../test/render";
+import { act, fireEvent, renderWithProviders, screen, within } from "../../test/render";
 import { OverlayProvider } from "../overlay";
 import { Toast } from "./toast";
 import { createToastOffsetStore, type ToastOffsetStore } from "./toast.offset";
@@ -927,5 +928,220 @@ describe("Toast labels", () => {
 		expect(announce).toHaveBeenCalledWith("Fehler – Bank", expect.anything());
 		announce.mockRestore();
 		setPlatform(originalOS);
+	});
+});
+
+describe("Toast options", () => {
+	beforeEach(() => {
+		jest.useFakeTimers();
+		resetAnnouncer();
+	});
+
+	afterEach(() => {
+		jest.useRealTimers();
+		setPlatform(originalOS);
+	});
+
+	function Glyph(): ReactElement {
+		return <View testID="own-glyph" />;
+	}
+
+	/** How far sideways a card is drawn, in points. */
+	function motionX(id: string): number {
+		const { jestAnimatedStyle } = screen.getByTestId(`toast-${id}-motion`).props as {
+			jestAnimatedStyle?: { value: { transform?: { translateX?: number }[] } };
+		};
+		// `|| 0` folds -0 into 0.
+		return jestAnimatedStyle?.value.transform?.[0]?.translateX || 0;
+	}
+
+	/** The furthest a card strays sideways over the next `ms`. */
+	async function furthestX(id: string, ms: number): Promise<number> {
+		let furthest = 0;
+		for (let elapsed = 0; elapsed < ms; elapsed += 32) {
+			await advance(32);
+			furthest = Math.max(furthest, Math.abs(motionX(id)));
+		}
+		return furthest;
+	}
+
+	async function fling(id: string): Promise<void> {
+		await act(async () => {
+			fireGestureHandler(getByGestureTestId(`toast-${id}-pan`), [
+				{ state: State.BEGAN, translationX: 0, translationY: 0, velocityX: 0, velocityY: 0 },
+				{ state: State.ACTIVE, translationX: 300, translationY: 0, velocityX: 2000, velocityY: 0 },
+				{ state: State.END, translationX: 300, translationY: 0, velocityX: 2000, velocityY: 0 },
+			]);
+			jest.advanceTimersByTime(1000);
+		});
+	}
+
+	test("a fling leaves a toast that is not swipeable up and at rest; its close control still works", async () => {
+		const harness = makeHarness();
+		await mountViewport(harness);
+		await act(async () => {
+			harness.toast({ id: "call", title: "Call on hold", duration: 0, isSwipeable: false });
+		});
+		await advance(500);
+		await fling("call");
+		expect(harness.store.getSnapshot()[0]?.isExiting).toBe(false);
+		expect(motionX("call")).toBe(0);
+		setPlatform("ios");
+		await act(async () => {
+			harness.toast.update("call", { title: "Call on hold" });
+		});
+		await fireEvent(screen.getByRole("button", { name: "Dismiss" }), "accessibilityTap");
+		expect(harness.store.getSnapshot()[0]?.isExiting).toBe(true);
+	});
+
+	test("the viewport's defaults place and time a toast that names neither", async () => {
+		const harness = makeHarness();
+		await renderWithProviders(<ToastViewport defaultDuration={1500} defaultPlacement="top" store={harness.store} />, {
+			wrapper: Overlays,
+		});
+		await act(async () => {
+			harness.toast({ id: "plain", title: "Plain" });
+			harness.toast({ id: "own", title: "Own", placement: "bottom", duration: 0 });
+		});
+		expect(within(screen.getByTestId("toast-stack-top")).getByText("Plain")).toBeOnTheScreen();
+		expect(within(screen.getByTestId("toast-stack-bottom")).getByText("Own")).toBeOnTheScreen();
+		await advance(2500);
+		expect(screen.queryByText("Plain")).not.toBeOnTheScreen();
+		expect(screen.getByText("Own")).toBeOnTheScreen();
+	});
+
+	test("an icon replaces the status glyph, and a spinner replaces both", async () => {
+		const harness = makeHarness();
+		await mountViewport(harness);
+		await act(async () => {
+			harness.toast({ id: "a", title: "Lights off", icon: Glyph, duration: 0 });
+		});
+		expect(screen.getByTestId("own-glyph", { includeHiddenElements: true })).toBeOnTheScreen();
+		await act(async () => {
+			harness.toast.update("a", { isLoading: true });
+		});
+		expect(screen.queryByTestId("own-glyph", { includeHiddenElements: true })).not.toBeOnTheScreen();
+	});
+
+	test("onPress makes the message a button that runs it once with the handle and hides the toast", async () => {
+		setPlatform("ios");
+		const onPress = jest.fn();
+		const harness = makeHarness();
+		await mountViewport(harness);
+		await act(async () => {
+			harness.toast({ id: "msg", title: "New message", description: "From Priya", onPress });
+		});
+		const message = screen.getByTestId("toast-msg-message");
+		expect(message.props).toMatchObject({ accessibilityRole: "button", accessible: true });
+		const names = (message.props.accessibilityActions as { name: string }[]).map((action) => action.name);
+		expect(names).toEqual(expect.arrayContaining(["escape", "dismiss"]));
+		await fireEvent(message, "accessibilityTap");
+		expect(onPress).toHaveBeenCalledTimes(1);
+		expect(onPress).toHaveBeenCalledWith(expect.objectContaining({ id: "msg" }));
+		expect(harness.store.getSnapshot()[0]?.isExiting).toBe(true);
+	});
+
+	test("a message with onPress is a button whatever role the card names", async () => {
+		await renderWithProviders(
+			<Toast role="status">
+				<Toast.Content onPress={() => {}} testID="message">
+					<Toast.Title>New</Toast.Title>
+				</Toast.Content>
+			</Toast>
+		);
+		expect(screen.getByRole("button", { name: "New" })).toBe(screen.getByTestId("message"));
+	});
+
+	test("a tap on the message runs onPress; a tap on the action does not", async () => {
+		const onPress = jest.fn();
+		const onAction = jest.fn();
+		const harness = makeHarness();
+		await mountViewport(harness);
+		const show = () =>
+			harness.toast({ id: "msg", title: "New", onPress, action: { label: "Reply", onPress: onAction } });
+		const tap = async (testID: string) => {
+			await act(async () => {
+				fireGestureHandler(getByGestureTestId(`${testID}-press`), [
+					{ state: State.BEGAN },
+					{ state: State.ACTIVE },
+					{ state: State.END },
+				]);
+				jest.advanceTimersByTime(16);
+			});
+		};
+		await act(async () => {
+			show();
+		});
+		await tap("toast-msg-action");
+		expect(onAction).toHaveBeenCalledTimes(1);
+		expect(onPress).not.toHaveBeenCalled();
+		await act(async () => {
+			show();
+		});
+		await tap("toast-msg-message");
+		expect(onPress).toHaveBeenCalledTimes(1);
+		expect(onAction).toHaveBeenCalledTimes(1);
+	});
+
+	test("the dismiss action on a pressable message hides it without running onPress", async () => {
+		const onPress = jest.fn();
+		const harness = makeHarness();
+		await mountViewport(harness);
+		await act(async () => {
+			harness.toast({ id: "msg", title: "New message", onPress });
+		});
+		await fireEvent(screen.getByTestId("toast-msg-message"), "accessibilityAction", {
+			nativeEvent: { actionName: "dismiss" },
+		});
+		expect(harness.store.getSnapshot()[0]?.isExiting).toBe(true);
+		expect(onPress).not.toHaveBeenCalled();
+	});
+
+	test("entrance shake moves the card sideways once it is in, then rests", async () => {
+		const harness = makeHarness();
+		await mountViewport(harness);
+		await act(async () => {
+			harness.toast.error("Wrong code", { id: "pin", entrance: "shake", duration: 0 });
+		});
+		expect(await furthestX("pin", 1000)).toBeGreaterThan(3);
+		expect(motionX("pin")).toBe(0);
+	});
+
+	test("a toast without the option does not shake", async () => {
+		const harness = makeHarness();
+		await mountViewport(harness);
+		await act(async () => {
+			harness.toast.error("Wrong code", { id: "pin", duration: 0 });
+		});
+		expect(await furthestX("pin", 1000)).toBe(0);
+	});
+
+	test("showing the same failure again shakes it again", async () => {
+		const harness = makeHarness();
+		await mountViewport(harness);
+		const show = () => harness.toast.error("Wrong code", { id: "pin", entrance: "shake", duration: 0 });
+		await act(async () => {
+			show();
+		});
+		await advance(1500);
+		await act(async () => {
+			show();
+		});
+		expect(await furthestX("pin", 600)).toBeGreaterThan(3);
+	});
+
+	test("the shake rests under calm motion", async () => {
+		const harness = makeHarness();
+		await renderWithProviders(
+			<CalmMotionProvider isMotionCalm>
+				<ToastViewport store={harness.store} />
+			</CalmMotionProvider>,
+			{ wrapper: Overlays }
+		);
+		await act(async () => {
+			harness.toast.error("Wrong code", { id: "pin", entrance: "shake", duration: 0 });
+		});
+		expect(await furthestX("pin", 1000)).toBe(0);
+		expect(screen.getByText("Wrong code")).toBeOnTheScreen();
 	});
 });

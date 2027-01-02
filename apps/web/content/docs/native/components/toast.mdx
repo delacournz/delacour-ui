@@ -103,6 +103,36 @@ toast.show({
 });
 ```
 
+## Pressing the message
+
+`onPress` makes the message itself a button: pressing it runs the handler and hides the toast. `icon`
+replaces the status glyph and keeps its size and colour. An action and the ✕ still work on their own
+beside it, and like a toast with an action it stays six seconds.
+
+<Preview id="toast/pressable" />
+
+```tsx
+toast.show({
+  title: "New message from Priya",
+  description: "Can you look at the draft?",
+  icon: IconBubble2,
+  onPress: () => router.push("/messages/priya"),
+});
+```
+
+## Shaking a failure
+
+`entrance: "shake"` shakes the toast once after it slides in. Show it again with the same `id` and it
+shakes again, which says "still wrong" without stacking a second toast. It lasts for one showing: an
+update shakes only if it asks to. Under Reduce Motion, or `DelacourProvider`'s `isMotionCalm`, it does
+not shake.
+
+<Preview id="toast/shake" />
+
+```tsx
+toast.error("Wrong passcode", { id: "passcode", entrance: "shake" });
+```
+
 ## Promise
 
 `toast.promise` shows one toast with a spinner and turns it into the success or the failure in
@@ -123,6 +153,13 @@ await toast.promise(uploadPhotos(), {
 `placement` is `"bottom"` by default, or `"top"`. Bottom toasts sit above the home indicator and
 ride up with the keyboard; top toasts sit under the status bar. `ToastViewport`'s `offset` adds
 space at either edge — to clear a tab bar, `<ToastViewport offset={{ bottom: 56 }} />`.
+
+Set the defaults for the whole app on the viewport. A toast's own `placement` and `duration` still win;
+one with an action still stays at least six seconds, and a loading one still stays until it is updated.
+
+```tsx
+<ToastViewport defaultPlacement="top" defaultDuration={5000} />
+```
 
 Chrome that changes — a tab bar, a toolbar that hides — tells the viewport itself with
 `useToastOffset`, measured from the screen edge. Keep a bar's height in a shared value and the
@@ -165,6 +202,20 @@ has gone.
 const { id } = toast.warning("You are offline", { duration: 0 });
 // later
 toast.hide(id);
+```
+
+Set `isSwipeable: false` on a toast holding a control nobody should lose by accident. A swipe pulls it a
+little and it springs back; the ✕, its action and a screen reader's "Dismiss" still hide it.
+
+<Preview id="toast/not-swipeable" />
+
+```tsx
+toast.show({
+  title: "Recording",
+  duration: 0,
+  isSwipeable: false,
+  action: { label: "Stop", onPress: stopRecording },
+});
 ```
 
 Pass an `id` to replace a toast in place rather than adding another — `toast.update(id, patch)`
@@ -215,12 +266,12 @@ what is being read. With VoiceOver or TalkBack on, a toast stays at least ten se
 to be read in full, and one with an action and no `duration` stays until it is answered or dismissed.
 
 A toast never takes focus. A screen reader finds the title and description as one message, then the
-action, then the close button. The escape gesture hides the toast from any of them, and so does the
+action, then the close button. With `onPress` the message is read as a button. The escape gesture hides the toast from any of them, and so does the
 message's "Dismiss" action. In a toast you compose yourself, put the message in `Toast.Content`, which carries
 the live region, and keep the controls outside it. A label, hint, role, state, value, live region or
 action set on `Toast` goes to the message. Pass `duration: 0` if it has an action: the viewport cannot
 see one inside `render`, so with a screen reader on the toast would leave after ten seconds. The words it speaks ("Dismiss", "Action" and the title-then-description sentence) are `labels.toast`, set through `DelacourProvider`'s `labels` or a `Toast`'s own `labels` prop; toasts shown with `toast()` take them from the provider. A failure is announced as an alert.
-Under Reduce Motion it fades in without sliding. Android's back button is left to whatever is
+Under Reduce Motion it fades in without sliding, and does not shake. Android's back button is left to whatever is
 under the toasts.
 
 ## API Reference
@@ -246,8 +297,12 @@ under the toasts.
     description: { type: "string" },
     status: { type: '"default" | "info" | "success" | "warning" | "destructive"', default: '"default"' },
     action: { type: "{ label: string; onPress: (handle: ToastHandle) => void }", description: "Pressing it also hides the toast." },
-    duration: { type: "number", default: "4000, 6000 with an action", description: "0 stays until hidden. At least 10000 under a screen reader, where a toast with an action and no duration stays." },
-    placement: { type: '"top" | "bottom"', default: '"bottom"' },
+    icon: { type: "IconComponent", description: "Replaces the status glyph, in the status's colour." },
+    onPress: { type: "(handle: ToastHandle) => void", description: "Makes the message a button. Pressing it also hides the toast." },
+    duration: { type: "number", default: "4000, 6000 with an action or onPress", description: "0 stays until hidden. At least 10000 under a screen reader, where a toast with an action or onPress and no duration stays." },
+    placement: { type: '"top" | "bottom"', default: "ToastViewport's defaultPlacement" },
+    isSwipeable: { type: "boolean", default: "true", description: "false springs back from every swipe." },
+    entrance: { type: '"slide" | "shake"', default: '"slide"', description: "shake also shakes it once it is in. For this showing only; rests under Reduce Motion." },
     haptic: { type: "HapticFeedback | false", description: "Defaults to the status's: success, warning, error, or none." },
     isLoading: { type: "boolean", default: "false", description: "A spinner for the glyph; stays until updated." },
     id: { type: "string", description: "Replaces the toast with this id in place." },
@@ -256,13 +311,15 @@ under the toasts.
 />
 
 A custom toast takes `render: (handle: ToastHandle) => ReactNode` in place of `title`,
-`description`, `status` and `action`.
+`description`, `status`, `action`, `icon` and `onPress`.
 
 ### ToastViewport
 
 <TypeTable
   type={{
     offset: { type: "{ top?: number; bottom?: number }", default: "8 each", description: "Space between each stack and its safe-area edge." },
+    defaultPlacement: { type: '"top" | "bottom"', default: '"bottom"', description: "For a toast with no placement." },
+    defaultDuration: { type: "number", default: "4000", description: "For a toast with no duration. 0 stays until hidden." },
   }}
 />
 
@@ -280,13 +337,14 @@ Takes React Native's `ViewProps`.
 />
 
 `Toast.Action` and `Toast.Close` take `Pressable`'s props; `Toast.Title` and `Toast.Description`
-take `Text`'s. `Toast.Indicator`'s children replace the status glyph.
+take `Text`'s. `Toast.Content` takes `ViewProps` and an `onPress`, which makes it a button that also hides
+the toast. `Toast.Indicator`'s children replace the status glyph.
 
 ### useToast
 
 <TypeTable
   type={{
     toast: { type: "ToastApi" },
-    toasts: { type: "readonly ToastItem[]", description: "Every toast — shown, queued and leaving — oldest first." },
+    toasts: { type: "readonly ToastItem[]", description: "Every toast — shown, queued and leaving — oldest first. A toast that named no `placement` has `undefined` there, not `bottom`." },
   }}
 />

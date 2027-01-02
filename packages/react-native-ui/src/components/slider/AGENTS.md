@@ -255,6 +255,9 @@ package's first drag-driven control, and its first pan gesture.
   The increment steps by `step`, or by a tenth of the range when the slider is
   continuous. `updateValue` is the one way into the value that has no gesture
   behind it, and it runs the same snap and the same clamp the pan does.
+- **A double-tap on the thumb does nothing.** Unanswered, both platforms turn it into a touch
+  on the track, which fired an `onChangeEnd` for a value nobody changed. `wireActivation`
+  answers and drops it ([`Pressable`](../pressable/AGENTS.md)).
 - **The spoken strings are the `labels` prop, not literals**: six keys (`minimum`,
   `maximum`, `minimumOf`, `maximumOf`, `positionOf`, `position`), the names of a thumb
   nothing names, come from `lib/labels` through `useLabels("slider", labels)`. Precedence

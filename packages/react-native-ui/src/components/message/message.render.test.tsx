@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { AccessibilityInfo, Pressable as RNPressable, Text as RNText } from "react-native";
+import { AccessibilityInfo, Platform, Pressable as RNPressable, Text as RNText } from "react-native";
 import { LabelsProvider } from "../../hooks/use-labels";
 import type { MessageLabels } from "../../lib/labels";
 import { fireEvent, renderWithProviders, screen } from "../../test/render";
@@ -129,13 +129,6 @@ describe("Message", () => {
 		expect(screen.getByRole("button", { name: /Are we still on for tonight/ })).toBeOnTheScreen();
 	});
 
-	test("activate calls onPress", async () => {
-		const onPress = jest.fn();
-		await renderWithProviders(<Conversation onPress={onPress} />);
-		await fireEvent(screen.getByRole("button"), "accessibilityAction", { nativeEvent: { actionName: "activate" } });
-		expect(onPress).toHaveBeenCalledTimes(1);
-	});
-
 	test("longpress and more both call onLongPress", async () => {
 		const onLongPress = jest.fn();
 		await renderWithProviders(<Conversation onLongPress={onLongPress} />);
@@ -151,7 +144,7 @@ describe("Message", () => {
 
 		await view.rerender(<Conversation onLongPress={jest.fn()} onPress={jest.fn()} />);
 		const names = screen.getByRole("button").props.accessibilityActions.map((action: { name: string }) => action.name);
-		expect(names).toEqual(["activate", "longpress", "more"]);
+		expect(names).toEqual(["longpress", "more"]);
 	});
 
 	test("an action without a handler does nothing", async () => {
@@ -515,5 +508,35 @@ describe("Message labels", () => {
 		);
 		expect(announce).toHaveBeenCalledWith("Échec : Hors ligne");
 		announce.mockRestore();
+	});
+});
+
+describe("Message and a screen reader's double-tap", () => {
+	const originalOS = Platform.OS;
+	const setPlatform = (os: typeof Platform.OS): void => {
+		Object.defineProperty(Platform, "OS", { configurable: true, get: () => os });
+	};
+	afterEach(() => setPlatform(originalOS));
+
+	test("iOS: a double-tap calls onPress, and no bare `activate` is listed", async () => {
+		const onPress = jest.fn();
+		await renderWithProviders(<Conversation onPress={onPress} />);
+		expect(screen.getByRole("button").props.accessibilityActions).toBeUndefined();
+		await fireEvent(screen.getByRole("button"), "accessibilityTap");
+		expect(onPress).toHaveBeenCalledTimes(1);
+	});
+
+	test("with no onPress there is nothing to activate", async () => {
+		await renderWithProviders(<Conversation onLongPress={jest.fn()} />);
+		expect(screen.getByLabelText(LABEL).props.onAccessibilityTap).toBeUndefined();
+	});
+
+	test("Android: a double-tap reaches it through `activate`", async () => {
+		setPlatform("android");
+		const onPress = jest.fn();
+		await renderWithProviders(<Conversation onPress={onPress} />);
+		expect(screen.getByRole("button").props.accessibilityActions).toEqual([{ name: "activate" }]);
+		await fireEvent(screen.getByRole("button"), "accessibilityAction", { nativeEvent: { actionName: "activate" } });
+		expect(onPress).toHaveBeenCalledTimes(1);
 	});
 });

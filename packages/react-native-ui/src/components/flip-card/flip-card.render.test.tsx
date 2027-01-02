@@ -404,4 +404,15 @@ describe("FlipCard labels", () => {
 		);
 		expect(screen.getByRole("button", { name: "Retourner" })).toBeOnTheScreen();
 	});
+
+	test("swipe: VoiceOver's double-tap on the face turns the card on iOS", async () => {
+		const onFaceChange = jest.fn();
+		await withPlatform("ios", async () => {
+			await renderWithProviders(<Card onFaceChange={onFaceChange} trigger="swipe" />);
+			const face = screen.getByText("Bonjour").parent?.parent;
+			await fireEvent(face ?? screen.getByText("Bonjour"), "accessibilityTap");
+			expectBack();
+			expect(onFaceChange).toHaveBeenCalledTimes(1);
+		});
+	});
 });

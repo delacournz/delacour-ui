@@ -65,6 +65,10 @@
 				{
 					"from": "../../lib/interactive-child",
 					"to": "@registry/lib/interactive-child"
+				},
+				{
+					"from": "../pressable/wire-activation",
+					"to": "@registry/ui/pressable/wire-activation"
 				}
 			]
 		},

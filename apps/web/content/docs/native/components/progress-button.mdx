@@ -188,7 +188,7 @@ duration.
 
 The root is a `button` whose hint, by default, says it has to be held, with
 `accessibilityState={{ disabled, checked }}` — checked once complete. A screen reader cannot hold,
-so the button's `activate` action completes it outright: the hint has already announced what it
+so a double-tap completes it outright: the hint has already announced what it
 does, and refusing would leave the action unreachable. The label inside the fill and the done mark
 are hidden from assistive technology, so nothing is read twice.
 

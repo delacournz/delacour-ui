@@ -233,6 +233,7 @@ export function FlowNode({
 					accessible
 					className={slots.node({ className })}
 					onAccessibilityAction={handleAccessibilityAction}
+					onAccessibilityTap={onPress ? () => onPress() : undefined}
 					onLayout={handleLayout}
 					style={[LAYER_ORIGIN, positionStyle]}
 					testID={testID}

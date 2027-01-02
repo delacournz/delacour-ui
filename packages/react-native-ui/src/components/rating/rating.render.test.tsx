@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
+import { Platform } from "react-native";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { LabelsProvider } from "../../hooks/use-labels";
 import { fireEvent, renderWithProviders, screen, waitFor } from "../../test/render";
@@ -432,5 +433,41 @@ describe("Rating labels", () => {
 			</Rating>
 		);
 		expect(screen.getByRole("adjustable", { name: "Your rating" })).toHaveAccessibilityValue({ text: "1 sur 5" });
+	});
+});
+
+describe("Rating.Stars and a screen reader's double-tap", () => {
+	const originalOS = Platform.OS;
+	const setPlatform = (os: typeof Platform.OS): void => {
+		Object.defineProperty(Platform, "OS", { configurable: true, get: () => os });
+	};
+	afterEach(() => setPlatform(originalOS));
+
+	test.each(["ios", "android"] as const)("%s: a double-tap is answered and changes nothing", async (os) => {
+		setPlatform(os);
+		const onChange = jest.fn();
+		await renderWithProviders(
+			<Rating defaultValue={1} onChange={onChange} onChangeEnd={onChange}>
+				<Rating.Stars />
+			</Rating>
+		);
+		const control = screen.getByRole("adjustable");
+		if (os === "ios") {
+			expect(control.props.onAccessibilityTap).toEqual(expect.any(Function));
+			await fireEvent(control, "accessibilityTap");
+		} else {
+			expect(control.props.accessibilityActions).toContainEqual({ name: "activate" });
+			await fireEvent(control, "accessibilityAction", { nativeEvent: { actionName: "activate" } });
+		}
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	test("read-only stars take no touch, so they have nothing to answer", async () => {
+		await renderWithProviders(
+			<Rating isReadOnly value={3}>
+				<Rating.Stars testID="stars" />
+			</Rating>
+		);
+		expect(screen.getByTestId("stars").props.onAccessibilityTap).toBeUndefined();
 	});
 });

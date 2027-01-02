@@ -87,9 +87,9 @@ because the target is the content. Compound root plus `ContextMenu.Trigger`,
 
 - The trigger is **one** element (`accessible`): `accessibilityRole="button"` with
   `onPress`, `"none"` without, `accessibilityState={{ disabled, expanded }}`.
-- `accessibilityActions`: `activate` and `longpress` labelled "Show menu".
-  The label is `labels.show` (see below).
-  `activate` runs `onPress`, or opens when there is none; `longpress` opens
+- `accessibilityActions`: `longpress` labelled "Show menu". The label is `labels.show` (see below).
+  A double-tap, wired on both platforms by `wireActivation`
+  ([`Pressable`](../pressable/AGENTS.md)), runs `onPress`, or opens when there is none; `longpress` opens
   against the target rect. `resolveContextMenuAccessibility` holds the matrix.
 - **The spoken string is the `labels` prop, not a literal**: the long-press action's label
   (`show`) comes from `lib/labels` through `useLabels("contextMenu", labels)` on the root.

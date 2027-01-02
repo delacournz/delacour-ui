@@ -6,7 +6,10 @@ import { act, fireEvent, renderWithProviders, screen } from "../../test/render";
 import { ProgressButton } from "./progress-button";
 import { useProgressButton } from "./progress-button.context";
 
-const activate = { nativeEvent: { actionName: "activate" } };
+const activate = (button: ReturnType<typeof screen.getByRole>) =>
+	Platform.OS === "ios"
+		? fireEvent(button, "accessibilityTap")
+		: fireEvent(button, "accessibilityAction", { nativeEvent: { actionName: "activate" } });
 
 // The hold is not driven here: `fireGestureHandler` always runs a gesture BEGAN, ACTIVE, END in one
 // call, so the finger lifts at once and `onFinalize` rewinds the fill before the timing can finish.
@@ -66,7 +69,7 @@ describe("ProgressButton", () => {
 				Pay
 			</ProgressButton>
 		);
-		await fireEvent(screen.getByRole("button"), "accessibilityAction", activate);
+		await activate(screen.getByRole("button"));
 		expect(onComplete).toHaveBeenCalledTimes(1);
 		expect(onCompletedChange).toHaveBeenCalledTimes(1);
 		expect(onCompletedChange).toHaveBeenCalledWith(true);
@@ -89,7 +92,7 @@ describe("ProgressButton", () => {
 				Pay
 			</ProgressButton>
 		);
-		await fireEvent(screen.getByRole("button"), "accessibilityAction", activate);
+		await activate(screen.getByRole("button"));
 		expect(onComplete).not.toHaveBeenCalled();
 		expect(onCompletedChange).not.toHaveBeenCalled();
 		expect(screen.getByRole("button")).toHaveProp("accessibilityState", expect.objectContaining({ checked: false }));
@@ -99,8 +102,8 @@ describe("ProgressButton", () => {
 		const onComplete = jest.fn();
 		await renderWithProviders(<ProgressButton onComplete={onComplete}>Pay</ProgressButton>);
 		const button = screen.getByRole("button");
-		await fireEvent(button, "accessibilityAction", activate);
-		await fireEvent(button, "accessibilityAction", activate);
+		await activate(button);
+		await activate(button);
 		expect(onComplete).toHaveBeenCalledTimes(1);
 	});
 
@@ -113,7 +116,7 @@ describe("ProgressButton", () => {
 		);
 		const button = screen.getByRole("button");
 		expect(button).toHaveProp("accessibilityState", expect.objectContaining({ checked: true }));
-		await fireEvent(button, "accessibilityAction", activate);
+		await activate(button);
 		expect(onComplete).not.toHaveBeenCalled();
 	});
 
@@ -124,7 +127,7 @@ describe("ProgressButton", () => {
 				Pay
 			</ProgressButton>
 		);
-		await fireEvent(screen.getByRole("button"), "accessibilityAction", activate);
+		await activate(screen.getByRole("button"));
 		expect(onCompletedChange).toHaveBeenCalledWith(true);
 		expect(screen.getByRole("button")).toHaveProp("accessibilityState", expect.objectContaining({ checked: false }));
 
@@ -151,7 +154,7 @@ describe("ProgressButton", () => {
 				Pay
 			</ProgressButton>
 		);
-		await fireEvent(screen.getByRole("button"), "accessibilityAction", activate);
+		await activate(screen.getByRole("button"));
 		expect(screen.getByRole("button")).toHaveProp("accessibilityState", expect.objectContaining({ checked: true }));
 
 		await act(async () => {
@@ -281,7 +284,7 @@ describe("ProgressButton announcement", () => {
 		setPlatform("ios");
 		await renderWithProviders(<ProgressButton>Pay</ProgressButton>);
 		expect(announceWithOptionsSpy).not.toHaveBeenCalled();
-		await fireEvent(screen.getByRole("button"), "accessibilityAction", activate);
+		await activate(screen.getByRole("button"));
 		expect(announceWithOptionsSpy).toHaveBeenCalledTimes(1);
 		expect(announceWithOptionsSpy).toHaveBeenCalledWith("Done", { queue: true });
 		expect(announceSpy).not.toHaveBeenCalled();
@@ -290,7 +293,7 @@ describe("ProgressButton announcement", () => {
 	test("Android: speaks once through announceForAccessibility, with no live region on the button", async () => {
 		setPlatform("android");
 		await renderWithProviders(<ProgressButton completedAnnouncement="Paid">Pay</ProgressButton>);
-		await fireEvent(screen.getByRole("button"), "accessibilityAction", activate);
+		await activate(screen.getByRole("button"));
 		expect(announceSpy).toHaveBeenCalledTimes(1);
 		expect(announceSpy).toHaveBeenCalledWith("Paid");
 		expect(screen.getByRole("button").props.accessibilityLiveRegion).toBeUndefined();
@@ -314,7 +317,7 @@ describe("ProgressButton announcement", () => {
 	test("announce={false} is silent", async () => {
 		setPlatform("ios");
 		await renderWithProviders(<ProgressButton announce={false}>Pay</ProgressButton>);
-		await fireEvent(screen.getByRole("button"), "accessibilityAction", activate);
+		await activate(screen.getByRole("button"));
 		expect(announceWithOptionsSpy).not.toHaveBeenCalled();
 		expect(announceSpy).not.toHaveBeenCalled();
 	});
@@ -339,7 +342,7 @@ describe("ProgressButton labels", () => {
 		const spy = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions").mockImplementation(() => {});
 		try {
 			await renderWithProviders(<ProgressButton labels={german}>Pay</ProgressButton>);
-			await fireEvent(screen.getByRole("button"), "accessibilityAction", activate);
+			await activate(screen.getByRole("button"));
 			expect(spy).toHaveBeenCalledWith("Fertig", { queue: true });
 		} finally {
 			setPlatform(originalOS);
@@ -360,5 +363,33 @@ describe("ProgressButton labels", () => {
 			</ProgressButton>
 		);
 		expect(screen.getByRole("button")).toHaveProp("accessibilityHint", "Hold two seconds");
+	});
+});
+
+describe("ProgressButton and a screen reader's double-tap", () => {
+	afterEach(() => setPlatform(originalOS));
+
+	test("iOS: a double-tap completes it once, and no bare `activate` is listed", async () => {
+		setPlatform("ios");
+		const onComplete = jest.fn();
+		await renderWithProviders(<ProgressButton onComplete={onComplete}>Pay</ProgressButton>);
+		const button = screen.getByRole("button");
+		expect(button.props.accessibilityActions).toBeUndefined();
+		await fireEvent(button, "accessibilityTap");
+		await fireEvent(button, "accessibilityTap");
+		expect(onComplete).toHaveBeenCalledTimes(1);
+	});
+
+	test("iOS: a disabled button swallows the double-tap", async () => {
+		setPlatform("ios");
+		const onComplete = jest.fn();
+		await renderWithProviders(
+			<ProgressButton isDisabled onComplete={onComplete}>
+				Pay
+			</ProgressButton>
+		);
+		expect(screen.getByRole("button").props.onAccessibilityTap).toEqual(expect.any(Function));
+		await fireEvent(screen.getByRole("button"), "accessibilityTap");
+		expect(onComplete).not.toHaveBeenCalled();
 	});
 });

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { type ComponentRef, createRef } from "react";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, Platform } from "react-native";
 import { State } from "react-native-gesture-handler";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import type Animated from "react-native-reanimated";
@@ -48,7 +48,8 @@ function trigger() {
 }
 
 async function activate(element: ReturnType<typeof trigger>) {
-	await fireEvent(element, "accessibilityAction", { nativeEvent: { actionName: "activate" } });
+	if (Platform.OS === "ios") await fireEvent(element, "accessibilityTap");
+	else await fireEvent(element, "accessibilityAction", { nativeEvent: { actionName: "activate" } });
 }
 
 async function adjust(element: ReturnType<typeof trigger>, actionName: "increment" | "decrement") {
@@ -577,5 +578,32 @@ describe("SectionRail", () => {
 			);
 			expect(screen.getByRole("adjustable", { name: "Jump to" })).toBeOnTheScreen();
 		});
+	});
+});
+
+describe("SectionRail and a screen reader's double-tap", () => {
+	const originalOS = Platform.OS;
+	const setPlatform = (os: typeof Platform.OS): void => {
+		Object.defineProperty(Platform, "OS", { configurable: true, get: () => os });
+	};
+	afterEach(() => setPlatform(originalOS));
+
+	test("iOS: a double-tap toggles the panel, and no bare `activate` is listed", async () => {
+		const onOpenChange = jest.fn();
+		await renderWithProviders(<Rail onOpenChange={onOpenChange} />);
+		expect(trigger().props.accessibilityActions).toEqual([{ name: "increment" }, { name: "decrement" }]);
+		await fireEvent(trigger(), "accessibilityTap");
+		expect(onOpenChange).toHaveBeenLastCalledWith(true);
+		await fireEvent(trigger(), "accessibilityTap");
+		expect(onOpenChange).toHaveBeenLastCalledWith(false);
+	});
+
+	test("Android: a double-tap reaches it through `activate`", async () => {
+		setPlatform("android");
+		const onOpenChange = jest.fn();
+		await renderWithProviders(<Rail onOpenChange={onOpenChange} />);
+		expect(trigger().props.accessibilityActions).toContainEqual({ name: "activate" });
+		await activate(trigger());
+		expect(onOpenChange).toHaveBeenCalledWith(true);
 	});
 });

@@ -18,9 +18,6 @@ import { $ } from "bun";
 
 const ROUTES = "dlc-ui-playground://native-modals";
 
-/** How far the toast's action sits in from its trailing edge, in points. iOS reads the card as one element. */
-const TOAST_ACTION_INSET = 74;
-
 /** Most of the screen's width, in each platform's units: points on iOS, pixels on Android. */
 const SWIPE_DISTANCE = { android: 800, ios: 330 } as const;
 
@@ -121,22 +118,13 @@ async function open(screen: Screen, device: Device, trigger: string, overlay: Lo
 	await expectDrawn(before, await device.screenshot(`after-${trigger}`), box, SCREENSHOT_SCALE[device.os]);
 }
 
-/** On iOS the card is one element, named with its buttons; on Android its title is the element. */
-function toastCard(screen: Screen, device: Device): Locator {
-	return device.isIOS ? screen.getByLabel(/^Archived, /).first() : screen.getByText("Archived").first();
+/** The toast by its message. Its action and close button are elements of their own. */
+function toastCard(screen: Screen): Locator {
+	return screen.getByText("Archived").first();
 }
 
 async function pressToastAction(screen: Screen, device: Device): Promise<void> {
-	if (device.isAndroid) {
-		await touch(screen, device, screen.getByText("Undo").first());
-		return;
-	}
-	const card = toastCard(screen, device);
-	await card.waitFor();
-	await device.settle();
-	const box = await card.boundingBox();
-	if (box === null) throw new Error("no toast");
-	await screen.tapAt({ x: box.x + box.width - TOAST_ACTION_INSET, y: box.y + box.height / 2 });
+	await touch(screen, device, screen.getByText("Undo").first());
 }
 
 for (const { name, hasHost } of PRESENTATIONS) {
@@ -248,14 +236,14 @@ for (const { name, hasHost } of PRESENTATIONS) {
 		});
 
 		test("a toast, by its action and by a swipe", async ({ device, screen }) => {
-			await open(screen, device, id("open-toast"), toastCard(screen, device));
+			await open(screen, device, id("open-toast"), toastCard(screen));
 			await pressToastAction(screen, device);
 			await pressed(screen, "toast-action");
-			await expect(toastCard(screen, device)).toHaveCount(0);
+			await expect(toastCard(screen)).toHaveCount(0);
 
-			await open(screen, device, id("open-toast"), toastCard(screen, device));
+			await open(screen, device, id("open-toast"), toastCard(screen));
 			await device.settle();
-			const card = await toastCard(screen, device).boundingBox();
+			const card = await toastCard(screen).boundingBox();
 			if (card === null) throw new Error("no toast");
 			const y = card.y + card.height / 2;
 			await screen.swipe({
@@ -263,7 +251,7 @@ for (const { name, hasHost } of PRESENTATIONS) {
 				from: { x: card.x + 60, y },
 				to: { x: card.x + SWIPE_DISTANCE[device.os], y },
 			});
-			await expect(toastCard(screen, device)).toHaveCount(0, { timeout: 2500 });
+			await expect(toastCard(screen)).toHaveCount(0, { timeout: 2500 });
 		});
 
 		test("a toast over a React Native Modal", async ({ device, screen }) => {
@@ -273,7 +261,7 @@ for (const { name, hasHost } of PRESENTATIONS) {
 			await expect(screen.getByTestId(id("sheet-action"))).toBeHidden();
 
 			await open(screen, device, id("open-rn-modal"), screen.getByTestId(id("rn-modal-toast")));
-			await open(screen, device, id("rn-modal-toast"), toastCard(screen, device));
+			await open(screen, device, id("rn-modal-toast"), toastCard(screen));
 			await pressToastAction(screen, device);
 			await expect(screen.getByTestId(id("rn-modal-last"))).toHaveText("toast-action");
 			await touch(screen, device, screen.getByTestId(id("rn-modal-close")));
@@ -281,21 +269,21 @@ for (const { name, hasHost } of PRESENTATIONS) {
 		});
 
 		test("a toast over an open image viewer", async ({ device, screen }) => {
-			await open(screen, device, id("open-viewer"), toastCard(screen, device));
+			await open(screen, device, id("open-viewer"), toastCard(screen));
 			await pressToastAction(screen, device);
-			await expect(toastCard(screen, device)).toHaveCount(0);
+			await expect(toastCard(screen)).toHaveCount(0);
 			await touch(screen, device, screen.getByTestId("image-viewer-close"));
 			await pressed(screen, "toast-action");
 		});
 
 		// Last, since it leaves the screen.
 		test("a toast that outlives its screen", async ({ device, screen }) => {
-			await open(screen, device, id("open-toast"), toastCard(screen, device));
+			await open(screen, device, id("open-toast"), toastCard(screen));
 			await touch(screen, device, screen.getByTestId(id("back")));
 			await expect(screen.getByTestId(id("title"))).toBeHidden();
-			await expect(toastCard(screen, device)).toBeVisible();
+			await expect(toastCard(screen)).toBeVisible();
 			await pressToastAction(screen, device);
-			await expect(toastCard(screen, device)).toHaveCount(0);
+			await expect(toastCard(screen)).toHaveCount(0);
 		});
 	});
 }

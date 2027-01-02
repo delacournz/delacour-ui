@@ -205,6 +205,10 @@ Drawing is a pointer task; the goal is operable and honest, not equivalent.
   reverse and reset — offered only while there is a mark and the sketch is not
   disabled (`resolveSketchAccessibilityActions`). Drawing by touch exploration is not supported; an
   accessibility-critical flow should offer another input path.
+- **A double-tap never draws.** Unanswered, both platforms turn it into a touch at the centre,
+  which left a dot. `wireActivation` answers and drops it ([`Pressable`](../pressable/AGENTS.md)). Held, the
+  second tap passes through and draws, so the dropped `activate` is labelled (`drawAction`): TalkBack
+  says "Double-tap to draw, keeping your finger down", not "Double-tap to activate".
 - **The canvas is one merged stop and its `children` are decorative** (an image
   being annotated, an empty-state hint): a `Pressable` or other control composed
   into `Sketch.Canvas` is unreachable, and development warns once

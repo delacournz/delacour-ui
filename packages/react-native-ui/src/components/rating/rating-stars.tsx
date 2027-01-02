@@ -5,6 +5,7 @@ import { useSharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { useThemeColor } from "../../hooks/use-theme-color";
 import { playHaptic } from "../pressable";
+import { wireActivation } from "../pressable/wire-activation";
 import { useRatingPart } from "./rating.context";
 import {
 	describeRating,
@@ -173,14 +174,17 @@ export function RatingStars({ className, onLayout, ...props }: RatingStarsProps)
 	return (
 		<GestureDetector gesture={gesture}>
 			<View
-				accessibilityActions={isReadOnly ? undefined : ACCESSIBILITY_ACTIONS}
 				accessibilityLabel={labels.name}
 				accessibilityRole={isReadOnly ? "image" : "adjustable"}
 				accessibilityState={{ disabled: isDisabled }}
 				accessibilityValue={{ max: count, min: 0, now: value, text: describeRating(value, count, labels) }}
 				accessible
 				className={slots.stars({ className })}
-				onAccessibilityAction={handleAccessibilityAction}
+				{...wireActivation({
+					actions: isReadOnly ? undefined : ACCESSIBILITY_ACTIONS,
+					isWired: isInteractive,
+					onAction: handleAccessibilityAction,
+				})}
 				onLayout={handleLayout}
 				{...props}
 			>

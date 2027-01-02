@@ -113,4 +113,31 @@ describe("the font families", () => {
 			}
 		}
 	});
+
+	// React Native on Android looks a named system family up as regular or bold
+	// only, so `"sans-serif"` drew every `font-medium` and `font-semibold` label at
+	// regular. With no family the system font takes the numeric weight.
+	test("Android names no family for body and heading text", () => {
+		const android = variantDeclarations("android");
+		expect(android.get("--font-sans")).toBe("var(--font-platform-default)");
+		expect(android.get("--font-heading")).toBe("var(--font-platform-default)");
+		// A generic face has no other name to reach it by, so these keep the limit.
+		expect(android.get("--font-serif")).toBe('"serif"');
+		expect(android.get("--font-mono")).toBe('"monospace"');
+	});
+
+	// Uniwind resolves a reference to nothing to `undefined`, so no `fontFamily`
+	// is set. Declaring it, even as `initial` or empty, would put that text in one.
+	test("nothing declares the name Android refers to", () => {
+		expect(`${THEME_CSS}${TOKENS_CSS}`).not.toMatch(/--font-platform-default\s*:/);
+	});
+
+	test("iOS keeps the families it had", () => {
+		expect(Object.fromEntries(variantDeclarations("ios"))).toEqual({
+			"--font-heading": '"System"',
+			"--font-mono": '"Menlo"',
+			"--font-sans": '"System"',
+			"--font-serif": '"Georgia"',
+		});
+	});
 });

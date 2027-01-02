@@ -265,6 +265,7 @@ export function Pressable({
 	});
 
 	const longPress = useLongPressGesture({
+		testID: props.testID ? `${props.testID}-longpress` : undefined,
 		enabled: interactive && onLongPress !== undefined,
 		shouldCancelWhenOutside: cancelsOutside,
 		maxDistance: longPressMaxDistance,

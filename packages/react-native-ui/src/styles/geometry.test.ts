@@ -84,6 +84,7 @@ describe("the geometry block", () => {
 			"--spacing-screen-gutter",
 			...(["sm", "md", "lg"] as const).map((step) => `--spacing-chart-${step}`),
 			...(["sm", "md", "lg"] as const).map((step) => `--spacing-fab-${step}`),
+			...(["sm", "md", "lg"] as const).flatMap((step) => [`--spacing-number-pad-${step}`, `--text-number-pad-${step}`]),
 		];
 
 		expect(required.filter((name) => !NATIVE.has(name))).toEqual([]);

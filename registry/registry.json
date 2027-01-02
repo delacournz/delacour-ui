@@ -3108,6 +3108,65 @@
 			]
 		},
 		{
+			"name": "number-pad",
+			"type": "registry:ui",
+			"title": "Number Pad",
+			"description": "A pad of digits: a dialler, a PIN entry or an amount, with letters, alternates and hold-to-delete.",
+			"categories": [
+				"forms"
+			],
+			"registryDependencies": [
+				"icon",
+				"icons",
+				"labels",
+				"pressable",
+				"text",
+				"tv",
+				"use-announce",
+				"use-controllable-state",
+				"use-labels"
+			],
+			"dependencies": [
+				"tailwind-variants"
+			],
+			"expoDependencies": [
+				"react-native-gesture-handler",
+				"react-native-reanimated",
+				"react-native-worklets"
+			],
+			"devDependencies": [],
+			"files": [
+				"ui/number-pad/AGENTS.md",
+				"ui/number-pad/index.ts",
+				"ui/number-pad/number-pad-action.tsx",
+				"ui/number-pad/number-pad-backspace.tsx",
+				"ui/number-pad/number-pad-hardware-field.tsx",
+				"ui/number-pad/number-pad-key.tsx",
+				"ui/number-pad/number-pad-keys.tsx",
+				"ui/number-pad/number-pad-row.tsx",
+				"ui/number-pad/number-pad-spacer.tsx",
+				"ui/number-pad/number-pad-value.tsx",
+				"ui/number-pad/number-pad.context.tsx",
+				"ui/number-pad/number-pad.editing.ts",
+				"ui/number-pad/number-pad.tsx",
+				"ui/number-pad/number-pad.variants.ts",
+				"ui/number-pad/use-key-repeat.ts"
+			],
+			"testRegistryDependencies": [
+				"styles"
+			],
+			"testDependencies": [
+				"@types/bun"
+			],
+			"renderTestRegistryDependencies": [
+				"test-kit"
+			],
+			"renderTestDependencies": [
+				"@jest/globals",
+				"@testing-library/react-native"
+			]
+		},
+		{
 			"name": "otp-input",
 			"type": "registry:ui",
 			"title": "OTP Input",

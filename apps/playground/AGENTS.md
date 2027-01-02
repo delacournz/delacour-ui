@@ -747,6 +747,7 @@ disabled one, that a list opens where it should, that a `Textarea` grows with it
 | `src/app/e2e/scrim.tsx`, `src/lib/scrim-fixture.ts` | The scrim fixture: a row that counts its presses under a clear sheet overlay, a clear dialog scrim or a popover |
 | `e2e/components/scrim.e2e.ts` | A tap on a clear scrim never reaches the row behind. Run it on Android, where Gesture Handler does its own search for the view under a touch |
 | `src/app/e2e/press.tsx`, `src/lib/press-fixture.ts`, `e2e/components/press.e2e.ts` | The same three for `Pressable`: retention, its bound, and `fireOn`, each beside a default key given the same drag |
+| `src/app/e2e/number-pad.tsx`, `src/lib/number-pad-fixture.ts`, `e2e/components/number-pad.e2e.ts` | The same three for `NumberPad`: roll-off, press-in, the held `0`, and the backspace's repeat and clear |
 
 A second spec, `form-sheet`, presents the sheets of `/screen/form-sheet` and checks that a `Screen` fills each one. It
 opens the list and taps a row: a link straight to a sheet makes it the first route of its stack, which the navigator

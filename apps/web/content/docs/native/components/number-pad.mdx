@@ -1,0 +1,264 @@
+---
+title: NumberPad
+description: A pad of digits on the screen — a dialler, a PIN entry or an amount.
+icon: Grid3x3
+---
+
+<Preview id="number-pad/dialler" title={null} />
+
+## Installation
+
+<ComponentInstall name="number-pad" />
+
+## Usage
+
+```tsx title="app/index.tsx"
+import { NumberPad } from "@/components/ui/number-pad";
+import { useState } from "react";
+import { View } from "react-native";
+
+export default function Example() {
+  const [code, setCode] = useState("");
+
+  return (
+    <View className="flex-1 items-center justify-center p-4">
+      <NumberPad maxLength={6} onValueChange={setCode} value={code}>
+        <NumberPad.Value placeholder="Enter a code" />
+        <NumberPad.Keys />
+      </NumberPad>
+    </View>
+  );
+}
+```
+
+The value is a string, because `007` and `+64` are both things people type. Leave `value` out and the
+pad holds its own, starting from `defaultValue`.
+
+For a quantity with bounds and steps use [NumberInput](/docs/native/components/number-input). For a
+one-time code typed on the system keyboard, with autofill, use
+[OtpInput](/docs/native/components/otp-input).
+
+## Layouts
+
+`layout="numeric"`, the default, ends in a gap, `0` and a backspace. `layout="phone"` ends in `*`, `0`
+and `#`, puts the letters under the digits, and types `+` when `0` is held.
+
+```tsx
+<NumberPad />
+<NumberPad layout="phone" />
+```
+
+A phone pad has no backspace of its own. Give it one in a row underneath, as the dialler above does.
+
+## Custom keys
+
+Pass rows of parts for any other arrangement. A key types its `value`, which can be a point or
+several characters such as `00`.
+
+<Preview id="number-pad/amount-entry" />
+
+```tsx
+<NumberPad shape="fill" value={amount} onValueChange={(next) => isAmount(next) && setAmount(next)}>
+  <NumberPad.Value format={group} placeholder="0.00" />
+  <NumberPad.Row>
+    <NumberPad.Key value="1" />
+    <NumberPad.Key value="2" />
+    <NumberPad.Key value="3" />
+  </NumberPad.Row>
+  <NumberPad.Row>
+    <NumberPad.Key value="4" />
+    <NumberPad.Key value="5" />
+    <NumberPad.Key value="6" />
+  </NumberPad.Row>
+  <NumberPad.Row>
+    <NumberPad.Key value="7" />
+    <NumberPad.Key value="8" />
+    <NumberPad.Key value="9" />
+  </NumberPad.Row>
+  <NumberPad.Row>
+    <NumberPad.Key value="." />
+    <NumberPad.Key value="0" />
+    <NumberPad.Backspace />
+  </NumberPad.Row>
+</NumberPad>
+```
+
+A controlled pad shows only what you store. To refuse an edit, a second point say, leave the state
+alone; the next key starts from the value you kept.
+
+`sublabel` is the line under the digit. `alternate` is what holding the key types instead:
+
+```tsx
+<NumberPad.Key alternate="+" sublabel="+" value="0" />
+```
+
+`NumberPad.Action` is a place for a key that does something other than type. `NumberPad.Spacer` is an
+empty one, which keeps its neighbours in their columns.
+
+## PIN entry
+
+`isMasked` keeps the digits off the screen and out of a screen reader's speech: the value is drawn as
+marks and announced as "2 of 4 digits entered". `NumberPad.Value` draws the marks. For dots of your own,
+read the pad with `useNumberPad()`:
+
+<Preview id="number-pad/pin-entry" />
+
+```tsx
+function PinDots() {
+  const { value } = useNumberPad();
+  return (
+    <View className="flex-row gap-4">
+      {[0, 1, 2, 3].map((place) => (
+        <View
+          className={place < value.length ? "size-3 rounded-full bg-foreground" : "size-3 rounded-full bg-border"}
+          key={place}
+        />
+      ))}
+    </View>
+  );
+}
+```
+
+## When a key types
+
+A key keeps its press when the finger rolls off it, up to 80 points, because a fast thumb lands on the
+edge of a key more often than its middle. Dragged further, it types nothing.
+
+It types on release by default. `fireOn="pressIn"` types as the finger lands, which is what a dialler or
+a menu on a call should feel like. A press-in cannot be taken back and fires at the start of a scroll,
+so keep it for a pad outside a scrollable. An action always waits for the release.
+
+`onKeyPress` reports every key, even when `maxLength` has refused it, which is what a tone needs:
+
+```tsx
+<NumberPad fireOn="pressIn" onKeyPress={sendTone} />
+```
+
+With `fireOn="pressIn"`, holding `0` for its `+` reports `0` and then `+`, and the `+` replaces the `0` in
+the value. Leave `alternate` off where only the first should count.
+
+## Backspace
+
+Pressing it deletes one character. Held, it repeats after 400ms, every 90ms, and clears the value at
+about 1.3 seconds. With nothing to delete it is disabled.
+
+## Hardware keyboards
+
+A connected keyboard types into the pad: the characters it has keys for, and Backspace. The pad takes
+keyboard focus when it mounts and when any of its keys is pressed, from another pad too, unless a text
+field has it. A pad that mounts disabled takes it when it is first enabled; one that is enabled again takes it
+only when nothing has it. The on-screen keyboard stays down. `hardwareKeyboard="off"` turns it off.
+
+## Sizes, shapes and materials
+
+<Preview id="number-pad/sizes" />
+
+`shape="fill"` shares the width of the row between its keys; `circle` is the default.
+
+<Preview id="number-pad/variants-and-materials" />
+
+```tsx
+<NumberPad size="lg" />
+<NumberPad material="etched" variant="outline" />
+<NumberPad shape="fill" />
+```
+
+The key sizes are the `--spacing-number-pad-*` tokens and the digits `--text-number-pad-*`.
+
+## Accessibility
+
+Each key is a button named by its digit and its letters, "2, A B C", with symbols by name. A key with an
+alternate offers it as an action, "Type plus", since a hold means nothing to a screen reader. The
+backspace is "Delete", with a second action, "Clear".
+
+The value is announced politely as it changes, one character at a time. `announce={false}` turns that
+off. Every string can be translated through `labels`, or for the whole app through
+`DelacourProvider`.
+
+A key's text follows the system text size up to 1.2 times, the most that fits. The digits start at 24
+points.
+
+## API Reference
+
+### Anatomy
+
+| Part | What it is |
+| --- | --- |
+| `NumberPad` | Owns the value. With no children, draws `NumberPad.Keys` |
+| `NumberPad.Keys` | The keys of the pad's `layout` |
+| `NumberPad.Row` | One row, always left to right |
+| `NumberPad.Key` | A key that types |
+| `NumberPad.Backspace` | Deletes, repeats while held, then clears |
+| `NumberPad.Action` | A key that does something else |
+| `NumberPad.Spacer` | An empty place the size of a key |
+| `NumberPad.Value` | What has been typed, on one line |
+
+### NumberPad
+
+<TypeTable
+  type={{
+    value: { type: "string", description: 'Controlled value. "" is empty.' },
+    defaultValue: { type: "string", default: '""' },
+    onValueChange: { type: "(value: string) => void" },
+    maxLength: { type: "number", description: "A key past it is refused." },
+    onKeyPress: { type: "(key: string) => void", description: "Fires for every key that types, even when the value is full." },
+    layout: { type: '"phone" | "numeric"', default: '"numeric"' },
+    size: { type: '"sm" | "md" | "lg"', default: '"md"' },
+    shape: { type: '"circle" | "fill"', default: '"circle"' },
+    variant: { type: '"secondary" | "outline" | "ghost"', default: '"secondary"' },
+    material: { type: '"flat" | "etched"', default: '"flat"' },
+    fireOn: { type: '"release" | "pressIn"', default: '"release"' },
+    haptic: { type: "false | HapticFeedback", default: '"selection"' },
+    isDisabled: { type: "boolean", default: "false" },
+    isMasked: { type: "boolean", default: "false", description: "Draws marks and announces a count." },
+    announce: { type: "boolean", default: "true" },
+    hardwareKeyboard: { type: '"auto" | "off"', default: '"auto"' },
+    labels: { type: "Partial<NumberPadLabels>", description: "The strings it speaks." },
+    testID: { type: "string", description: "Keys derive theirs: pin gives pin-5 and pin-backspace." },
+    className: { type: "string" },
+    children: { type: "ReactNode", description: "A custom anatomy." },
+  }}
+/>
+
+### NumberPad.Key
+
+<TypeTable
+  type={{
+    value: { type: "string", description: "What it types.", required: true },
+    sublabel: { type: "string", description: "The line under the digit. An empty string keeps the line." },
+    alternate: { type: "string", description: "What holding it types instead." },
+    variant: { type: '"secondary" | "outline" | "ghost"', description: "Defaults to the pad's." },
+    isDisabled: { type: "boolean", default: "false" },
+    accessibilityLabel: { type: "string", description: "Defaults to the digit and its letters." },
+    children: { type: "ReactNode", description: "Replaces the drawn digit and letters." },
+    className: { type: "string" },
+    testID: { type: "string" },
+  }}
+/>
+
+### NumberPad.Backspace
+
+Takes `variant` (default `ghost`), `isDisabled`, `accessibilityLabel` (default "Delete"), `children` to
+replace the glyph, `className` and `testID`.
+
+### NumberPad.Action
+
+Takes `Pressable`'s props, less the ones that decide when a press counts. `accessibilityLabel` is
+required. `variant` adds `primary` and `destructive` to the pad's three.
+
+### NumberPad.Value
+
+Takes `Text`'s props, and:
+
+<TypeTable
+  type={{
+    placeholder: { type: "string", description: "Shown while empty." },
+    format: { type: "(value: string) => string", description: "How the value is drawn. Not called on a masked pad." },
+  }}
+/>
+
+### useNumberPad
+
+Returns `value`, `displayValue`, `maxLength`, `layout`, `size`, `variant`, `material`, `shape`,
+`isDisabled`, `isMasked`, `pressKey(key)`, `deleteLast()` and `clear()`. Throws outside a `NumberPad`;
+`useNumberPadContext()` returns `null` instead.

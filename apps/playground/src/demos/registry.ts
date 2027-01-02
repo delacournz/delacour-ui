@@ -500,6 +500,13 @@ import * as demo_number_input_decimal_step from "./number-input/decimal-step";
 import * as demo_number_input_hold_to_repeat from "./number-input/hold-to-repeat";
 import * as demo_number_input_in_field from "./number-input/in-field";
 import * as demo_number_input_sizes_variants from "./number-input/sizes-variants";
+import * as demo_number_pad_amount_entry from "./number-pad/amount-entry";
+import * as demo_number_pad_dialler from "./number-pad/dialler";
+import * as demo_number_pad_in_call_tones from "./number-pad/in-call-tones";
+import * as demo_number_pad_pin_entry from "./number-pad/pin-entry";
+import * as demo_number_pad_sizes from "./number-pad/sizes";
+import * as demo_number_pad_states from "./number-pad/states";
+import * as demo_number_pad_variants_and_materials from "./number-pad/variants-and-materials";
 import * as demo_otp_input_alphanumeric from "./otp-input/alphanumeric";
 import * as demo_otp_input_basic from "./otp-input/basic";
 import * as demo_otp_input_in_field from "./otp-input/in-field";
@@ -1382,6 +1389,13 @@ export const DEMOS = {
 	"number-input/hold-to-repeat": demo_number_input_hold_to_repeat,
 	"number-input/in-field": demo_number_input_in_field,
 	"number-input/sizes-variants": demo_number_input_sizes_variants,
+	"number-pad/amount-entry": demo_number_pad_amount_entry,
+	"number-pad/dialler": demo_number_pad_dialler,
+	"number-pad/in-call-tones": demo_number_pad_in_call_tones,
+	"number-pad/pin-entry": demo_number_pad_pin_entry,
+	"number-pad/sizes": demo_number_pad_sizes,
+	"number-pad/states": demo_number_pad_states,
+	"number-pad/variants-and-materials": demo_number_pad_variants_and_materials,
 	"otp-input/alphanumeric": demo_otp_input_alphanumeric,
 	"otp-input/basic": demo_otp_input_basic,
 	"otp-input/in-field": demo_otp_input_in_field,

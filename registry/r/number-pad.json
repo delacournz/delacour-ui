@@ -1,0 +1,270 @@
+{
+	"$schema": "https://raw.githubusercontent.com/delacournz/delacour-ui/main/registry/item.schema.json",
+	"name": "number-pad",
+	"type": "registry:ui",
+	"title": "Number Pad",
+	"description": "A pad of digits: a dialler, a PIN entry or an amount, with letters, alternates and hold-to-delete.",
+	"categories": [
+		"forms"
+	],
+	"registryDependencies": [
+		"icon",
+		"icons",
+		"labels",
+		"pressable",
+		"text",
+		"tv",
+		"use-announce",
+		"use-controllable-state",
+		"use-labels"
+	],
+	"dependencies": [
+		"tailwind-variants"
+	],
+	"expoDependencies": [
+		"react-native-gesture-handler",
+		"react-native-reanimated",
+		"react-native-worklets"
+	],
+	"devDependencies": [],
+	"files": [
+		{
+			"path": "packages/react-native-ui/src/components/number-pad/AGENTS.md",
+			"target": "number-pad/AGENTS.md",
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "@delacour/react-native-ui/number-pad",
+					"to": "@registry/ui/number-pad"
+				}
+			]
+		},
+		{
+			"path": "packages/react-native-ui/src/components/number-pad/index.ts",
+			"target": "number-pad/index.ts",
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../lib/labels",
+					"to": "@registry/lib/labels"
+				}
+			]
+		},
+		{
+			"path": "packages/react-native-ui/src/components/number-pad/number-pad-action.tsx",
+			"target": "number-pad/number-pad-action.tsx",
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../icon",
+					"to": "@registry/ui/icon"
+				},
+				{
+					"from": "../pressable",
+					"to": "@registry/ui/pressable"
+				},
+				{
+					"from": "../text",
+					"to": "@registry/ui/text"
+				},
+				{
+					"from": "../text/text.context",
+					"to": "@registry/ui/text/text.context"
+				}
+			]
+		},
+		{
+			"path": "packages/react-native-ui/src/components/number-pad/number-pad-backspace.tsx",
+			"target": "number-pad/number-pad-backspace.tsx",
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../icons/central",
+					"to": "@registry/icons/central"
+				},
+				{
+					"from": "../icon",
+					"to": "@registry/ui/icon"
+				},
+				{
+					"from": "../pressable",
+					"to": "@registry/ui/pressable"
+				}
+			]
+		},
+		{
+			"path": "packages/react-native-ui/src/components/number-pad/number-pad-hardware-field.tsx",
+			"target": "number-pad/number-pad-hardware-field.tsx",
+			"namespace": "ui"
+		},
+		{
+			"path": "packages/react-native-ui/src/components/number-pad/number-pad-key.tsx",
+			"target": "number-pad/number-pad-key.tsx",
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../icon",
+					"to": "@registry/ui/icon"
+				},
+				{
+					"from": "../pressable",
+					"to": "@registry/ui/pressable"
+				},
+				{
+					"from": "../text",
+					"to": "@registry/ui/text"
+				}
+			]
+		},
+		{
+			"path": "packages/react-native-ui/src/components/number-pad/number-pad-keys.tsx",
+			"target": "number-pad/number-pad-keys.tsx",
+			"namespace": "ui"
+		},
+		{
+			"path": "packages/react-native-ui/src/components/number-pad/number-pad-row.tsx",
+			"target": "number-pad/number-pad-row.tsx",
+			"namespace": "ui"
+		},
+		{
+			"path": "packages/react-native-ui/src/components/number-pad/number-pad-spacer.tsx",
+			"target": "number-pad/number-pad-spacer.tsx",
+			"namespace": "ui"
+		},
+		{
+			"path": "packages/react-native-ui/src/components/number-pad/number-pad-value.tsx",
+			"target": "number-pad/number-pad-value.tsx",
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../text",
+					"to": "@registry/ui/text"
+				}
+			]
+		},
+		{
+			"path": "packages/react-native-ui/src/components/number-pad/number-pad.context.tsx",
+			"target": "number-pad/number-pad.context.tsx",
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../lib/labels",
+					"to": "@registry/lib/labels"
+				},
+				{
+					"from": "../pressable",
+					"to": "@registry/ui/pressable"
+				}
+			]
+		},
+		{
+			"path": "packages/react-native-ui/src/components/number-pad/number-pad.editing.ts",
+			"target": "number-pad/number-pad.editing.ts",
+			"namespace": "ui"
+		},
+		{
+			"path": "packages/react-native-ui/src/components/number-pad/number-pad.tsx",
+			"target": "number-pad/number-pad.tsx",
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../hooks/use-announce",
+					"to": "@registry/hooks/use-announce"
+				},
+				{
+					"from": "../../hooks/use-controllable-state",
+					"to": "@registry/hooks/use-controllable-state"
+				},
+				{
+					"from": "../../hooks/use-labels",
+					"to": "@registry/hooks/use-labels"
+				},
+				{
+					"from": "../../lib/labels",
+					"to": "@registry/lib/labels"
+				},
+				{
+					"from": "../pressable",
+					"to": "@registry/ui/pressable"
+				}
+			]
+		},
+		{
+			"path": "packages/react-native-ui/src/components/number-pad/number-pad.variants.ts",
+			"target": "number-pad/number-pad.variants.ts",
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../lib/tv",
+					"to": "@registry/lib/tv"
+				},
+				{
+					"from": "../pressable/pressable.variants",
+					"to": "@registry/ui/pressable/pressable.variants"
+				}
+			]
+		},
+		{
+			"path": "packages/react-native-ui/src/components/number-pad/use-key-repeat.ts",
+			"target": "number-pad/use-key-repeat.ts",
+			"namespace": "ui"
+		}
+	],
+	"tests": [
+		{
+			"path": "packages/react-native-ui/src/components/number-pad/number-pad.editing.test.ts",
+			"target": "number-pad/number-pad.editing.test.ts",
+			"namespace": "ui"
+		},
+		{
+			"path": "packages/react-native-ui/src/components/number-pad/number-pad.variants.test.ts",
+			"target": "number-pad/number-pad.variants.test.ts",
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../styles/theme-tokens.test",
+					"to": "@registry/styles/theme-tokens.test"
+				}
+			]
+		}
+	],
+	"testRegistryDependencies": [
+		"styles"
+	],
+	"testDependencies": [
+		"@types/bun"
+	],
+	"renderTests": [
+		{
+			"path": "packages/react-native-ui/src/components/number-pad/number-pad.render.test.tsx",
+			"target": "number-pad/number-pad.render.test.tsx",
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../hooks/use-announce",
+					"to": "@registry/hooks/use-announce"
+				},
+				{
+					"from": "../../hooks/use-labels",
+					"to": "@registry/hooks/use-labels"
+				},
+				{
+					"from": "../../test/render",
+					"to": "@registry/lib/test/render"
+				}
+			]
+		},
+		{
+			"path": "packages/react-native-ui/src/components/number-pad/use-key-repeat.render.test.tsx",
+			"target": "number-pad/use-key-repeat.render.test.tsx",
+			"namespace": "ui"
+		}
+	],
+	"renderTestRegistryDependencies": [
+		"test-kit"
+	],
+	"renderTestDependencies": [
+		"@jest/globals",
+		"@testing-library/react-native"
+	]
+}

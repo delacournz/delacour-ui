@@ -19,13 +19,15 @@ const MAX_DRAGS = 12;
 /**
  * Opens the list, presents the sheet from it, and checks a sheet is what came up. A navigator draws the first route of
  * its stack as a card whatever its `presentation`, so a link straight to a sheet shows none of this.
+ * The link waits for the home screen: one sent while the app is still starting is lost.
  */
 async function openSheet(
-	{ app, device, screen }: { app: Pick<App, "open">; device: Pick<Device, "settle">; screen: Screen },
+	{ app, device, screen }: { app: Pick<App, "open">; device: Pick<Device, "openLink" | "settle">; screen: Screen },
 	name: string
 ): Promise<void> {
 	const row = screen.getByTestId(`folder-index-/screen/form-sheet/${name}`);
-	await app.open({ url: `${SCHEME}://screen/form-sheet`, wait: { timeout: 30_000, until: row } });
+	await app.open({ wait: { timeout: 60_000, until: screen.getByTestId("theme-toggle") } });
+	await device.openLink(`${SCHEME}://screen/form-sheet`, { until: row, waitMs: 20_000 });
 	await row.tap();
 	await expect(screen.getByTestId("form-sheet-done")).toBeVisible();
 	await device.settle();

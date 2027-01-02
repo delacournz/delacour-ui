@@ -22,8 +22,10 @@ function, and it runs on the JS thread once per config change.
 the shared state, schedules `onAnimate` on JS, and hands `base` to the spring
 or the timing. The completion callback settles only on `finished === true`:
 a cancelled animation is someone else's now, and settling it would report an
-index the sheet never reached. Settling writes `currentIndex` and schedules
-`onSettle`.
+index the sheet never reached. Settling writes `currentIndex` — the index the
+animation began with, since the snap points may have moved under it — schedules
+`onSettle`, and marks the sheet idle last, because going idle is what sends it
+on to a snap point that moved (`state/AGENTS.md`).
 
 `jumpTo` is `animateTo` without the motion — `forceClose`, a container resize,
 `animateOnMount: false`.

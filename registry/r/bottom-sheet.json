@@ -375,6 +375,25 @@
 	],
 	"renderTests": [
 		{
+			"path": "packages/react-native-ui/src/components/bottom-sheet/bottom-sheet-resize.render.test.tsx",
+			"target": "bottom-sheet/bottom-sheet-resize.render.test.tsx",
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../test/render",
+					"to": "@registry/lib/test/render"
+				},
+				{
+					"from": "../overlay",
+					"to": "@registry/ui/overlay"
+				},
+				{
+					"from": "../text",
+					"to": "@registry/ui/text"
+				}
+			]
+		},
+		{
 			"path": "packages/react-native-ui/src/components/bottom-sheet/bottom-sheet.render.test.tsx",
 			"target": "bottom-sheet/bottom-sheet.render.test.tsx",
 			"namespace": "ui",

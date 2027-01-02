@@ -41,7 +41,7 @@ intent's `id` and on `layoutReady` runs `resolveIntent` from the core and calls
 measurement to decide whether it may.
 
 The resolver is told the sheet's **effective** index: the settled one, or the
-running animation's target. Without that a `close()` during the open animation
+one the running animation is going to (`animIndex`). Without that a `close()` during the open animation
 would see a closed sheet, resolve to nothing, and let the sheet finish opening.
 
 It is also told whether a close animation is running (`closing`). Mid-close
@@ -58,6 +58,20 @@ the list changes with the sheet idle and open, the sheet animates to the same
 index in the new list — dynamic content growing, a `snapPoints` change. When
 the container changed, it jumps there instead: a rotation is not something to
 animate through. Neither runs while a gesture or an animation owns `base`.
+
+A list that changes during an animation is caught up with when the animation
+settles: the same reaction sees the sheet go idle and animates to the same
+index in the new list. Without that, content that grew while the sheet opened
+stayed cut off at the old height. It applies only when the animation was going
+to a snap point (`animToSnapPoint`): a `snapToPosition` height or a
+`fillParent` is not one, and growth during that animation leaves it where it
+was sent. Growth after it has settled still moves the sheet to a snap point,
+through the idle path above.
+
+`animIndex` is recorded when the animation begins and never worked out from
+`animTarget` afterwards. The old height on the new list is a different index,
+and under half the new lowest snap point it rounds to `-1`: an opening sheet
+whose content more than doubled reported itself closed and unmounted.
 
 ## Why the config is one shared value
 

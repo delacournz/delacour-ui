@@ -33,6 +33,8 @@ export function useSheetState(snapPoints: readonly SnapPointSpec[], config: Shee
 	const animStatus = useSharedValue<AnimStatus>(ANIM_STATUS.IDLE);
 	const animSource = useSharedValue<AnimationSource>("mount");
 	const animTarget = useSharedValue(0);
+	const animIndex = useSharedValue(CLOSED_INDEX);
+	const animToSnapPoint = useSharedValue(false);
 	const gestureSource = useSharedValue<(typeof GESTURE_SOURCE)[keyof typeof GESTURE_SOURCE]>(GESTURE_SOURCE.NONE);
 	const scrollOffsetY = useSharedValue(0);
 	const scrollLockedAt = useSharedValue(0);
@@ -120,6 +122,8 @@ export function useSheetState(snapPoints: readonly SnapPointSpec[], config: Shee
 			animStatus,
 			animSource,
 			animTarget,
+			animIndex,
+			animToSnapPoint,
 			gestureSource,
 			scrollOffsetY,
 			scrollLockedAt,
@@ -144,6 +148,8 @@ export function useSheetState(snapPoints: readonly SnapPointSpec[], config: Shee
 			animStatus,
 			animSource,
 			animTarget,
+			animIndex,
+			animToSnapPoint,
 			gestureSource,
 			scrollOffsetY,
 			scrollLockedAt,

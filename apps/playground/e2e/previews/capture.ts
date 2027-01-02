@@ -442,20 +442,24 @@ async function captureClip(
 	target: { crop: CropRect; poster: string; size: { width: number; height: number }; video: string; window: Window }
 ): Promise<Captured> {
 	const raw = join(dirname(target.video), `.${planned.sourceHash}.raw.mp4`);
-	const recording = await startRecording(fixtures.device, udid(), raw);
 	try {
-		await sleep(planned.leadMs);
-		await flow(makeFlow(fixtures, target.window));
-		await sleep(planned.tailMs);
-	} finally {
-		// Always stop: a recorder left running holds the simulator's single slot
-		// and every later clip fails on "a recording is already running".
-		await recording.stop();
-	}
+		const recording = await startRecording(fixtures.device, udid(), raw);
+		try {
+			await sleep(planned.leadMs);
+			await flow(makeFlow(fixtures, target.window));
+			await sleep(planned.tailMs);
+		} finally {
+			// Always stop: a recorder left running holds the simulator's single slot
+			// and every later clip fails on "a recording is already running".
+			await recording.stop();
+		}
 
-	await encodeVideo(raw, target.video, target.crop, target.size);
-	await extractPoster(target.video, target.poster);
-	await rm(raw, { force: true });
+		await encodeVideo(raw, target.video, target.crop, target.size);
+		await extractPoster(target.video, target.poster);
+	} finally {
+		// It sits beside the published files, so one left by a failed flow or encode gets committed with them.
+		await rm(raw, { force: true });
+	}
 	return { ...target.size, durationMs: await probeDurationMs(target.video) };
 }
 

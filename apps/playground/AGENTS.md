@@ -748,6 +748,10 @@ a press does when the finger leaves it. The render suites in `react-native-ui` h
 | `e2e/components/scrim.e2e.ts` | A tap on a clear scrim never reaches the row behind. Run it on Android, where Gesture Handler does its own search for the view under a touch |
 | `src/app/e2e/press.tsx`, `src/lib/press-fixture.ts`, `e2e/components/press.e2e.ts` | The same three for `Pressable`: retention, its bound, and `fireOn`, each beside a default key given the same drag |
 
+A second spec, `form-sheet`, presents the sheets of `/screen/form-sheet` and checks that a `Screen` fills each one. It
+opens the list and taps a row: a link straight to a sheet makes it the first route of its stack, which the navigator
+draws as a card.
+
 It runs the `simulator` build kind: a Release build with this worktree's JS repacked in, and no Metro.
 Signoff and CI do not run it, so run it by hand after a change to how a component measures itself or
 reads a drag. A repack can miss an edit under `packages/react-native-ui`; run

@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { createRef } from "react";
+import { createRef, type ReactElement, StrictMode, useEffect, useState } from "react";
+import { Keyboard, Text, type ViewStyle } from "react-native";
+import { getAnimatedStyle as getAnimatedStyleUntyped } from "react-native-reanimated";
 import { LabelsProvider } from "../../hooks/use-labels";
-import { act, fireEvent, renderWithProviders, screen } from "../../test/render";
+import { act, fireEvent, renderWithProviders, screen, waitFor } from "../../test/render";
 import { Field } from "../field";
 import { SearchBar } from "./search-bar";
 import type { SearchBarHandle } from "./search-bar.types";
@@ -11,17 +13,56 @@ const TOKENS = [
 	{ id: "b", label: "Mine" },
 ] as const;
 
-/** Reports the Cancel's measuring frame so the bar swaps it for the real, revealed row. */
-async function settleCancel(testID: string): Promise<void> {
+/** Reports a natural width for Cancel's content, as the device does on layout. */
+async function settleCancel(testID: string, width = 80): Promise<void> {
 	const cancel = screen.getByTestId(testID, { includeHiddenElements: true });
 	let node = cancel.parent;
 	while (node) {
 		if (typeof node.props.onLayout === "function") {
-			await fireEvent(node, "layout", { nativeEvent: { layout: { height: 40, width: 80, x: 0, y: 0 } } });
+			await fireEvent(node, "layout", { nativeEvent: { layout: { height: 40, width, x: 0, y: 0 } } });
 			return;
 		}
 		node = node.parent;
 	}
+	throw new Error(`Nothing around ${testID} measures its width`);
+}
+
+/**
+ * Reanimated's own `getAnimatedStyle`, typed. Its published types resolve to the
+ * web build's stub, which takes nothing and returns `void`; the native build the
+ * jest preset loads takes the rendered node and returns its live animated style.
+ */
+const getAnimatedStyle = getAnimatedStyleUntyped as unknown as (
+	node: ReturnType<typeof screen.getByTestId>
+) => ViewStyle;
+
+/** The live width of the clip Cancel is revealed in. */
+function revealedWidth(testID: string): ViewStyle["width"] {
+	let node = screen.getByTestId(testID, { includeHiddenElements: true }).parent;
+	while (node) {
+		if (node.props.jestAnimatedStyle) return getAnimatedStyle(node).width;
+		node = node.parent;
+	}
+	throw new Error(`Nothing around ${testID} animates its width`);
+}
+
+/** A parent that upper-cases what is typed before handing it back. */
+function UpperCaseSearch({ onDebouncedChange }: { onDebouncedChange: (value: string) => void }): ReactElement {
+	const [value, setValue] = useState("");
+	return (
+		<SearchBar
+			debounce={300}
+			onDebouncedChange={onDebouncedChange}
+			onValueChange={(next) => setValue(next.toUpperCase())}
+			value={value}
+		/>
+	);
+}
+
+/** Counts its own mounts, so a test can tell an update from a remount. */
+function MountProbe({ label, onMount }: { label: string; onMount: () => void }): ReactElement {
+	useEffect(() => onMount(), [onMount]);
+	return <Text>{label}</Text>;
 }
 
 describe("SearchBar", () => {
@@ -205,6 +246,107 @@ describe("SearchBar", () => {
 			await jest.advanceTimersByTimeAsync(300);
 			expect(onDebouncedChange).toHaveBeenCalledTimes(1);
 		});
+
+		test("a controlled reset replaces the pending text, which is never reported", async () => {
+			const onDebouncedChange = jest.fn();
+			const view = await renderWithProviders(
+				<SearchBar debounce={300} onDebouncedChange={onDebouncedChange} value="" />
+			);
+			await fireEvent.changeText(screen.getByLabelText("Search"), "dog");
+			await view.rerender(<SearchBar debounce={300} onDebouncedChange={onDebouncedChange} value="dog" />);
+			await jest.advanceTimersByTimeAsync(200);
+			await view.rerender(<SearchBar debounce={300} onDebouncedChange={onDebouncedChange} value="" />);
+
+			await jest.advanceTimersByTimeAsync(299);
+			expect(onDebouncedChange).not.toHaveBeenCalled();
+			await jest.advanceTimersByTimeAsync(1);
+			expect(onDebouncedChange.mock.calls).toEqual([[""]]);
+		});
+
+		test("a parent echoing the typed text does not restart the wait", async () => {
+			const onDebouncedChange = jest.fn();
+			const view = await renderWithProviders(
+				<SearchBar debounce={300} onDebouncedChange={onDebouncedChange} value="" />
+			);
+			await fireEvent.changeText(screen.getByLabelText("Search"), "dog");
+			await jest.advanceTimersByTimeAsync(200);
+			await view.rerender(<SearchBar debounce={300} onDebouncedChange={onDebouncedChange} value="dog" />);
+			await jest.advanceTimersByTimeAsync(100);
+			expect(onDebouncedChange.mock.calls).toEqual([["dog"]]);
+		});
+
+		test("a parent that rewrites the text gets the rewritten text reported", async () => {
+			const onDebouncedChange = jest.fn();
+			await renderWithProviders(<UpperCaseSearch onDebouncedChange={onDebouncedChange} />);
+			await fireEvent.changeText(screen.getByLabelText("Search"), "dog");
+			await jest.advanceTimersByTimeAsync(300);
+			expect(onDebouncedChange.mock.calls).toEqual([["DOG"]]);
+		});
+
+		test("a controlled change while nothing is waiting reports nothing", async () => {
+			const onDebouncedChange = jest.fn();
+			const view = await renderWithProviders(
+				<SearchBar debounce={300} onDebouncedChange={onDebouncedChange} value="" />
+			);
+			await view.rerender(<SearchBar debounce={300} onDebouncedChange={onDebouncedChange} value="dog" />);
+			await jest.advanceTimersByTimeAsync(1000);
+			expect(onDebouncedChange).not.toHaveBeenCalled();
+		});
+
+		test.each([0, 500])("a waiting search is reported once when debounce changes from 300 to %d", async (next) => {
+			const onDebouncedChange = jest.fn();
+			const view = await renderWithProviders(<SearchBar debounce={300} onDebouncedChange={onDebouncedChange} />);
+			await fireEvent.changeText(screen.getByLabelText("Search"), "dog");
+			await jest.advanceTimersByTimeAsync(100);
+			await view.rerender(<SearchBar debounce={next} onDebouncedChange={onDebouncedChange} />);
+			await jest.advanceTimersByTimeAsync(199);
+			expect(onDebouncedChange).not.toHaveBeenCalled();
+			await jest.advanceTimersByTimeAsync(1);
+			expect(onDebouncedChange.mock.calls).toEqual([["dog"]]);
+			await jest.advanceTimersByTimeAsync(1000);
+			expect(onDebouncedChange.mock.calls).toEqual([["dog"]]);
+			expect(screen.getByLabelText("Search").props.value).toBe("dog");
+		});
+
+		test("the next keystroke waits the new debounce", async () => {
+			const onDebouncedChange = jest.fn();
+			const view = await renderWithProviders(<SearchBar debounce={300} onDebouncedChange={onDebouncedChange} />);
+			await fireEvent.changeText(screen.getByLabelText("Search"), "do");
+			await view.rerender(<SearchBar debounce={500} onDebouncedChange={onDebouncedChange} />);
+			await fireEvent.changeText(screen.getByLabelText("Search"), "dog");
+			await jest.advanceTimersByTimeAsync(499);
+			expect(onDebouncedChange).not.toHaveBeenCalled();
+			await jest.advanceTimersByTimeAsync(1);
+			expect(onDebouncedChange.mock.calls).toEqual([["dog"]]);
+		});
+
+		test("a value and a debounce of 0 changed together report the new value once, at once", async () => {
+			const onDebouncedChange = jest.fn();
+			const view = await renderWithProviders(
+				<SearchBar debounce={300} onDebouncedChange={onDebouncedChange} value="" />
+			);
+			await fireEvent.changeText(screen.getByLabelText("Search"), "dog");
+			await view.rerender(<SearchBar debounce={0} onDebouncedChange={onDebouncedChange} value="cat" />);
+			expect(onDebouncedChange.mock.calls).toEqual([["cat"]]);
+			await jest.advanceTimersByTimeAsync(1000);
+			expect(onDebouncedChange.mock.calls).toEqual([["cat"]]);
+		});
+
+		test("under StrictMode a search is still reported once, and unmounting drops a waiting one", async () => {
+			const onDebouncedChange = jest.fn();
+			const view = await renderWithProviders(
+				<StrictMode>
+					<SearchBar debounce={300} onDebouncedChange={onDebouncedChange} />
+				</StrictMode>
+			);
+			await fireEvent.changeText(screen.getByLabelText("Search"), "dog");
+			await jest.advanceTimersByTimeAsync(300);
+			expect(onDebouncedChange.mock.calls).toEqual([["dog"]]);
+			await fireEvent.changeText(screen.getByLabelText("Search"), "dogs");
+			await view.unmount();
+			await jest.advanceTimersByTimeAsync(1000);
+			expect(onDebouncedChange.mock.calls).toEqual([["dog"]]);
+		});
 	});
 
 	describe("clear button", () => {
@@ -303,10 +445,69 @@ describe("SearchBar", () => {
 			expect(onValueChange).not.toHaveBeenCalled();
 		});
 
+		test.each([
+			["readOnly", { readOnly: true }],
+			["editable={false}", { editable: false }],
+		] as const)(
+			"%s: pressing it keeps the text and the waiting search, and still dismisses",
+			async (_, readOnlyProps) => {
+				jest.useFakeTimers();
+				const dismiss = jest.spyOn(Keyboard, "dismiss");
+				try {
+					const onCancel = jest.fn();
+					const onDebouncedChange = jest.fn();
+					const onValueChange = jest.fn();
+					const bar = { debounce: 300, onCancel, onDebouncedChange, onValueChange, testID: "bar" };
+					const view = await renderWithProviders(<SearchBar cancel="always" {...bar} />);
+					await settleCancel("bar-cancel");
+					await fireEvent.changeText(screen.getByLabelText("Search"), "dog");
+					await view.rerender(<SearchBar cancel="always" {...bar} {...readOnlyProps} />);
+					onValueChange.mockClear();
+
+					await fireEvent(screen.getByRole("button", { name: "Cancel" }), "accessibilityTap");
+					expect(screen.getByLabelText("Search")).toHaveDisplayValue("dog");
+					expect(onValueChange).not.toHaveBeenCalled();
+					expect(onDebouncedChange).not.toHaveBeenCalled();
+					expect(dismiss).toHaveBeenCalledTimes(1);
+					expect(onCancel).toHaveBeenCalledTimes(1);
+
+					await jest.advanceTimersByTimeAsync(300);
+					expect(onDebouncedChange.mock.calls).toEqual([["dog"]]);
+				} finally {
+					dismiss.mockRestore();
+					jest.useRealTimers();
+				}
+			}
+		);
+
 		test("cancelLabel renames it", async () => {
 			await renderWithProviders(<SearchBar cancel="always" cancelLabel="Close" testID="bar" />);
 			await settleCancel("bar-cancel");
 			expect(screen.getByRole("button", { name: "Close" })).toBeOnTheScreen();
+		});
+
+		test("follows its content's width after the first measurement, without remounting it", async () => {
+			const onMount = jest.fn();
+			const view = await renderWithProviders(
+				<SearchBar cancel="always" size="sm" testID="bar">
+					<SearchBar.Cancel>
+						<MountProbe label="Go" onMount={onMount} />
+					</SearchBar.Cancel>
+				</SearchBar>
+			);
+			await settleCancel("bar-cancel", 60);
+			await waitFor(() => expect(revealedWidth("bar-cancel")).toBe(60));
+			await view.rerender(
+				<SearchBar cancel="always" size="lg" testID="bar">
+					<SearchBar.Cancel>
+						<MountProbe label="Close the search" onMount={onMount} />
+					</SearchBar.Cancel>
+				</SearchBar>
+			);
+			await settleCancel("bar-cancel", 180);
+			await waitFor(() => expect(revealedWidth("bar-cancel")).toBe(180));
+			expect(screen.getByText("Close the search")).toBeOnTheScreen();
+			expect(onMount).toHaveBeenCalledTimes(1);
 		});
 
 		test("a SearchBar.Cancel child replaces the default and runs its own onPress before cancelling", async () => {

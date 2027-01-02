@@ -258,6 +258,14 @@ The themed `bottom-sheet/` gallery has seven facets — `anatomy`, `sizing`, `sc
 `defineSheetMachine`; `hosting` is a sheet inside a React Native `Modal`, teleported to a
 `BottomSheet.Host` written as the modal's outermost view.
 
+### Overlays over native modals
+
+`src/app/native-modals/` presents one launcher — a sheet, a dialog, a select, a toast, a menu and
+sheet from a dialog — as `pushed`, `modal`, `fullScreenModal` and `formSheet`, and as a `formSheet`
+that writes its own `Overlay.Host`. The `overlays` suite drives it: `warden e2e overlays --platform ios`,
+then `--platform android`. One at a time, and with no edits meanwhile: a change Metro sees raises a
+"Refreshing…" window that swallows the next press.
+
 ### Adding a demo
 
 1. Write `src/demos/<component>/<name>.tsx` — the contract, the import
@@ -712,13 +720,15 @@ Publishing from a Release variant is the follow-up.
 
 `warden e2e components --all` (`--platform android` for the other platform) checks what only a layout
 engine and a finger can: that the Tabs indicator covers the selected tab, that a swipe steps over a
-disabled one, that a list opens where it should, that a grouped `Textarea` grows with its text. The render suites in `react-native-ui` have neither.
+disabled one, that a list opens where it should, that a grouped `Textarea` grows with its text, and what
+a press does when the finger leaves it. The render suites in `react-native-ui` have neither.
 
 | Piece | What it owns |
 | --- | --- |
 | `src/app/e2e/layout.tsx` | The fixture route, one component per `?case=`. Reached by deep link only |
 | `src/lib/layout-fixture.ts` | The case names and testIDs, shared by the route and the spec |
 | `e2e/components/layout.e2e.ts` | The spec. It compares frames, never screenshots |
+| `src/app/e2e/press.tsx`, `src/lib/press-fixture.ts`, `e2e/components/press.e2e.ts` | The same three for `Pressable`: retention, its bound, and `fireOn`, each beside a default key given the same drag |
 
 It runs the `simulator` build kind: a Release build with this worktree's JS repacked in, and no Metro.
 Signoff and CI do not run it, so run it by hand after a change to how a component measures itself or

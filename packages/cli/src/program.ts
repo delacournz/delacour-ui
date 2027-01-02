@@ -30,7 +30,7 @@ import { add } from "./commands/add";
 import { info, list, search, view } from "./commands/browse";
 import { diff } from "./commands/diff";
 import { doctor } from "./commands/doctor";
-import { init } from "./commands/init";
+import { ExistingFilesError, init } from "./commands/init";
 import { mcp } from "./commands/mcp";
 import { AGENT_IDS, skills } from "./commands/skills";
 import { runTelemetry, TELEMETRY_ACTIONS } from "./commands/telemetry";
@@ -81,6 +81,7 @@ withRegistryOptions(
 		.option("--no-tests", "install no component tests, without asking")
 		.option("--prefix <name>", "what components call the library, in place of DelacourUI")
 		.option("-f, --force", `rewrite an existing ${CONFIG_FILENAME}`)
+		.option("-o, --overwrite", "replace files already here with the registry's")
 		.option("-s, --src <dir>", "base directory for source files")
 		.option("--package-name <name>", "put the components in a shared package with this name")
 		.option("--package-path <dir>", "where that package goes, relative to the workspace root", "packages/ui")
@@ -277,6 +278,7 @@ async function execute(command: () => Promise<unknown>): Promise<Ending> {
 		if (
 			error instanceof MissingConfigError ||
 			error instanceof UnknownItemError ||
+			error instanceof ExistingFilesError ||
 			error instanceof RegistryFetchError
 		) {
 			process.stderr.write(`${style.red("✗")} ${error.message}\n`);

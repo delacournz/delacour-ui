@@ -1,6 +1,7 @@
 import { type ReactElement, type ReactNode, useCallback, useMemo, useRef } from "react";
 import { View, type ViewProps } from "react-native";
 import { useControllableState } from "../../hooks/use-controllable-state";
+import { useFieldContext } from "../field/field.context";
 import { type CheckboxGroupContextValue, CheckboxGroupProvider } from "./checkbox.context";
 import {
 	type CheckboxAlignment,
@@ -40,6 +41,7 @@ function CheckboxGroupRoot({
 	children,
 	...props
 }: CheckboxGroupProps): ReactElement {
+	const fieldRegisterPress = useFieldContext()?.registerPress;
 	const [values, setValues] = useControllableState<string[]>({
 		defaultValue: defaultChecked,
 		onChange: onChecked,
@@ -71,8 +73,8 @@ function CheckboxGroupRoot({
 	);
 
 	const context = useMemo<CheckboxGroupContextValue>(
-		() => ({ alignment, checked: values, color, isDisabled, isInvalid, size, toggle }),
-		[alignment, color, isDisabled, isInvalid, size, toggle, values]
+		() => ({ alignment, checked: values, color, fieldRegisterPress, isDisabled, isInvalid, size, toggle }),
+		[alignment, color, fieldRegisterPress, isDisabled, isInvalid, size, toggle, values]
 	);
 
 	return (
@@ -105,6 +107,10 @@ const EMPTY: string[] = [];
  * can only have a single answer. A `Checkbox.Group` owns no box — it is a
  * wrapper supplying context, the same kind of thing as `Field`, and a control
  * overrides one of those.
+ *
+ * **A `Field` around the group drives no box.** Its label is the heading of the
+ * set, so a press on it toggles nothing. A `Field` around one box inside the
+ * group still drives that box.
  *
  * A plain `View`, with no role. A group of checkboxes is a container, and
  * announcing it as a control would put an element with no action in front of

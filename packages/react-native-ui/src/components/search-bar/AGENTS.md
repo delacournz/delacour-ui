@@ -42,18 +42,31 @@ optional Cancel action and debounced change reporting, over `Input.Group`. Root 
   `rounded-md` at `sm`, `rounded-lg` above — rather than a restated copy of it.
 - **The debouncer is a pure state machine with its clock injected.** `createDebouncer`
   takes `schedule` and `cancelSchedule`, so every rule — last value once, reset on change,
-  `flush`, `cancel`, synchronous at `0`, `fireNow` — is tested exactly with a fake clock and
-  no real timer. The component keeps one per `debounce` value and reads the latest
-  `onDebouncedChange` through a ref: it is a dispatcher, not a query, so the stale-function
-  hazard React Compiler creates for a memoised query does not apply.
+  `flush`, `cancel`, synchronous at `0`, `fireNow`, `sync` — is tested exactly with a fake clock and
+  no real timer. The component keeps one for its whole life and reads the latest
+  `onDebouncedChange` and `debounce` through refs: it is a dispatcher, not a query, so the
+  stale-function hazard React Compiler creates for a memoised query does not apply.
+- **A new `debounce` applies from the next change.** A search already waiting keeps the wait it
+  started with, `0` included, and is reported once. A debouncer per `debounce` value would lose
+  it: the old one is cancelled and the new one has nothing pending.
 - **Three paths skip the wait.** The search key flushes whatever is pending; clear and
   Cancel fire `""` at once. A results list that lagged 300 ms behind an emptied field would
   show a query nobody is searching for any more.
+- **A waiting search follows the field.** When a controlled `value` changes to something other
+  than the pending text — a reset, or a caller that rewrites input — `debouncer.sync` replaces
+  the pending search with the new text and restarts the wait. Replacing rather than cancelling is
+  what lets a caller that upper-cases still get its search. An echo of the typed text does
+  nothing, and neither does an outside change while nothing is waiting. The rule follows
+  *changes*: a caller that refuses a keystroke, or rewrites it back to the `value` it already
+  holds (trimming a trailing space), changes nothing, so the typed text is still reported.
 - **Clear keeps focus; Cancel ends the search.** Clearing is the start of the next query,
   so focus and the keyboard stay — and the field is refocused explicitly, because a bar in a
   scroll view whose taps dismiss the keyboard would otherwise lose it. Cancel empties the
   text, blurs the field and calls `Keyboard.dismiss()`; an already-empty field only drops a
-  pending debounce, since it has nothing to report.
+  pending debounce, since it has nothing to report. A read-only field (`readOnly` or
+  `editable={false}`) keeps its text and its pending debounce, as it shows no clear button either;
+  Cancel then only blurs, dismisses the keyboard and calls `onCancel`. The handle's `clear()` still
+  empties it, because that is the caller's explicit request.
 - **The trailing slot holds one thing, and `resolveSearchBarSuffix` decides which.** A
   spinner outranks clear while `isLoading` — a second control beside an unanswered query is
   a second thing to tap. Clear needs text and an editable field. Focus is not consulted: a
@@ -61,12 +74,13 @@ optional Cancel action and debounced change reporting, over `Input.Group`. Root 
 - **Cancel's `focus` mode follows focus alone, not the text.** A bar that keeps its query
   after the keyboard goes is a filter in place; a Cancel left beside it would offer to throw
   the filter away. `always` and `never` mean what they say, and a disabled bar shows none.
-- **Cancel's width is measured once, out of the row.** Inside a zero-width clip a label
-  wraps to nothing and reports the wrong size, so the first frame draws Cancel absolutely
-  positioned and invisible, reads its natural width, then animates `0 → width` in a clip.
-  The gap to the field is padding *inside* that width, so it collapses with Cancel rather
-  than leaving eight points beside a hidden button. The reveal is keyed on `cancelLabel`,
-  so a new label is measured afresh.
+- **Cancel is measured at its natural width, whatever the clip is doing.** Inside a clip that
+  starts at zero a label wraps to nothing and reports the wrong size, so between the clip and
+  Cancel sits a track (`cancelTrack`) wider than any label. Cancel's `onLayout` then always
+  reports its own width, and the clip animates `0 → width`. Nothing pins that width and nothing
+  is keyed on it: a larger `size`, a new `cancelLabel` or longer custom content is measured where
+  it stands, without remounting Cancel. The gap to the field is padding *inside* the measured
+  width, so it collapses with Cancel rather than leaving eight points beside a hidden button.
 - **Calm motion snaps the width and keeps the fade.** Under reduce motion or an E2E
   build's `isMotionCalm`, the field does not slide narrower; Cancel fades in place. A
   hidden Cancel is out of the accessibility tree (`accessibilityElementsHidden`,

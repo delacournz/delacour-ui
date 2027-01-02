@@ -1,4 +1,5 @@
 import { describe, expect, jest, test } from "@jest/globals";
+import { Text } from "react-native";
 import { fireEvent, renderWithProviders, screen } from "../../test/render";
 import { Button } from "./button";
 
@@ -53,6 +54,19 @@ describe("Button", () => {
 			</Button>
 		);
 		expect(screen.getByRole("button", { name: "Save" })).toBeOnTheScreen();
+	});
+
+	test.each([
+		["text and a variable", ["Continue with ", "Sample"], "Continue with Sample"],
+		["text and a number", ["Send ", 3, " files"], "Send 3 files"],
+		["an element among the text", ["Save ", <Text key="mark">all </Text>, "changes"], "Save changes"],
+	])("a spinner in place of a Button.Label with %s keeps its text as the name", async (_, content, name) => {
+		await renderWithProviders(
+			<Button isLoading spinnerPlacement="only">
+				<Button.Label>{content}</Button.Label>
+			</Button>
+		);
+		expect(screen.getByRole("button", { name })).toBeBusy();
 	});
 
 	test("a group passes isDisabled to its members", async () => {

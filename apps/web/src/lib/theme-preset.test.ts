@@ -229,11 +229,12 @@ describe("presetNativeCss", () => {
 		expect(css).not.toContain(".dark {");
 	});
 
-	test("names the platform fonts when the body is system", () => {
+	test("names iOS's own font when the body is system, and no family on Android", () => {
 		const css = presetNativeCss(DEFAULT_CONFIG);
 
 		expect(css).toContain('--font-sans: "System";');
-		expect(css).toContain('--font-sans: "sans-serif";');
+		expect(css).toContain("--font-sans: var(--font-platform-default);");
+		expect(css).not.toContain('"sans-serif"');
 	});
 
 	test("a different config gives different CSS", () => {

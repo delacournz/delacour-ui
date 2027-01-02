@@ -47,6 +47,7 @@ function ToggleButtonRoot({
 	onSelected,
 	isDisabled,
 	haptic,
+	feedback,
 	onPress,
 	children,
 	...props
@@ -109,6 +110,7 @@ function ToggleButtonRoot({
 				{...props}
 				accessibilityRole={accessibility.accessibilityRole}
 				accessibilityState={accessibility.accessibilityState}
+				feedback={feedback ?? group?.feedback}
 				haptic={haptic ?? group?.haptic}
 				isDisabled={resolvedIsDisabled}
 				onPress={handlePress}

@@ -94,6 +94,12 @@ export default function RootLayout() {
 }
 ```
 
+### A dialog, sheet or toast is hidden behind a modal screen
+
+`OverlayProvider` is missing from the root layout, the modal has no `Screen` in it, or the overlay
+names a `hostName` outside the modal. See
+[Troubleshooting](/docs/native/components/overlay#troubleshooting) on the `OverlayProvider` page.
+
 ### `Unable to resolve "@/components/ui/button"`
 
 Metro does not read `tsconfig` path mappings unless you ask it to:
@@ -132,6 +138,18 @@ case it refuses and names the files. `--overwrite` is for taking the registry's 
 bring a component up to date and keep what you changed, use `update` instead:
 
 <InstallTabs commands={[{ verb: "dlx", packages: ["delacour@latest update button"] }]} />
+
+### `init` says it would replace files this project already has
+
+Files at those paths were there before the CLI was, so it stopped without writing anything. Pass
+`--src <dir>` to give the copies a directory of their own, or `--overwrite` to take the registry's. See
+[In a package that already has files](/docs/native/cli/init#in-a-package-that-already-has-files).
+
+### `biome lint` fails on the copied files, or doctor warns on Biome
+
+The recommended rules reject Tailwind's directives, a token declared once per theme, and an index
+used as a key. `doctor` runs the project's own Biome and names each setting to change. The block to paste is
+in [If the project lints with Biome](/docs/native/cli/init#if-the-project-lints-with-biome).
 
 ### `update` left conflict markers in a file
 

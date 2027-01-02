@@ -48,6 +48,9 @@ export default function Example() {
 The navbar and footer measure themselves into a Reanimated context and every scrollable reserves
 exactly that, so no screen carries a hand-tuned padding number.
 
+A `Screen` in a route presented as a native modal is also where the dialogs, sheets and popovers opened
+from it draw, so they appear over the modal. See [Hosts](/docs/native/components/overlay#hosts).
+
 ## Placement
 
 `overlay` floats the chrome over the content, which insets itself to match; `static` puts it in the

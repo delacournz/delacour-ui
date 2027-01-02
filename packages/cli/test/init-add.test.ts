@@ -1,10 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { x } from "tinyexec";
 import { add } from "../src/commands/add";
+import { type Check, runBiomeCheck } from "../src/commands/doctor";
 import { init } from "../src/commands/init";
-import { readConfig } from "../src/config/resolve";
+import { loadConfig, readConfig } from "../src/config/resolve";
 import { CONFIG_VERSION } from "../src/config/schema";
 import { contentHash } from "../src/lock/hash";
 import { readLock } from "../src/lock/lock";
@@ -58,6 +60,114 @@ describe("add, in a project on an older major of a package the library needs", (
 		]);
 		expect(result.dependencies?.missing).toContain("tailwind-variants");
 	});
+});
+
+describe("add, in a workspace whose catalog holds an older major", () => {
+	test("compares the catalog's version rather than reading catalog: as any", async () => {
+		const root = await scaffold("expo-monorepo");
+		const app = join(root, "apps/mobile");
+		await patchJson(join(root, "package.json"), (pkg) => ({
+			...pkg,
+			workspaces: { packages: ["apps/*", "packages/*"], catalog: { "tailwind-variants": "3.3.1" } },
+		}));
+		await patchJson(join(app, "package.json"), (pkg) => ({
+			...pkg,
+			dependencies: { ...(pkg.dependencies as Record<string, string>), "tailwind-variants": "catalog:" },
+		}));
+
+		const result = await add(["button"], { ...SHARED, cwd: app });
+
+		expect(result?.dependencies.outdated).toEqual([
+			{ name: "tailwind-variants", declared: "3.3.1", required: "^4.0.0", catalog: "catalog:" },
+		]);
+		expect(result?.dependencies.satisfied).not.toContain("tailwind-variants");
+	});
+});
+
+/**
+ * Everything the CLI copies, under the Biome config a project starts with.
+ *
+ * The overrides are read out of the docs page rather than repeated here, so the
+ * block a reader pastes is the block this proves sufficient.
+ */
+describe("every component, in a project that lints with Biome", () => {
+	const biome = join(REGISTRY, "../node_modules/.bin/biome");
+	const page = join(REGISTRY, "../apps/web/content/docs/native/cli/init.mdx");
+	const recommended = { linter: { rules: { preset: "recommended" } } };
+	// Each pass lints every copied file, which takes seconds on a two-core runner.
+	const timeout = 30_000;
+	let root: string;
+
+	const configure = (config: string) => writeFile(join(root, "biome.json"), config);
+	const check = async (): Promise<Check> => runBiomeCheck(await loadConfig(root));
+	const lint = () => x(biome, ["lint", "--diagnostic-level=error", "src"], { nodeOptions: { cwd: root } });
+	const documented = async (): Promise<object> => {
+		const block = /```json title="biome\.json"\n([\s\S]*?)```/.exec(await readFile(page, "utf-8"))?.[1];
+		return JSON.parse(block ?? "null") as object;
+	};
+
+	beforeAll(async () => {
+		root = await scaffold("expo-app");
+		await mkdir(join(root, "node_modules/.bin"), { recursive: true });
+		await symlink(biome, join(root, "node_modules/.bin/biome"));
+		await init([], { ...SHARED, cwd: root });
+		await add([], { ...SHARED, all: true, cwd: root });
+	});
+
+	test("doctor has nothing to say when the project has no Biome config", async () => {
+		expect((await check()).status).toBe("pass");
+	});
+
+	test(
+		"a stock config fails on them, and doctor names each setting",
+		async () => {
+			await configure(JSON.stringify(recommended));
+			const { fix, status } = await check();
+
+			expect((await lint()).exitCode).toBe(1);
+			expect(status).toBe("warn");
+			expect(fix).toContain("css.parser.tailwindDirectives");
+			expect(fix).toContain("noDuplicateCustomProperties");
+			expect(fix).toContain("noArrayIndexKey");
+			expect(fix).not.toContain("noExcessiveCognitiveComplexity");
+		},
+		timeout
+	);
+
+	test(
+		"the documented overrides are enough",
+		async () => {
+			await configure(JSON.stringify({ ...recommended, ...(await documented()) }));
+
+			expect((await lint()).exitCode).toBe(0);
+			expect((await check()).status).toBe("pass");
+		},
+		timeout
+	);
+
+	test(
+		"a rule the project turned on itself is named too",
+		async () => {
+			const rules = { preset: "recommended", complexity: { noExcessiveCognitiveComplexity: "error" } };
+			await configure(JSON.stringify({ ...(await documented()), linter: { rules } }));
+			const { fix, status } = await check();
+
+			expect(status).toBe("warn");
+			expect(fix).toContain("complexity/noExcessiveCognitiveComplexity");
+			expect(fix).not.toContain("noArrayIndexKey");
+		},
+		timeout
+	);
+
+	test(
+		"a config Biome refuses is skipped, not blamed on the components",
+		async () => {
+			await configure("{ bad");
+
+			expect((await check()).status).toBe("skip");
+		},
+		timeout
+	);
 });
 
 describe("init and add, in a plain Expo app", () => {
@@ -251,6 +361,172 @@ describe("a shared package in a monorepo", () => {
 		expect(separator).not.toContain("@registry/");
 	});
 });
+
+/**
+ * A package that had a theme, a hook and exports of its own before the CLI ran.
+ *
+ * `init` used to replace the first two without a word and rewrite the third
+ * from what it had copied, so every import the apps made of the package broke.
+ */
+describe("a shared package that already has its own theme, hooks and exports", () => {
+	const THEME = ":root {\n\t--brand: red;\n}\n";
+	const HOOK = "export const useKeyboardStateSync = () => null;\n";
+	const CSS = '@import "tailwindcss";\n@import "uniwind";\n\n.brand {\n\tcolor: red;\n}\n';
+	const EXPORTS = {
+		".": { types: "./src/index.d.ts", default: "./src/index.ts" },
+		"./theme": "./src/styles/theme.css",
+		"./provider": "./src/provider.tsx",
+		"./cards/*": "./src/cards/*.tsx",
+		...Object.fromEntries(Array.from({ length: 40 }, (_, n) => [`./part-${n}`, `./src/parts/part-${n}.tsx`])),
+	};
+	const OPTIONS = { ...SHARED, packageName: "@acme/ui", packagePath: "packages/ui" } as const;
+
+	async function existingPackage(): Promise<{ root: string; ui: string }> {
+		const root = await scaffold("expo-monorepo");
+		const ui = join(root, "packages/ui");
+		await Bun.write(join(ui, "src/styles/theme.css"), THEME);
+		await Bun.write(join(ui, "src/hooks/use-keyboard-state-sync.tsx"), HOOK);
+		await Bun.write(join(root, "apps/mobile/global.css"), CSS);
+		await Bun.write(
+			join(ui, "package.json"),
+			`${JSON.stringify({ name: "@acme/ui", version: "1.2.0", private: true, exports: EXPORTS }, null, 2)}\n`
+		);
+		return { root, ui };
+	}
+
+	/** Every file in the project, so "nothing was written" is asserted on all of it. */
+	async function snapshot(root: string): Promise<Record<string, string>> {
+		const { readdir } = await import("node:fs/promises");
+		const entries = await readdir(root, { recursive: true, withFileTypes: true });
+		const files = entries.filter((entry) => entry.isFile()).map((entry) => join(entry.parentPath, entry.name));
+		return Object.fromEntries(
+			await Promise.all(files.map(async (path) => [path, await readFile(path, "utf-8")] as const))
+		);
+	}
+
+	test("init names the files it would replace, and writes nothing at all", async () => {
+		const { root } = await existingPackage();
+		const before = await snapshot(root);
+
+		const error = await init([], { ...OPTIONS, cwd: root }).then(
+			() => null,
+			(reason: Error) => reason
+		);
+
+		expect(error?.message).toContain("src/styles/theme.css");
+		expect(error?.message).toContain("src/hooks/use-keyboard-state-sync.tsx");
+		expect(error?.message).toContain("--overwrite");
+		expect(await snapshot(root)).toEqual(before);
+	});
+
+	test("add stops the same way when it is the one setting the package up", async () => {
+		const { root, ui } = await existingPackage();
+		const before = await snapshot(root);
+
+		await expect(add(["button"], { ...SHARED, cwd: ui })).rejects.toThrow("src/styles/theme.css");
+		expect(await snapshot(root)).toEqual(before);
+	});
+
+	test("--overwrite takes the registry's copies", async () => {
+		const { root, ui } = await existingPackage();
+		await init([], { ...OPTIONS, cwd: root, overwrite: true });
+
+		expect(await read(ui, "src/styles/theme.css")).toContain("@variant light");
+	});
+
+	test("--src puts the copies beside the package's own files, and touches neither", async () => {
+		const { root, ui } = await existingPackage();
+		await init([], { ...OPTIONS, cwd: root, src: "src/native" });
+
+		expect(await read(ui, "src/styles/theme.css")).toBe(THEME);
+		expect(await read(ui, "src/hooks/use-keyboard-state-sync.tsx")).toBe(HOOK);
+		await expect(exists(ui, "src/native/styles/theme.css")).resolves.toBe(true);
+	});
+
+	test("a package with no exports keeps its main, and is told its deep imports need listing", async () => {
+		const { root, ui } = await existingPackage();
+		await Bun.write(join(ui, "src/index.ts"), "export {};\n");
+		await patchJson(join(ui, "package.json"), ({ exports: _, ...pkg }) => ({ ...pkg, main: "src/index" }));
+
+		const first = await init(["button"], { ...OPTIONS, cwd: root, src: "src/native" });
+		const second = await add(["input"], { ...SHARED, cwd: ui });
+
+		expect(JSON.parse(await read(ui, "package.json")).exports["."]).toBe("./src/index.ts");
+		expect(first?.closedPackage).toBe(true);
+		expect(second?.closedPackage).toBe(false);
+	});
+
+	test("a built package's main is its code, never the declaration file beside it", async () => {
+		const { root, ui } = await existingPackage();
+		await Bun.write(join(ui, "lib/index.js"), "export {};\n");
+		await Bun.write(join(ui, "lib/index.d.ts"), "export {};\n");
+		const entries = { main: "lib/index", types: "lib/index" };
+		await patchJson(join(ui, "package.json"), ({ exports: _, ...pkg }) => ({ ...pkg, ...entries }));
+
+		await init(["button"], { ...OPTIONS, cwd: root, src: "src/native" });
+
+		expect(JSON.parse(await read(ui, "package.json")).exports["."]).toEqual({
+			types: "./lib/index.d.ts",
+			default: "./lib/index.js",
+		});
+	});
+
+	test("keeps every export the package had, through init and every add after it", async () => {
+		const { root, ui } = await existingPackage();
+		await init([], { ...OPTIONS, cwd: root, overwrite: true });
+		const result = await add(["badge"], { ...SHARED, cwd: ui });
+
+		const raw = await read(ui, "package.json");
+		const pkg = JSON.parse(raw) as { version: string; exports: Record<string, unknown> };
+		expect(pkg.exports).toMatchObject(EXPORTS);
+		expect(pkg.exports["./badge"]).toBe("./src/components/ui/badge/index.ts");
+		expect(pkg.version).toBe("1.2.0");
+		// The indent it was written with, so the diff is the lines that were added.
+		expect(raw).toContain('\n  "name": "@acme/ui"');
+		// The one name both want stays the package's, and the caller is told.
+		expect(result?.keptExports).toEqual(["./provider"]);
+	});
+
+	test("puts its import above the rules in the app's own entry", async () => {
+		const { root } = await existingPackage();
+		await init([], { ...OPTIONS, cwd: root, overwrite: true });
+
+		const css = await read(root, "apps/mobile/global.css");
+		expect(css.lastIndexOf("@import")).toBeLessThan(css.indexOf(".brand"));
+		expect(css.indexOf('@import "uniwind"')).toBeLessThan(css.indexOf("delacour:start"));
+	});
+});
+
+describe("init --force, in a project already set up", () => {
+	test("keeps a theme edited since it was copied, and refreshes what was not", async () => {
+		const root = await scaffold("expo-app");
+		await init([], { ...SHARED, cwd: root });
+		const tokens = await read(root, "src/styles/tokens.css");
+		await write(root, "src/styles/theme.css", "/* ours */\n");
+
+		await init([], { ...SHARED, cwd: root, force: true });
+
+		expect(await read(root, "src/styles/theme.css")).toBe("/* ours */\n");
+		expect(await read(root, "src/styles/tokens.css")).toBe(tokens);
+	});
+
+	test("replaces an edited one under --overwrite", async () => {
+		const root = await scaffold("expo-app");
+		await init([], { ...SHARED, cwd: root });
+		await write(root, "src/styles/theme.css", "/* ours */\n");
+
+		await init([], { ...SHARED, cwd: root, force: true, overwrite: true });
+
+		expect(await read(root, "src/styles/theme.css")).toContain("@variant light");
+	});
+});
+
+async function patchJson(
+	path: string,
+	change: (json: Record<string, unknown>) => Record<string, unknown>
+): Promise<void> {
+	await writeFile(path, JSON.stringify(change(JSON.parse(await readFile(path, "utf-8"))), null, 2));
+}
 
 async function read(root: string, path: string): Promise<string> {
 	return readFile(join(root, path), "utf-8");

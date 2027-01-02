@@ -24,6 +24,32 @@ On a project that already has a `native-components.json`, `init` says so and doe
 `--force` is how you mean it. Component names given alongside are still added, as a plain `add`:
 a file you have edited is a conflict it asks about, rather than one it replaces.
 
+## In a package that already has files
+
+`init` compares everything it would copy with what is on disk **before it writes anything**. A file
+that is already there, differs, and is not in `native-components.lock.json` was yours first: a theme,
+a hook, a `lib/cn.ts`. At a terminal it lists those and asks, with "no" as the default. Anywhere else
+it names them and stops with a non-zero exit, and the project is exactly as it was:
+
+```txt
+✗ Setting up would replace 2 files this project already has:
+  src/hooks/use-theme-color.ts
+  src/styles/theme.css
+
+It would also write native-components.json and 24 new files, and wire up Metro and the CSS entry. Nothing was written.
+Pass --overwrite to replace them with the registry's copies, or --src <dir> to copy everything into a directory of its own.
+```
+
+To keep both, give the copies a directory of their own:
+
+```bash
+npx delacour@latest init --src src/native
+```
+
+Under `--force`, a copied file you have edited since is kept and listed, `theme.css` included, and one you
+have not is refreshed. `--overwrite` replaces both. A copy your formatter has rewritten counts as edited here;
+[`update`](/docs/native/cli/updating) is the command that sees past formatting.
+
 ## What it changes
 
 <Steps>
@@ -71,8 +97,6 @@ block:
 @import "tailwindcss";
 @import "uniwind";
 
-@source "../**/*.{ts,tsx}";
-
 /* delacour:start — managed by `delacour init`, edit outside this block */
 @import "./index.css";
 
@@ -80,10 +104,13 @@ block:
 @source "../hooks";
 @source "../lib";
 /* delacour:end */
+
+@source "../**/*.{ts,tsx}";
 ```
 
-Anything you write outside the markers is left alone, and re-running `init` replaces the block
-rather than appending a second one.
+In an entry you already have, the block goes straight after your last `@import`, since CSS takes no
+import below a rule. Anything you write outside the markers is left alone, and re-running `init`
+replaces the block rather than adding a second one.
 </Step>
 
 <Step>
@@ -98,6 +125,41 @@ type shim — and installs `tailwindcss` and `uniwind`. It adds the `provider` i
 plumbing and re-runs of `init` leave it alone.
 </Step>
 </Steps>
+
+## If the project lints with Biome
+
+The copied files are source in your repository, so your linter reads them. Biome's recommended rules
+fail on three things in them, and `init` does not edit your Biome config. Merge this in:
+
+```json title="biome.json"
+{
+  "css": { "parser": { "tailwindDirectives": true } },
+  "overrides": [
+    {
+      "includes": ["**/styles/theme.css"],
+      "linter": { "rules": { "suspicious": { "noDuplicateCustomProperties": "off" } } }
+    },
+    {
+      "includes": ["**/components/ui/**"],
+      "linter": { "rules": { "suspicious": { "noArrayIndexKey": "off" } } }
+    }
+  ]
+}
+```
+
+- **`tailwindDirectives`** lets Biome parse `@source`, `@theme` and `@variant`. Without it every
+  stylesheet here is a syntax error.
+- **`noDuplicateCustomProperties`** counts a token declared under both `@variant light` and
+  `@variant dark` as a duplicate.
+- **`noArrayIndexKey`** fires on lists that never reorder, such as the digits of a countdown.
+
+`noExcessiveCognitiveComplexity` is not an error in the recommended set. If you turned it on, add it to the
+`components/ui` override under `complexity`. `delacour doctor` runs your own Biome over the copied
+files and names each rule still failing, with the path to turn it off for.
+
+That covers `biome lint`. `biome check` also compares formatting and import order, which
+`biome check --write` settles once; [`update`](/docs/native/cli/updating) formats the registry's side
+the same way, so the change does not read as an edit.
 
 ## What it does not change
 

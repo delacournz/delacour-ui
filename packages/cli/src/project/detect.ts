@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { type PathMapping, parsePathMappings } from "./aliases";
+import { type Catalogs, readCatalogs } from "./catalogs";
 import { parseJsonc } from "./jsonc";
 
 /**
@@ -32,6 +33,8 @@ export type ProjectInfo = {
 	packageJson: PackageJson | null;
 	/** Monorepo root, when this package is part of one. */
 	workspaceRoot: string | null;
+	/** What this package's `catalog:` versions stand for, from the workspace root. */
+	catalogs: Catalogs;
 	packageManager: PackageManager;
 	/** Nearest package that depends on `expo` — where Metro and the CSS entry live. */
 	appRoot: string | null;
@@ -67,6 +70,7 @@ export async function detectProject(cwd: string): Promise<ProjectInfo> {
 		packageRoot,
 		packageJson,
 		workspaceRoot,
+		catalogs: await readCatalogs(workspaceRoot),
 		packageManager: detectPackageManager(workspaceRoot ?? packageRoot ?? cwd, packageJson),
 		appRoot,
 		expoVersion: versionOf(appPackage ?? packageJson, "expo"),

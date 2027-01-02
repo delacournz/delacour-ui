@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globa
 import { type ComponentRef, type ReactElement, type ReactNode, type RefObject, useRef, useState } from "react";
 import { AccessibilityInfo, BackHandler, Text, View } from "react-native";
 import { useSharedValue, withTiming } from "react-native-reanimated";
-import { act, fireEvent, renderHook, renderWithProviders, screen, waitFor } from "../../test/render";
+import { act, blocksTouches, fireEvent, renderHook, renderWithProviders, screen, waitFor } from "../../test/render";
 import { Overlay, OverlayProvider } from "./overlay";
 import { useOptionalOverlay } from "./overlay.context";
 import { OVERLAY_MOTION } from "./overlay.variants";
@@ -316,6 +316,15 @@ describe("Overlay.Scrim", () => {
 		await renderWithProviders(<Demo name="one" onDismiss={onDismiss} />, { wrapper: Provider });
 		await fireEvent.press(scrim("one"));
 		expect(onDismiss).toHaveBeenCalledTimes(1);
+	});
+
+	test("a scrim with no colour still blocks touches", async () => {
+		function Clear(): ReactElement {
+			const progress = useSharedValue(1);
+			return <Overlay.Scrim className="bg-transparent" progress={progress} testID="clear-scrim" />;
+		}
+		await renderWithProviders(<Clear />);
+		expect(blocksTouches(screen.getByTestId("clear-scrim", { includeHiddenElements: true }))).toBe(true);
 	});
 
 	test("a press without onDismiss does nothing and the scrim still takes the touch", async () => {

@@ -12,6 +12,7 @@ import {
 	INPUT_SIZE_TOKENS,
 	INPUT_TEXT_TOKENS,
 	KICKER_TOKEN,
+	NUMBER_PAD_TOKENS,
 	SCREEN_SIZE_TOKENS,
 	TW_MERGE_CONFIG,
 } from "./tokens";
@@ -51,6 +52,7 @@ describe("tokens.ts and tokens.css", () => {
 			...FAB_SIZE_TOKENS,
 			...ICON_SIZE_TOKENS,
 			...INPUT_SIZE_TOKENS,
+			...NUMBER_PAD_TOKENS,
 			...SCREEN_SIZE_TOKENS,
 		].sort();
 		expect(declared).toEqual(registered);
@@ -233,5 +235,26 @@ describe("the fab scale", () => {
 	test("holds its glyph with room around it", () => {
 		expect(px("spacing-icon-md")).toBeLessThan(px("spacing-fab-sm") / 2);
 		expect(px("spacing-icon-lg")).toBeLessThan(px("spacing-fab-md") / 2);
+	});
+});
+
+describe("the number pad scale", () => {
+	test("keys and digits both ascend in the order the registry lists them", () => {
+		for (const namespace of ["spacing", "text"]) {
+			const values = NUMBER_PAD_TOKENS.map((token) => px(`${namespace}-${token}`));
+			expect(values).toEqual([...values].sort((a, b) => a - b));
+			expect(new Set(values).size).toBe(NUMBER_PAD_TOKENS.length);
+		}
+	});
+
+	test("never drops below a touch target", () => {
+		expect(px("spacing-number-pad-sm")).toBeGreaterThanOrEqual(44);
+	});
+
+	test("is registered on both axes, so a digit's size does not read as a colour", () => {
+		for (const token of NUMBER_PAD_TOKENS) {
+			expect(TW_MERGE_CONFIG.extend.theme.spacing).toContain(token);
+			expect(TW_MERGE_CONFIG.extend.theme.text).toContain(token);
+		}
 	});
 });

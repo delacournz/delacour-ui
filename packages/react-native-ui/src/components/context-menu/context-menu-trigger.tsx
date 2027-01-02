@@ -1,5 +1,5 @@
 import { type ReactElement, type ReactNode, useCallback, useEffect, useMemo, useRef } from "react";
-import { type AccessibilityActionEvent, View, type ViewInstance, type ViewProps } from "react-native";
+import { View, type ViewInstance, type ViewProps } from "react-native";
 import {
 	GestureDetector,
 	useExclusiveGestures,
@@ -10,6 +10,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { warnInteractiveChildInAccessible } from "../../lib/interactive-child";
 import { type MenuMeasurable, useMenuPart } from "../menu/menu.context";
 import { type HapticFeedback, playHaptic } from "../pressable/pressable";
+import { wireActivation } from "../pressable/wire-activation";
 import { useContextMenuPart } from "./context-menu.context";
 import {
 	type ContextMenuAnchor,
@@ -59,7 +60,7 @@ export type ContextMenuTriggerProps = Omit<ViewProps, "children"> & {
  * The held content is one stop: a screen reader never reaches a `Pressable` composed into it. In
  * development the trigger warns when it finds one; put the press on `onPress` instead.
  *
- * For a screen reader it is one element with two actions: `activate` runs
+ * For a screen reader it is one element with two actions: a double-tap runs
  * `onPress` (or opens, without one) and `longpress`, named by `labels.show` ("Show menu"), opens against
  * the trigger — there is no pointer coordinate to open at.
  */
@@ -145,25 +146,25 @@ export function ContextMenuTrigger({
 
 	const gesture = useExclusiveGestures(longPress, tap);
 
-	const handleAccessibilityAction = useCallback(
-		(event: AccessibilityActionEvent) => {
-			const outcome = a11y.onAction(event.nativeEvent.actionName);
-			if (outcome === "press") handlePress();
-			else if (outcome === "open") openFrom("accessibility", null);
-		},
-		[a11y, handlePress, openFrom]
-	);
+	const runAccessibilityAction = (name: string) => {
+		const outcome = a11y.onAction(name);
+		if (outcome === "press") handlePress();
+		else if (outcome === "open") openFrom("accessibility", null);
+	};
 
 	return (
 		<GestureDetector gesture={gesture}>
 			<View
-				accessibilityActions={actions}
 				accessibilityRole={a11y.role}
 				accessibilityState={a11y.state}
 				accessible
 				className={contextMenuVariants().trigger({ className })}
 				collapsable={false}
-				onAccessibilityAction={handleAccessibilityAction}
+				{...wireActivation({
+					actions,
+					onAction: (event) => runAccessibilityAction(event.nativeEvent.actionName),
+					onActivate: () => runAccessibilityAction("activate"),
+				})}
 				ref={setNode}
 				{...props}
 			>

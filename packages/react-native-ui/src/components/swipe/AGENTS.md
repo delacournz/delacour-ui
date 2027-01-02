@@ -142,7 +142,8 @@ root plus `Swipe.Start`, `Swipe.End`, `Swipe.Action` and `Swipe.Group`, with `us
   or `Pressable` in the row gets no `activate`. In development `warnInteractiveChildInAccessible`
   warns about it. Mirror it with `accessibilityActions` and `onAccessibilityAction` on `Swipe`: the
   caller's actions are published first, the tiles' after, and any name that is not a tile's goes to
-  the caller's handler. Hide the inner control from assistive technology to silence the warning.
+  the caller's handler. For the row's own double-tap pass both halves: an `activate` action is
+  Android's, `onAccessibilityTap` is iOS's, and both land on the row. Hide the inner control from assistive technology to silence the warning.
 - **An open row closes from a screen reader two ways**, as the shield tap does for touch:
   - a custom action named `escape`, labelled "Close" (`SWIPE_CLOSE_ACTION_LABEL`), listed in
     VoiceOver's actions rotor and TalkBack's actions menu. A caller who declares their own `escape`

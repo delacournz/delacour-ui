@@ -1,11 +1,21 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { AccessibilityInfo, Platform, Text, type ViewStyle } from "react-native";
-import { getAnimatedStyle as getAnimatedStyleUntyped } from "react-native-reanimated";
+import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
+import {
+	type DerivedValue,
+	getAnimatedStyle as getAnimatedStyleUntyped,
+	type SharedValue,
+	useSharedValue,
+} from "react-native-reanimated";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { resetAnnouncer } from "../../hooks/use-announce";
 import { LabelsProvider } from "../../hooks/use-labels";
-import { fireEvent, renderWithProviders, screen, waitFor } from "../../test/render";
+import { resetScreenReaderStore } from "../../hooks/use-looping-motion";
+import { NavigationBackProvider } from "../../hooks/use-navigation-back";
+import { useScreenBottomEdge } from "../../hooks/use-screen-bottom-edge";
+import { useScreenBottomInset } from "../../hooks/use-screen-bottom-inset";
+import { act, fireEvent, renderWithProviders, screen, waitFor } from "../../test/render";
 import { Button } from "../button";
 import { Screen } from "./screen";
 import { type ScreenContextValue, useScreen } from "./screen.context";
@@ -29,6 +39,22 @@ function Basic(): ReactElement {
 }
 
 describe("Screen", () => {
+	// A form sheet on iOS resizes a scroll view it finds beside the screen's root, or down the chain of
+	// first children. Jest has no native tree, so this holds the two props that keep it from being found.
+	test("keeps its parts inside a native root, behind an empty first child", async () => {
+		await renderWithProviders(
+			<Screen testID="root">
+				<Text>Body copy</Text>
+			</Screen>
+		);
+		const root = screen.getByTestId("root");
+		expect(root.props.collapsable).toBe(false);
+		const [first] = root.children;
+		if (!first || typeof first === "string") throw new Error("no view before the screen's parts");
+		expect(first.props.collapsable).toBe(false);
+		expect(first.children).toHaveLength(0);
+	});
+
 	test("renders its navbar and content", async () => {
 		await renderWithProviders(<Basic />);
 		expect(screen.getByRole("header", { name: "Inbox" })).toBeOnTheScreen();
@@ -87,31 +113,82 @@ describe("Screen", () => {
 		expect(screen.getByText("Footer note")).toBeOnTheScreen();
 	});
 
-	test("a sticky footer's keyboardOffset lifts it that far above the open keyboard", async () => {
-		// The keyboard mock renders the sticky view as a plain View, so its offset is a prop on the
-		// nearest ancestor of the footer's content that carries one.
-		const stickyOffset = () => {
-			let node = screen.getByText("Footer note").parent;
-			while (node && node.props.offset === undefined) node = node.parent;
-			return node?.props.offset;
-		};
-		const view = await renderWithProviders(
+	/** `pointerEvents` on every view from the footer's content out to the footer itself. */
+	const footerPointerEvents = (): unknown[] => {
+		const values: unknown[] = [];
+		let node = screen.getByText("Footer note").parent;
+		while (node) {
+			values.push(node.props.pointerEvents);
+			if (node.props.testID === "footer") return values;
+			node = node.parent;
+		}
+		throw new Error("the text is not inside the footer");
+	};
+
+	test("an overlay footer passes touches through each of its own boxes", async () => {
+		await renderWithProviders(
 			<Screen>
-				<Screen.Footer sticky>
+				<Screen.Footer testID="footer">
 					<Text>Footer note</Text>
 				</Screen.Footer>
 			</Screen>
 		);
-		expect(stickyOffset()).toEqual({ closed: 0, opened: 0 });
+		const values = footerPointerEvents();
+		expect(values.length).toBeGreaterThanOrEqual(4);
+		expect(values.every((value) => value === "box-none")).toBe(true);
+	});
+
+	test("a static footer keeps taking its own touches", async () => {
+		await renderWithProviders(
+			<Screen>
+				<Screen.Footer placement="static" testID="footer">
+					<Text>Footer note</Text>
+				</Screen.Footer>
+			</Screen>
+		);
+		expect(footerPointerEvents().every((value) => value === undefined)).toBe(true);
+	});
+
+	test("a caller's pointerEvents wins on the footer itself", async () => {
+		await renderWithProviders(
+			<Screen>
+				<Screen.Footer pointerEvents="none" testID="footer">
+					<Text>Footer note</Text>
+				</Screen.Footer>
+			</Screen>
+		);
+		expect(screen.getByTestId("footer", { includeHiddenElements: true }).props.pointerEvents).toBe("none");
+	});
+
+	test("touchBandHeight adds a band that takes touches, and only to an overlay footer", async () => {
+		const band = () => screen.queryByTestId("footer-touch-band", { includeHiddenElements: true });
+		const view = await renderWithProviders(
+			<Screen>
+				<Screen.Footer testID="footer">
+					<Text>Footer note</Text>
+				</Screen.Footer>
+			</Screen>
+		);
+		expect(band()).toBeNull();
 
 		await view.rerender(
 			<Screen>
-				<Screen.Footer keyboardOffset={44} sticky>
+				<Screen.Footer testID="footer" touchBandHeight={44}>
 					<Text>Footer note</Text>
 				</Screen.Footer>
 			</Screen>
 		);
-		expect(stickyOffset()).toEqual({ closed: 0, opened: -44 });
+		expect(band()?.props.pointerEvents).toBeUndefined();
+		expect(band()).toHaveStyle({ height: 44 + SCREEN_FLOATING_BOTTOM_GAP });
+
+		await view.rerender(
+			<Screen>
+				<Screen.Footer placement="static" testID="footer" touchBandHeight={44}>
+					<Text>Footer note</Text>
+				</Screen.Footer>
+			</Screen>
+		);
+		expect(band()).toBeNull();
 	});
 
 	test("a footer publishes its keyboardOffset on the screen context, and clears it when it unmounts", async () => {
@@ -744,5 +821,472 @@ describe("Screen labels", () => {
 			</Screen>
 		);
 		expect(screen.getByRole("button", { name: "Zurück" })).toBeOnTheScreen();
+	});
+});
+
+describe("Screen.Navbar hideOnScroll", () => {
+	const TOP = 50;
+	const HEIGHT = 106;
+	let context: ScreenContextValue | undefined;
+
+	function Spy(): null {
+		context = useScreen();
+		return null;
+	}
+
+	function Page({ isStatic = false }: { isStatic?: boolean }): ReactElement {
+		return (
+			<SafeAreaInsetsContext.Provider value={{ bottom: 0, left: 0, right: 0, top: TOP }}>
+				<Screen>
+					<Screen.Navbar hideOnScroll placement={isStatic ? "static" : "overlay"} testID="bar">
+						<Screen.Navbar.Title>Inbox</Screen.Navbar.Title>
+					</Screen.Navbar>
+					<Screen.ScrollArea testID="body">
+						<Text>Row</Text>
+					</Screen.ScrollArea>
+					<Screen.ScrollShadow color="#ffffff" testID="shadow" />
+					<Spy />
+				</Screen>
+			</SafeAreaInsetsContext.Provider>
+		);
+	}
+
+	const box = (height: number) => ({ nativeEvent: { layout: { height, width: 390, x: 0, y: 0 } } });
+
+	async function measure(): Promise<void> {
+		await fireEvent(screen.getByTestId("bar"), "layout", box(HEIGHT));
+		await fireEvent(screen.getByTestId("body"), "layout", box(800));
+		await fireEvent(screen.getByTestId("body"), "contentSizeChange", 390, 3000);
+	}
+
+	/** Moves the page a few points at a time, letting the UI-thread reaction see each stop. */
+	async function scrollTo(to: number): Promise<void> {
+		const from = context?.scrollY.value ?? 0;
+		for (let step = 1; step <= 5; step++) {
+			await act(async () => {
+				if (context) context.scrollY.value = from + ((to - from) * step) / 5;
+				await new Promise((resolve) => setTimeout(resolve, 20));
+			});
+		}
+	}
+
+	beforeEach(() => {
+		resetScreenReaderStore();
+		jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(false);
+	});
+	afterEach(() => {
+		jest.restoreAllMocks();
+	});
+
+	const translateOf = (testID: string) =>
+		(getAnimatedStyle(screen.getByTestId(testID)).transform as Array<{ translateY: number }>)[0]?.translateY ?? 0;
+
+	test("slides up by its row on the way down, and back on a small scroll up", async () => {
+		await renderWithProviders(<Page />);
+		await measure();
+		expect(translateOf("bar")).toBeCloseTo(0);
+
+		await scrollTo(600);
+		await waitFor(() => expect(translateOf("bar")).toBe(TOP - HEIGHT));
+
+		await scrollTo(580);
+		await waitFor(() => expect(translateOf("bar")).toBeCloseTo(0));
+	});
+
+	test("Screen.ScrollShadow's top fade follows the bar's edge", async () => {
+		await renderWithProviders(<Page />);
+		await measure();
+		await scrollTo(600);
+		await waitFor(() => expect(getAnimatedStyle(screen.getByTestId("shadow-top")).top).toBe(TOP));
+	});
+
+	test("the bar never hides while a screen reader is on", async () => {
+		jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(true);
+		await renderWithProviders(<Page />);
+		await measure();
+		await scrollTo(600);
+		await act(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 300));
+		});
+		expect(translateOf("bar")).toBeCloseTo(0);
+	});
+
+	test("a static bar stays, and development says why", async () => {
+		const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+		await renderWithProviders(<Page isStatic />);
+		await measure();
+		await scrollTo(600);
+		expect(translateOf("bar")).toBeCloseTo(0);
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining("hideOnScroll"));
+	});
+});
+
+describe("Screen.Navbar hasBorder", () => {
+	const Bar = (props: { hasBorder?: boolean }): ReactElement => (
+		<Screen>
+			<Screen.Navbar {...props} testID="bar" />
+		</Screen>
+	);
+
+	test("draws the hairline unless told not to", async () => {
+		const view = await renderWithProviders(<Bar />);
+		expect(screen.getByTestId("bar-border", { includeHiddenElements: true })).toBeOnTheScreen();
+		await view.rerender(<Bar hasBorder={false} />);
+		expect(screen.queryByTestId("bar-border", { includeHiddenElements: true })).toBeNull();
+	});
+});
+
+describe("Screen.Navbar.BackButton and the app's back", () => {
+	const Back = (props: { onBeforeBack?: () => boolean; onPress?: () => void }): ReactElement => (
+		<Screen>
+			<Screen.Navbar>
+				<Screen.Navbar.BackButton {...props} />
+			</Screen.Navbar>
+		</Screen>
+	);
+
+	test("goes back through the provider when it has no onPress", async () => {
+		const onBack = jest.fn();
+		await renderWithProviders(
+			<NavigationBackProvider onBack={onBack}>
+				<Back />
+			</NavigationBackProvider>
+		);
+		await tap("Back");
+		expect(onBack).toHaveBeenCalledTimes(1);
+	});
+
+	test("its own onPress wins", async () => {
+		const onBack = jest.fn();
+		const onPress = jest.fn();
+		await renderWithProviders(
+			<NavigationBackProvider onBack={onBack}>
+				<Back onPress={onPress} />
+			</NavigationBackProvider>
+		);
+		await tap("Back");
+		expect(onPress).toHaveBeenCalledTimes(1);
+		expect(onBack).not.toHaveBeenCalled();
+	});
+
+	test("onBeforeBack vetoes the provider's back too", async () => {
+		const onBack = jest.fn();
+		await renderWithProviders(
+			<NavigationBackProvider onBack={onBack}>
+				<Back onBeforeBack={() => false} />
+			</NavigationBackProvider>
+		);
+		await tap("Back");
+		expect(onBack).not.toHaveBeenCalled();
+	});
+
+	test("with neither, development warns and the press does nothing", async () => {
+		const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+		await renderWithProviders(<Back />);
+		await tap("Back");
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining("Screen.Navbar.BackButton"));
+		warn.mockRestore();
+	});
+});
+
+describe("a bottom inset", () => {
+	const SAFE = 34;
+	const BAR = 96;
+	const KEYBOARD = 336;
+	const INSETS = { bottom: SAFE, left: 0, right: 0, top: 0 };
+
+	const keyboardHook = useReanimatedKeyboardAnimation as unknown as jest.Mock;
+	const closed = keyboardHook();
+	const openKeyboard = () => keyboardHook.mockReturnValue({ height: { value: -KEYBOARD }, progress: { value: 1 } });
+	afterEach(() => {
+		keyboardHook.mockReturnValue(closed);
+	});
+
+	const styleOf = (id: string) => getAnimatedStyle(screen.getByTestId(id, { includeHiddenElements: true }));
+
+	/** Lays the footer's measured content box out, which is what lets a sticky footer lift. */
+	async function layoutFooter(height: number): Promise<void> {
+		let node = screen.getByText("Footer note").parent;
+		while (node && node.props.onLayout === undefined) node = node.parent;
+		if (!node) throw new Error("no measured footer box");
+		await fireEvent(node, "layout", { nativeEvent: { layout: { height, width: 390, x: 0, y: 0 } } });
+	}
+
+	/** Every part that clears the bottom edge, in one screen. */
+	function Everything({ footer = true, keyboardOffset }: { footer?: boolean; keyboardOffset?: number }): ReactElement {
+		return (
+			<Screen>
+				<Screen.ScrollArea testID="body">
+					<Text>Rows</Text>
+				</Screen.ScrollArea>
+				<Screen.ScrollShadow color="#ffffff" testID="shadow" />
+				{footer ? (
+					<Screen.Footer keyboardOffset={keyboardOffset} sticky testID="footer" touchBandHeight={44}>
+						<Text>Footer note</Text>
+					</Screen.Footer>
+				) : null}
+			</Screen>
+		);
+	}
+
+	const withInsets = (children: ReactNode) => (
+		<SafeAreaInsetsContext.Provider value={INSETS}>{children}</SafeAreaInsetsContext.Provider>
+	);
+
+	/** Reports what `useScreenBottomInset` resolves to where it is mounted. */
+	function Probe({ onInset }: { onInset: (inset: DerivedValue<number>) => void }): null {
+		onInset(useScreenBottomInset());
+		return null;
+	}
+
+	test("is 0 with no provider, and the footer keeps the bare safe area", async () => {
+		const seen: DerivedValue<number>[] = [];
+		await renderWithProviders(
+			withInsets(
+				<>
+					<Probe onInset={(inset) => seen.push(inset)} />
+					<Everything />
+				</>
+			)
+		);
+		expect(seen.at(-1)?.value).toBe(0);
+		await waitFor(() => expect(styleOf("footer-bottom-edge").paddingBottom).toBe(SAFE));
+	});
+
+	test("the nearest provider wins, and 0 opts a subtree out", async () => {
+		const seen: Record<string, DerivedValue<number>> = {};
+		const probe = (name: string) => (
+			<Probe
+				onInset={(inset) => {
+					seen[name] = inset;
+				}}
+			/>
+		);
+		await renderWithProviders(
+			<Screen.BottomInsetProvider height={BAR}>
+				{probe("outer")}
+				<Screen.BottomInsetProvider height={60}>{probe("inner")}</Screen.BottomInsetProvider>
+				<Screen.BottomInsetProvider height={0}>{probe("out")}</Screen.BottomInsetProvider>
+			</Screen.BottomInsetProvider>
+		);
+		expect([seen.outer?.value, seen.inner?.value, seen.out?.value]).toEqual([BAR, 60, 0]);
+	});
+
+	test("a screen that opts out clears the safe area alone", async () => {
+		await renderWithProviders(
+			withInsets(
+				<Screen.BottomInsetProvider height={BAR}>
+					<Screen.BottomInsetProvider height={0}>
+						<Everything />
+					</Screen.BottomInsetProvider>
+				</Screen.BottomInsetProvider>
+			)
+		);
+		await waitFor(() => expect(styleOf("footer-bottom-edge").paddingBottom).toBe(SAFE));
+	});
+
+	test("a height that changes as a number reaches the screens, through the same shared value", async () => {
+		const seen: DerivedValue<number>[] = [];
+		const tree = (height: number) =>
+			withInsets(
+				<Screen.BottomInsetProvider height={height}>
+					<Probe onInset={(inset) => seen.push(inset)} />
+					<Everything />
+				</Screen.BottomInsetProvider>
+			);
+		const view = await renderWithProviders(tree(0));
+		await view.rerender(tree(BAR));
+		expect(new Set(seen).size).toBe(1);
+		await waitFor(() => expect(styleOf("footer-bottom-edge").paddingBottom).toBe(BAR));
+	});
+
+	test("the footer, its touch band and the scroll shadow follow a shared value without a render", async () => {
+		const captured: { height: SharedValue<number> | null; renders: number } = { height: null, renders: 0 };
+		function Bar({ children }: { children: ReactNode }): ReactElement {
+			const height = useSharedValue(BAR);
+			captured.height = height;
+			captured.renders += 1;
+			return <Screen.BottomInsetProvider height={height}>{children}</Screen.BottomInsetProvider>;
+		}
+		await renderWithProviders(
+			withInsets(
+				<Bar>
+					<Everything />
+				</Bar>
+			)
+		);
+		await layoutFooter(58);
+		const chrome = 58 + SCREEN_FOOTER_PADDING + SCREEN_FLOATING_BOTTOM_GAP;
+		const expectEdge = async (edge: number) => {
+			await waitFor(() => expect(styleOf("footer-bottom-edge").paddingBottom).toBe(edge));
+			await waitFor(() => expect(styleOf("footer-touch-band").height).toBe(44 + SCREEN_FLOATING_BOTTOM_GAP + edge));
+			await waitFor(() => expect(styleOf("shadow-bottom").bottom).toBe(chrome + edge));
+		};
+		await expectEdge(BAR);
+		const { renders } = captured;
+
+		await act(async () => {
+			if (captured.height) captured.height.value = 0;
+		});
+		await expectEdge(SAFE);
+		expect(captured.renders).toBe(renders);
+	});
+
+	test("with no footer, the scroll shadow sits on the bar and is solid beneath it", async () => {
+		await renderWithProviders(
+			withInsets(
+				<Screen.BottomInsetProvider height={BAR}>
+					<Everything footer={false} />
+				</Screen.BottomInsetProvider>
+			)
+		);
+		await waitFor(() => expect(styleOf("shadow-bottom").bottom).toBe(BAR));
+		expect(styleOf("shadow-fill").height).toBe(BAR + 1);
+	});
+
+	const liftOf = () => styleOf("footer-sticky").transform;
+
+	test("a sticky footer sits directly on an open keyboard, over a bar or over the bare safe area", async () => {
+		openKeyboard();
+		for (const [height, edge] of [
+			[0, SAFE],
+			[BAR, BAR],
+		] as const) {
+			const view = await renderWithProviders(
+				withInsets(
+					<Screen.BottomInsetProvider height={height}>
+						<Everything />
+					</Screen.BottomInsetProvider>
+				)
+			);
+			await layoutFooter(58);
+			await waitFor(() => expect(liftOf()).toEqual([{ translateY: -(KEYBOARD - edge) }]));
+			await view.unmount();
+		}
+	});
+
+	test("a sticky footer's keyboardOffset lifts it that far above the open keyboard", async () => {
+		openKeyboard();
+		await renderWithProviders(withInsets(<Everything keyboardOffset={44} />));
+		await layoutFooter(58);
+		await waitFor(() => expect(liftOf()).toEqual([{ translateY: -(KEYBOARD - SAFE + 44) }]));
+	});
+
+	test("a footer stays put before it is measured, whatever the keyboard is doing", async () => {
+		openKeyboard();
+		await renderWithProviders(withInsets(<Everything />));
+		expect(liftOf()).toEqual([{ translateY: 0 }]);
+	});
+
+	test("a flat chat list is lifted by the keyboard less the bar, which its spacer already holds", async () => {
+		await renderWithProviders(
+			withInsets(
+				<Screen.BottomInsetProvider height={BAR}>
+					<Screen>
+						<Screen.ChatList
+							data={[{ id: "a" }]}
+							keyExtractor={(item: { id: string }) => item.id}
+							renderItem={() => <Text>Message</Text>}
+							testID="chat"
+							variant="flat"
+						/>
+					</Screen>
+				</Screen.BottomInsetProvider>
+			)
+		);
+		let node = screen.getByText("Message").parent;
+		while (node && node.props.offset === undefined) node = node.parent;
+		expect(node?.props.offset ?? null).toBe(BAR);
+	});
+
+	test("a chat holds a bar's height while the keyboard is up, and catches up once it closes", async () => {
+		// The lift is fixed when the keyboard starts to open, so a bar that hides because of it must
+		// not shrink the spacer the lift was worked out against.
+		const captured: {
+			height: SharedValue<number> | null;
+			progress: SharedValue<number> | null;
+			chat: ReturnType<typeof useScreenBottomEdge> | null;
+		} = { chat: null, height: null, progress: null };
+		function Chat(): null {
+			captured.chat = useScreenBottomEdge();
+			return null;
+		}
+		function Harness(): ReactElement {
+			const height = useSharedValue(BAR);
+			const progress = useSharedValue(0);
+			captured.height = height;
+			captured.progress = progress;
+			keyboardHook.mockReturnValue({ height: { value: 0 }, progress });
+			return (
+				<Screen.BottomInsetProvider height={height}>
+					<Chat />
+				</Screen.BottomInsetProvider>
+			);
+		}
+		const write = (target: SharedValue<number> | null, value: number) =>
+			act(async () => {
+				if (target) target.value = value;
+				await new Promise((resolve) => setTimeout(resolve, 200));
+			});
+
+		await renderWithProviders(withInsets(<Harness />));
+		expect(captured.chat?.offset).toBe(BAR);
+
+		await write(captured.progress, 1);
+		await write(captured.height, 0);
+		expect(captured.chat?.edge.value).toBe(BAR);
+		expect(captured.chat?.offset).toBe(BAR);
+
+		await write(captured.progress, 0);
+		expect(captured.chat?.edge.value).toBe(SAFE);
+		expect(captured.chat?.offset).toBe(SAFE);
+	});
+
+	test("a chat keeps its spacer and lift equal when the keyboard opens while the bar is still moving", async () => {
+		// The lift reads `offset`, which waits for the bar to stop. A spacer frozen part-way through the
+		// slide would leave the newest message behind the composer by the difference.
+		const captured: {
+			height: SharedValue<number> | null;
+			progress: SharedValue<number> | null;
+			chat: ReturnType<typeof useScreenBottomEdge> | null;
+		} = { chat: null, height: null, progress: null };
+		function Chat(): null {
+			captured.chat = useScreenBottomEdge();
+			return null;
+		}
+		function Harness(): ReactElement {
+			const height = useSharedValue(BAR);
+			const progress = useSharedValue(0);
+			captured.height = height;
+			captured.progress = progress;
+			keyboardHook.mockReturnValue({ height: { value: 0 }, progress });
+			return (
+				<Screen.BottomInsetProvider height={height}>
+					<Chat />
+				</Screen.BottomInsetProvider>
+			);
+		}
+		const write = (target: SharedValue<number> | null, value: number) =>
+			act(async () => {
+				if (target) target.value = value;
+				await new Promise((resolve) => setTimeout(resolve, 200));
+			});
+
+		await renderWithProviders(withInsets(<Harness />));
+		expect(captured.chat?.offset).toBe(BAR);
+
+		await act(async () => {
+			if (captured.height) captured.height.value = 60;
+			await new Promise((resolve) => setTimeout(resolve, 40));
+			if (captured.progress) captured.progress.value = 0.1;
+			await new Promise((resolve) => setTimeout(resolve, 200));
+		});
+		expect(captured.chat?.offset).toBe(BAR);
+		expect(captured.chat?.edge.value).toBe(BAR);
+
+		await write(captured.height, 0);
+		await write(captured.progress, 0);
+		expect(captured.chat?.edge.value).toBe(SAFE);
+		expect(captured.chat?.offset).toBe(SAFE);
 	});
 });

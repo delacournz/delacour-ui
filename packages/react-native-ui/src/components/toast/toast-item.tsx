@@ -76,7 +76,7 @@ function renderMessage(
 	return (
 		<Toast accessibilityLiveRegion={liveRegion} onHide={handle.hide} status={item.status} testID={`toast-${item.id}`}>
 			<Toast.Indicator>{item.isLoading ? <Spinner accessibilityLabel="" /> : undefined}</Toast.Indicator>
-			<Toast.Content>
+			<Toast.Content testID={`toast-${item.id}-message`}>
 				<Toast.Title>{item.title}</Toast.Title>
 				{item.description ? <Toast.Description>{item.description}</Toast.Description> : null}
 			</Toast.Content>

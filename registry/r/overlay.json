@@ -81,6 +81,11 @@
 			"namespace": "ui"
 		},
 		{
+			"path": "packages/react-native-ui/src/components/overlay/overlay-touch-blocker.tsx",
+			"target": "overlay/overlay-touch-blocker.tsx",
+			"namespace": "ui"
+		},
+		{
 			"path": "packages/react-native-ui/src/components/overlay/overlay-window.tsx",
 			"target": "overlay/overlay-window.tsx",
 			"namespace": "ui"

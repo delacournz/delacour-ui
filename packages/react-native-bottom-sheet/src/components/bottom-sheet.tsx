@@ -15,7 +15,6 @@ import { useAnimateTo } from "../animation/use-animate-to";
 import { useSettleCallbacks } from "../animation/use-settle-callbacks";
 import {
 	CLOSED_INDEX,
-	indexForHeight,
 	resolveDetached,
 	SCROLLABLE_TYPE,
 	type ScrollableType,
@@ -252,12 +251,10 @@ function BottomSheetRoot({
 	// the way there.
 	const isEffectivelyOpen = useCallback((): boolean => {
 		if (state.animStatus.value === ANIM_STATUS.RUNNING) {
-			return (
-				indexForHeight(state.animTarget.value, geometry.snapPoints.value, geometry.closedHeight.value) > CLOSED_INDEX
-			);
+			return state.animIndex.value > CLOSED_INDEX;
 		}
 		return state.currentIndex.value > CLOSED_INDEX;
-	}, [state, geometry]);
+	}, [state]);
 
 	const latestOpen = useRef(isOpen);
 	latestOpen.current = isOpen;

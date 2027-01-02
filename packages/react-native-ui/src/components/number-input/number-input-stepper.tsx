@@ -1,5 +1,5 @@
 import { type ReactElement, useCallback, useEffect, useMemo } from "react";
-import type { AccessibilityActionEvent } from "react-native";
+import { type AccessibilityActionEvent, Platform } from "react-native";
 import { GestureDetector, useLongPressGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
@@ -7,6 +7,7 @@ import { Icon, type IconComponent, IconDefaultsProvider } from "../icon";
 import { InputGroupPrefix } from "../input/input-group-prefix";
 import { InputGroupSuffix } from "../input/input-group-suffix";
 import { playHaptic } from "../pressable";
+import { dispatchPressableAccessibilityAction, resolvePressableActivation } from "../pressable/pressable.variants";
 import { useNumberInputPart } from "./number-input.context";
 import { resolveRepeatMultiplier, resolveStepHaptic, type StepOutcome } from "./number-input.format";
 import type { NumberInputStepperProps } from "./number-input.types";
@@ -106,12 +107,23 @@ export function NumberInputStepper({
 		opacity: 1 - pressed.value * (1 - NUMBER_INPUT_STEPPER_PRESSED_OPACITY),
 	}));
 
-	const handleAccessibilityAction = useCallback(
-		(event: AccessibilityActionEvent) => {
-			if (event.nativeEvent.actionName === "activate" && canStep) announceStep(stepBy(direction), direction);
-		},
-		[announceStep, canStep, direction, stepBy]
-	);
+	const activation = resolvePressableActivation({
+		hasAccessibilityTap: false,
+		hasPress: true,
+		platform: Platform.OS,
+	});
+	const activate = () => {
+		if (canStep) announceStep(stepBy(direction), direction);
+	};
+	const handleAccessibilityAction = (event: AccessibilityActionEvent) => {
+		dispatchPressableAccessibilityAction({
+			actionName: event.nativeEvent.actionName,
+			activation,
+			busy: false,
+			disabled: !canStep,
+			onPress: activate,
+		});
+	};
 
 	const slots = numberInputVariants({ isDisabled: !canStep, position, size });
 	const iconDefaults = useMemo(
@@ -121,20 +133,21 @@ export function NumberInputStepper({
 
 	const Decorator = position === "start" ? InputGroupPrefix : InputGroupSuffix;
 
-	// The `activate` action is what a screen reader's double-tap calls. Declaring
-	// it means VoiceOver steps through this handler rather than synthesising a
-	// touch the hold gesture would read as a press-in with no press-out.
+	// A screen reader's double-tap steps once through a handler of its own, wired
+	// for each platform the way `Pressable` wires it. Left out, VoiceOver synthesises
+	// a touch, and the hold gesture runs its press-in and its timer for it.
 	return (
 		<Decorator className={slots.stepper({ className })}>
 			<GestureDetector gesture={gesture}>
 				<Animated.View
-					accessibilityActions={[{ name: "activate" }]}
+					accessibilityActions={activation.accessibilityActions}
 					accessibilityLabel={accessibilityLabel ?? defaultLabel}
 					accessibilityRole="button"
 					accessibilityState={{ disabled: !canStep }}
 					accessible
 					className={slots.stepperTarget()}
 					onAccessibilityAction={handleAccessibilityAction}
+					onAccessibilityTap={activation.wiresAccessibilityTap ? activate : undefined}
 					style={pressStyle}
 					testID={testID}
 				>

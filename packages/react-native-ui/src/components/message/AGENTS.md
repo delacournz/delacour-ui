@@ -105,7 +105,9 @@ Compound root plus `Message.Avatar`, `.Header`, `.Author`, `.Bubble`, `.Text`,
 - **Role is `button` only with `onPress`;** otherwise `text`.
 - **Gestures have actions.** `onLongPress` is offered as `longpress` (TalkBack's
   gesture) and a named `more` (VoiceOver's rotor); `onRetry` on a failed message
-  adds `retry`. `resolveMessageAccessibilityActions` builds the list.
+  adds `retry`. `resolveMessageAccessibilityActions` builds the list. The double-tap that
+  runs `onPress` is not in it: `wireActivation` ([`Pressable`](../pressable/AGENTS.md)) adds it
+  for the platform.
 - **Only a turn into `failed` is announced.** `shouldAnnounceStatusChange` —
   a receipt ticking over every time would be noise, and a message that mounts
   already failed (history, a recycled cell) stays quiet.

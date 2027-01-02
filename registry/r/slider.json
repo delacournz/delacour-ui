@@ -76,6 +76,10 @@
 				{
 					"from": "../field/field.context",
 					"to": "@registry/ui/field/field.context"
+				},
+				{
+					"from": "../pressable/wire-activation",
+					"to": "@registry/ui/pressable/wire-activation"
 				}
 			]
 		},
@@ -185,6 +189,17 @@
 		"@types/bun"
 	],
 	"renderTests": [
+		{
+			"path": "packages/react-native-ui/src/components/slider/slider-thumb.render.test.tsx",
+			"target": "slider/slider-thumb.render.test.tsx",
+			"namespace": "ui",
+			"rewrites": [
+				{
+					"from": "../../test/render",
+					"to": "@registry/lib/test/render"
+				}
+			]
+		},
 		{
 			"path": "packages/react-native-ui/src/components/slider/slider.render.test.tsx",
 			"target": "slider/slider.render.test.tsx",

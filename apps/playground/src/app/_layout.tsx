@@ -8,7 +8,7 @@ import { DelacourProvider } from "@delacour/react-native-ui/provider";
 import { ScrollBlurLayerProvider } from "@delacour/react-native-ui/scroll-blur";
 import { ToastViewport } from "@delacour/react-native-ui/toast";
 import { Observe, ObserveRoot } from "expo-observe";
-import { Stack } from "expo-router";
+import { router, Stack } from "expo-router";
 import * as SystemUI from "expo-system-ui";
 import { type ReactElement, useEffect } from "react";
 import { ThemeTrigger } from "@/components/theme/theme-trigger";
@@ -164,7 +164,7 @@ function RootLayout(): ReactElement {
 	}, []);
 
 	return (
-		<DelacourProvider>
+		<DelacourProvider onBack={() => router.back()}>
 			<OverlayProvider>
 				<BottomSheetProvider>
 					<SystemBackground />

@@ -396,6 +396,14 @@
 			--spacing-fab-sm: 44px;
 			--spacing-fab-md: 56px;
 			--spacing-fab-lg: 64px;
+
+			--spacing-number-pad-sm: 56px;
+			--spacing-number-pad-md: 64px;
+			--spacing-number-pad-lg: 76px;
+
+			--text-number-pad-sm: 24px;
+			--text-number-pad-md: 28px;
+			--text-number-pad-lg: 34px;
 		}
 	}
 }

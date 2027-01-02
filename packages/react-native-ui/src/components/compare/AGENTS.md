@@ -99,6 +99,9 @@ in two themes, a redesign against the original. Compound root plus `Compare.Befo
 - **Increment / decrement** call `stepBy`, which runs `stepPosition` → `snapPosition` →
   `clampPosition` from the JS thread, moves the seam, and fires both callbacks. `stepPosition`
   rounds to six places so ten tenths land on exactly `1`.
+- **A double-tap on the handle does nothing.** Unanswered, both platforms turn it into a touch at
+  the centre, a grab and release nobody asked for. `wireActivation` answers and drops it
+  ([`Pressable`](../pressable/AGENTS.md)).
 - **Naming.** The root's `accessibilityLabel`, else an enclosing `Field.Label`'s text. With neither,
   a development warning fires — "unnamed adjustable" — deferred a tick, because a `Field.Label`
   registers its text in an effect after the first commit.

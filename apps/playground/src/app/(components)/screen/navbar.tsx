@@ -3,11 +3,12 @@ import { Icon } from "@delacour/react-native-ui/icon";
 import { IconMagnifyingGlass, IconSettingsGear1 } from "@delacour/react-native-ui/icons/central";
 import { Screen, type ScreenPlacement } from "@delacour/react-native-ui/screen";
 import { Text } from "@delacour/react-native-ui/text";
-import { useRouter } from "expo-router";
 import { type ReactElement, useState } from "react";
 import { View } from "react-native";
 import { Section } from "@/components/section";
 import { LIST_GAP } from "@/tokens";
+
+const BORDERS = ["always", "fade on scroll", "none"] as const;
 
 const LAYOUTS = ["back + title", "title + subtitle", "centre + actions", "close only"] as const;
 
@@ -25,10 +26,10 @@ type Layout = (typeof LAYOUTS)[number];
  * loading, sizing and haptics vocabulary `Button` already owns.
  */
 export default function ScreenNavbarDemo(): ReactElement {
-	const router = useRouter();
 	const [layout, setLayout] = useState<Layout>("back + title");
 	const [placement, setPlacement] = useState<ScreenPlacement>("overlay");
-	const [fadeBorderOnScroll, setFadeBorderOnScroll] = useState(false);
+	const [border, setBorder] = useState<(typeof BORDERS)[number]>("always");
+	const [hideOnScroll, setHideOnScroll] = useState(false);
 
 	const actions =
 		layout === "centre + actions" ? (
@@ -47,18 +48,20 @@ export default function ScreenNavbarDemo(): ReactElement {
 			<Screen.Navbar
 				actions={actions}
 				center={layout === "centre + actions" ? <Screen.Navbar.Title>Inbox</Screen.Navbar.Title> : undefined}
-				fadeBorderOnScroll={fadeBorderOnScroll}
+				fadeBorderOnScroll={border === "fade on scroll"}
+				hasBorder={border !== "none"}
+				hideOnScroll={hideOnScroll}
 				placement={placement}
 			>
 				{layout === "back + title" ? (
-					<Screen.Navbar.BackButton onPress={() => router.back()}>
+					<Screen.Navbar.BackButton>
 						<Screen.Navbar.Title>Settings</Screen.Navbar.Title>
 					</Screen.Navbar.BackButton>
 				) : null}
 
 				{layout === "title + subtitle" ? (
 					<>
-						<Screen.Navbar.BackButton onPress={() => router.back()} />
+						<Screen.Navbar.BackButton />
 						<View className="min-w-0 flex-1">
 							<Screen.Navbar.Title>Ada Lovelace</Screen.Navbar.Title>
 							<Screen.Navbar.Subtitle>+64 21 555 0142</Screen.Navbar.Subtitle>
@@ -66,9 +69,9 @@ export default function ScreenNavbarDemo(): ReactElement {
 					</>
 				) : null}
 
-				{layout === "centre + actions" ? <Screen.Navbar.BackButton onPress={() => router.back()} /> : null}
+				{layout === "centre + actions" ? <Screen.Navbar.BackButton /> : null}
 
-				{layout === "close only" ? <Screen.Navbar.BackButton glyph="close" onPress={() => router.back()} /> : null}
+				{layout === "close only" ? <Screen.Navbar.BackButton glyph="close" /> : null}
 			</Screen.Navbar>
 
 			<Screen.ScrollArea contentContainerClassName={LIST_GAP}>
@@ -109,25 +112,41 @@ export default function ScreenNavbarDemo(): ReactElement {
 
 				<Section title="Bottom hairline">
 					<View className="flex-row gap-2">
-						<Button
-							onPress={() => setFadeBorderOnScroll(false)}
-							size="sm"
-							variant={fadeBorderOnScroll ? "outline" : "primary"}
-						>
-							always
-						</Button>
-						<Button
-							onPress={() => setFadeBorderOnScroll(true)}
-							size="sm"
-							variant={fadeBorderOnScroll ? "primary" : "outline"}
-						>
-							fade on scroll
-						</Button>
+						{BORDERS.map((value) => (
+							<Button
+								key={value}
+								onPress={() => setBorder(value)}
+								size="sm"
+								variant={border === value ? "primary" : "outline"}
+							>
+								{value}
+							</Button>
+						))}
 					</View>
 					<Text.Caption>
-						{fadeBorderOnScroll
-							? "Undivided at rest. Scroll and the line ramps in over the first 20pt."
-							: "Drawn from the first frame, so content starting flush against the bar still reads as separate."}
+						{border === "always"
+							? "Drawn from the first frame, so content starting flush against the bar still reads as separate."
+							: border === "none"
+								? "No line at all, whatever the scroll does."
+								: "Undivided at rest. Scroll and the line ramps in over the first 20pt."}
+					</Text.Caption>
+				</Section>
+
+				<Section title="Hide on scroll">
+					<View className="flex-row gap-2">
+						{[false, true].map((value) => (
+							<Button
+								key={String(value)}
+								onPress={() => setHideOnScroll(value)}
+								size="sm"
+								variant={hideOnScroll === value ? "primary" : "outline"}
+							>
+								{value ? "on" : "off"}
+							</Button>
+						))}
+					</View>
+					<Text.Caption>
+						Slides away on the way down and back on a small scroll up. Needs the overlay placement.
 					</Text.Caption>
 				</Section>
 
@@ -138,7 +157,7 @@ export default function ScreenNavbarDemo(): ReactElement {
 					</Text.Caption>
 				</Section>
 
-				{Array.from({ length: 12 }, (_, index) => (
+				{Array.from({ length: 24 }, (_, index) => (
 					<Text className="text-foreground" key={index}>
 						Scroll row {index + 1}
 					</Text>

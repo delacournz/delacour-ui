@@ -1,5 +1,5 @@
 import { type ReactElement, useCallback, useEffect } from "react";
-import { type AccessibilityActionEvent, View } from "react-native";
+import { type AccessibilityActionEvent, type LayoutChangeEvent, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import { useMeasureHeight } from "../layout/use-measure-height";
 import { useBottomSheet, useBottomSheetInternal } from "./bottom-sheet.context";
@@ -13,7 +13,9 @@ const ACTIONS = [{ name: "increment" }, { name: "decrement" }, { name: "escape" 
  * It draws nothing of its own — the skin puts the pill inside it — but it
  * owns the handle pan and reports its height into the layout, so a sheet
  * sized to its content counts it. A handle that is never written is a handle
- * of height zero; see `Container`.
+ * of height zero; see `Container`. A caller's `onLayout` runs beside the
+ * measuring handler, never in its place: a handle that never reports holds the
+ * sheet closed.
  *
  * For a screen reader it is the sheet: `adjustable`, with the snap point as its
  * value, increment and decrement moving one snap point either way, and the escape
@@ -24,11 +26,19 @@ export function BottomSheetHandle({
 	ref,
 	enablePanningGesture,
 	accessibilityLabel = "Bottom sheet",
+	onLayout,
 	...props
 }: BottomSheetHandleProps): ReactElement {
 	const { state, pans, handleMounted, enableHandlePanningGesture, dismissible } = useBottomSheetInternal();
 	const { index, snapPointCount: count, snapToIndex, close } = useBottomSheet();
-	const onLayout = useMeasureHeight(state.handleHeight);
+	const measure = useMeasureHeight(state.handleHeight);
+	const handleLayout = useCallback(
+		(event: LayoutChangeEvent) => {
+			measure(event);
+			onLayout?.(event);
+		},
+		[measure, onLayout]
+	);
 
 	useEffect(() => {
 		handleMounted.current = true;
@@ -60,7 +70,7 @@ export function BottomSheetHandle({
 			accessible
 			onAccessibilityAction={onAccessibilityAction}
 			onAccessibilityEscape={dismissible ? close : undefined}
-			onLayout={onLayout}
+			onLayout={handleLayout}
 			ref={ref}
 			style={style}
 			{...props}

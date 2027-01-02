@@ -87,6 +87,7 @@ export function PlannerGrid({
 	);
 
 	const gesture = usePanGesture({
+		testID: "planner-pan",
 		enabled: isSwipeEnabled,
 		activeOffsetX: [-PLANNER_PAN.activateX, PLANNER_PAN.activateX],
 		failOffsetY: [-PLANNER_PAN.failY, PLANNER_PAN.failY],
@@ -99,6 +100,8 @@ export function PlannerGrid({
 			// Settle back regardless: an accepted month replaces this with its own
 			// slide, and a refused one must not leave the grid half off-screen.
 			translateX.value = withTiming(0, { duration: PLANNER_PAGE_DURATION, easing: PAGE_EASING });
+			// A cancelled drag was never let go, so it turns no page.
+			if (event.canceled) return;
 			scheduleOnRN(release, event.translationX, event.velocityX, width.value);
 		},
 	});

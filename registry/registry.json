@@ -347,6 +347,22 @@
 			]
 		},
 		{
+			"name": "bottom-inset",
+			"type": "registry:lib",
+			"title": "bottomInset",
+			"description": "How much of the bottom of the screen the safe area, a floating bar and the keyboard cover.",
+			"registryDependencies": [],
+			"dependencies": [],
+			"expoDependencies": [],
+			"devDependencies": [],
+			"files": [
+				"lib/bottom-inset.ts"
+			],
+			"testDependencies": [
+				"@types/bun"
+			]
+		},
+		{
 			"name": "bottom-sheet",
 			"type": "registry:ui",
 			"title": "Bottom Sheet",
@@ -3092,6 +3108,65 @@
 			]
 		},
 		{
+			"name": "number-pad",
+			"type": "registry:ui",
+			"title": "Number Pad",
+			"description": "A pad of digits: a dialler, a PIN entry or an amount, with letters, alternates and hold-to-delete.",
+			"categories": [
+				"forms"
+			],
+			"registryDependencies": [
+				"icon",
+				"icons",
+				"labels",
+				"pressable",
+				"text",
+				"tv",
+				"use-announce",
+				"use-controllable-state",
+				"use-labels"
+			],
+			"dependencies": [
+				"tailwind-variants"
+			],
+			"expoDependencies": [
+				"react-native-gesture-handler",
+				"react-native-reanimated",
+				"react-native-worklets"
+			],
+			"devDependencies": [],
+			"files": [
+				"ui/number-pad/AGENTS.md",
+				"ui/number-pad/index.ts",
+				"ui/number-pad/number-pad-action.tsx",
+				"ui/number-pad/number-pad-backspace.tsx",
+				"ui/number-pad/number-pad-hardware-field.tsx",
+				"ui/number-pad/number-pad-key.tsx",
+				"ui/number-pad/number-pad-keys.tsx",
+				"ui/number-pad/number-pad-row.tsx",
+				"ui/number-pad/number-pad-spacer.tsx",
+				"ui/number-pad/number-pad-value.tsx",
+				"ui/number-pad/number-pad.context.tsx",
+				"ui/number-pad/number-pad.editing.ts",
+				"ui/number-pad/number-pad.tsx",
+				"ui/number-pad/number-pad.variants.ts",
+				"ui/number-pad/use-key-repeat.ts"
+			],
+			"testRegistryDependencies": [
+				"styles"
+			],
+			"testDependencies": [
+				"@types/bun"
+			],
+			"renderTestRegistryDependencies": [
+				"test-kit"
+			],
+			"renderTestDependencies": [
+				"@jest/globals",
+				"@testing-library/react-native"
+			]
+		},
+		{
 			"name": "otp-input",
 			"type": "registry:ui",
 			"title": "OTP Input",
@@ -3170,6 +3245,7 @@
 				"ui/overlay/overlay-registry.ts",
 				"ui/overlay/overlay-scrim.tsx",
 				"ui/overlay/overlay-teleport.ts",
+				"ui/overlay/overlay-touch-blocker.tsx",
 				"ui/overlay/overlay-window.tsx",
 				"ui/overlay/overlay.context.tsx",
 				"ui/overlay/overlay.tsx",
@@ -3411,6 +3487,7 @@
 				"overlays"
 			],
 			"registryDependencies": [
+				"compose-refs",
 				"icon",
 				"icons",
 				"labels",
@@ -3554,7 +3631,8 @@
 				"ui/pressable/AGENTS.md",
 				"ui/pressable/index.ts",
 				"ui/pressable/pressable.tsx",
-				"ui/pressable/pressable.variants.ts"
+				"ui/pressable/pressable.variants.ts",
+				"ui/pressable/wire-activation.ts"
 			],
 			"testDependencies": [
 				"@types/bun"
@@ -3680,7 +3758,8 @@
 				"use-calm-motion",
 				"use-keyboard-state-sync",
 				"use-labels",
-				"use-minimum-hit-target"
+				"use-minimum-hit-target",
+				"use-navigation-back"
 			],
 			"dependencies": [],
 			"expoDependencies": [
@@ -3925,6 +4004,7 @@
 				"layout"
 			],
 			"registryDependencies": [
+				"bottom-inset",
 				"cn",
 				"color",
 				"compose-refs",
@@ -3936,10 +4016,15 @@
 				"text",
 				"tv",
 				"use-announce",
+				"use-calm-motion",
 				"use-keyboard-state-sync",
 				"use-labels",
+				"use-looping-motion",
 				"use-minimum-hit-target",
 				"use-native-modal",
+				"use-navigation-back",
+				"use-screen-bottom-edge",
+				"use-screen-bottom-inset",
 				"use-scroll-source",
 				"use-theme-color"
 			],
@@ -3949,6 +4034,7 @@
 			"expoDependencies": [
 				"@legendapp/list",
 				"expo-linear-gradient",
+				"react-native-gesture-handler",
 				"react-native-keyboard-controller",
 				"react-native-reanimated",
 				"react-native-safe-area-context",
@@ -3965,6 +4051,7 @@
 				"ui/screen/screen-error.tsx",
 				"ui/screen/screen-flat-list.tsx",
 				"ui/screen/screen-footer-background.tsx",
+				"ui/screen/screen-footer-touch-band.tsx",
 				"ui/screen/screen-footer.tsx",
 				"ui/screen/screen-header.tsx",
 				"ui/screen/screen-legend-list.tsx",
@@ -3972,6 +4059,7 @@
 				"ui/screen/screen-loading.tsx",
 				"ui/screen/screen-navbar-back-button.tsx",
 				"ui/screen/screen-navbar-background.tsx",
+				"ui/screen/screen-navbar-hide.ts",
 				"ui/screen/screen-navbar-subtitle.tsx",
 				"ui/screen/screen-navbar-title.tsx",
 				"ui/screen/screen-navbar.tsx",
@@ -3986,6 +4074,8 @@
 				"ui/screen/screen.tsx",
 				"ui/screen/screen.types.ts",
 				"ui/screen/screen.variants.ts",
+				"ui/screen/screen.warn.ts",
+				"ui/screen/use-navbar-hide.ts",
 				"ui/screen/use-screen-labels.ts",
 				"ui/screen/use-screen-scroll-insets.ts"
 			],
@@ -5823,6 +5913,7 @@
 				"forms"
 			],
 			"registryDependencies": [
+				"compose-refs",
 				"input",
 				"labels",
 				"text",
@@ -6045,6 +6136,7 @@
 				"announce",
 				"icon",
 				"icons",
+				"interactive-child",
 				"labels",
 				"overlay",
 				"pressable",
@@ -6148,6 +6240,7 @@
 				"overlays"
 			],
 			"registryDependencies": [
+				"compose-refs",
 				"overlay",
 				"popover",
 				"pressable",
@@ -6477,6 +6570,19 @@
 			]
 		},
 		{
+			"name": "use-navigation-back",
+			"type": "registry:hook",
+			"title": "useNavigationBack",
+			"description": "How the app goes back, handed over once so no back button wires a router.",
+			"registryDependencies": [],
+			"dependencies": [],
+			"expoDependencies": [],
+			"devDependencies": [],
+			"files": [
+				"hooks/use-navigation-back.tsx"
+			]
+		},
+		{
 			"name": "use-navigation-theme",
 			"type": "registry:hook",
 			"title": "useNavigationTheme",
@@ -6505,6 +6611,42 @@
 			"devDependencies": [],
 			"files": [
 				"hooks/use-reduce-transparency.ts"
+			]
+		},
+		{
+			"name": "use-screen-bottom-edge",
+			"type": "registry:hook",
+			"title": "useScreenBottomEdge",
+			"description": "The bottom edge a keyboard-lifted list clears, held still while the keyboard is up.",
+			"registryDependencies": [
+				"bottom-inset",
+				"use-screen-bottom-inset"
+			],
+			"dependencies": [],
+			"expoDependencies": [
+				"react-native-keyboard-controller",
+				"react-native-reanimated",
+				"react-native-safe-area-context",
+				"react-native-worklets"
+			],
+			"devDependencies": [],
+			"files": [
+				"hooks/use-screen-bottom-edge.ts"
+			]
+		},
+		{
+			"name": "use-screen-bottom-inset",
+			"type": "registry:hook",
+			"title": "useScreenBottomInset",
+			"description": "What a bar drawn outside every screen occupies, for a scrollable that has to clear it.",
+			"registryDependencies": [],
+			"dependencies": [],
+			"expoDependencies": [
+				"react-native-reanimated"
+			],
+			"devDependencies": [],
+			"files": [
+				"hooks/use-screen-bottom-inset.tsx"
 			]
 		},
 		{

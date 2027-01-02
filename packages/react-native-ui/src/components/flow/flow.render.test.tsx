@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import type { ReactElement } from "react";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, Platform } from "react-native";
 import { LabelsProvider } from "../../hooks/use-labels";
 import { resetScreenReaderStore } from "../../hooks/use-looping-motion";
 import { fireEvent, renderWithProviders, screen } from "../../test/render";
@@ -463,5 +463,26 @@ describe("Flow looping motion", () => {
 		);
 		expect(screen.getByRole("button", { name: "Cadrer" })).toBeOnTheScreen();
 		expect(screen.queryByRole("button", { name: "Ajuster" })).toBeNull();
+	});
+});
+
+describe("Flow.Node and a screen reader's double-tap", () => {
+	const originalOS = Platform.OS;
+	const setPlatform = (os: typeof Platform.OS): void => {
+		Object.defineProperty(Platform, "OS", { configurable: true, get: () => os });
+	};
+	afterEach(() => setPlatform(originalOS));
+
+	test("iOS: a double-tap calls onPress", async () => {
+		setPlatform("ios");
+		const onPress = jest.fn();
+		await renderWithProviders(<Pair onPressA={onPress} />);
+		await fireEvent(screen.getByLabelText("Source"), "accessibilityTap");
+		expect(onPress).toHaveBeenCalledTimes(1);
+	});
+
+	test("a node with no onPress has nothing to activate", async () => {
+		await renderWithProviders(<Pair />);
+		expect(screen.getByLabelText("Source").props.onAccessibilityTap).toBeUndefined();
 	});
 });

@@ -56,6 +56,11 @@
 			"path": "packages/react-native-ui/src/components/pressable/pressable.variants.ts",
 			"target": "pressable/pressable.variants.ts",
 			"namespace": "ui"
+		},
+		{
+			"path": "packages/react-native-ui/src/components/pressable/wire-activation.ts",
+			"target": "pressable/wire-activation.ts",
+			"namespace": "ui"
 		}
 	],
 	"tests": [
@@ -79,6 +84,11 @@
 					"to": "@registry/lib/test/render"
 				}
 			]
+		},
+		{
+			"path": "packages/react-native-ui/src/components/pressable/wire-activation.render.test.tsx",
+			"target": "pressable/wire-activation.render.test.tsx",
+			"namespace": "ui"
 		}
 	],
 	"renderTestRegistryDependencies": [

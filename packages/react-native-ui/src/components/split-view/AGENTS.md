@@ -148,7 +148,7 @@ over its table.
 - **Increment and decrement are offered only where they move something.**
   `increment` is the next larger top pane. At the ends the action is removed, so
   the list never offers a no-op.
-- **Activate cycles like a tap** and announces "Position N of M" when a screen
+- **A double-tap cycles like a tap** — `activate` on Android, `onAccessibilityTap` on iOS — and announces "Position N of M" when a screen
   reader is on. Increment and decrement do not announce: VoiceOver reads an
   adjustable's new value itself, and announcing too would read it twice.
 - **Disabled**: the pan and tap are disabled, `accessibilityState.disabled`, no

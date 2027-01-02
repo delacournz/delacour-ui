@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { type ReactElement, useState } from "react";
-import { Text } from "react-native";
+import { Platform, Text } from "react-native";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { LabelsProvider } from "../../hooks/use-labels";
 import { act, fireEvent, renderWithProviders, screen } from "../../test/render";
@@ -479,5 +479,27 @@ describe("labels", () => {
 			</SplitView>
 		);
 		expect(screen.getByRole("adjustable", { name: "Resize map" })).toBeOnTheScreen();
+	});
+});
+
+describe("SplitView.DragArea and a screen reader's double-tap", () => {
+	const originalOS = Platform.OS;
+	const setPlatform = (os: typeof Platform.OS): void => {
+		Object.defineProperty(Platform, "OS", { configurable: true, get: () => os });
+	};
+	afterEach(() => setPlatform(originalOS));
+
+	test("iOS: a double-tap moves to the next stop", async () => {
+		setPlatform("ios");
+		const onSnapIndexChange = jest.fn();
+		await renderWithProviders(<Harness onSnapIndexChange={onSnapIndexChange} />);
+		await fireEvent(screen.getByRole("adjustable"), "accessibilityTap");
+		expect(onSnapIndexChange).toHaveBeenCalledTimes(1);
+		expect(onSnapIndexChange).toHaveBeenCalledWith(2);
+	});
+
+	test("disabled, it has nothing to activate", async () => {
+		await renderWithProviders(<Harness isDisabled />);
+		expect(screen.getByRole("adjustable").props.onAccessibilityTap).toBeUndefined();
 	});
 });

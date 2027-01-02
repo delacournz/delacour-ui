@@ -60,15 +60,15 @@ export const DEVICE_MAX_EDGE = 1440;
 /**
  * Fails the run above this, naming the largest files.
  *
- * Media does not delta-compress, so every regeneration is permanent history. A
- * budget nobody enforces is a wish, and the moment to enforce it is before
- * there is enough media for anyone to be tempted to raise it.
+ * Media does not delta-compress, so every regeneration is permanent history,
+ * and a budget nobody enforces is a wish.
  *
- * Raised from 40 MB to 120 MB deliberately: 38 components filled 32 MB at four
- * to six captured demos each, and the library roughly triples. The density per
- * component is unchanged; the cap moved with the component count, not with it.
+ * The cap follows the number of components: at about 1 MB each, 109 of them
+ * hold 112 MB, and 160 MB leaves room for some 45 more. Each was nearer 0.8 MB
+ * when there were 38, so watch that figure too. If it climbs well past 1 MB,
+ * cut demos or lower an edge rather than raise this.
  */
-export const BUDGET_BYTES = 120 * 1024 * 1024;
+export const BUDGET_BYTES = 160 * 1024 * 1024;
 
 /**
  * How long a spec waits for the preview route to announce a demo.

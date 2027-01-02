@@ -34,6 +34,14 @@ A handle that is never written is a handle of height zero: `Container` reports
 that on mount when no `Handle` registered, so a handle-less sheet is not a
 sheet that never becomes ready.
 
+## A caller's `onLayout` is called, never spread
+
+`Handle`, `Content` and a sticky `Footer` spread the caller's props onto the
+view they measure. An `onLayout` among them, an explicit `undefined` included,
+would replace the measuring handler and the open would wait for ever on a
+height that never lands. Each part takes it out and calls it after its own, on
+every layout.
+
 ## Container resize
 
 The frame's height goes through `acceptContainerLayout`, which refuses

@@ -34,6 +34,9 @@ async function mountViewport(harness: Harness): Promise<void> {
 	await renderWithProviders(<ToastViewport store={harness.store} />, { wrapper: Overlays });
 }
 
+/** The message a screen reader stops on: the title and the description as one element. */
+const messageStop = () => screen.getByTestId(/^toast-toast-\d+-message$/);
+
 /** The scale a card is drawn at: 1 at the front, smaller further back. */
 function motionScale(id: string): number {
 	const { jestAnimatedStyle } = screen.getByTestId(`toast-${id}-motion`).props as {
@@ -86,16 +89,32 @@ describe("Toast", () => {
 		expect(screen.getByText("Link copied")).toBeOnTheScreen();
 	});
 
-	test("a message toast is one accessible element with no live region of its own", async () => {
+	test("the message is one accessible element with no live region of its own, and the card is none", async () => {
 		const harness = makeHarness();
 		await mountViewport(harness);
 		await act(async () => {
 			harness.toast.info("Heads up");
 		});
-		const card = screen.getByTestId(/^toast-toast-\d+$/);
-		expect(card.props.accessible).toBe(true);
-		expect(card.props.accessibilityLiveRegion).toBe("none");
-		expect(card.props.accessibilityRole).toBe("none");
+		expect(screen.getByTestId(/^toast-toast-\d+$/).props.accessible).not.toBe(true);
+		expect(messageStop().props.accessible).toBe(true);
+		expect(messageStop().props.accessibilityLiveRegion).toBe("none");
+		expect(messageStop().props.accessibilityRole).toBe("none");
+	});
+
+	test("the action and the close control are stops of their own, outside the message", async () => {
+		const harness = makeHarness();
+		await mountViewport(harness);
+		await act(async () => {
+			harness.toast.show({ title: "Archived", action: { label: "Undo", onPress: () => {} } });
+		});
+		for (const name of ["Undo", "Dismiss"]) {
+			let node: ReturnType<typeof screen.getByRole>["parent"] = screen.getByRole("button", { name }).parent;
+			while (node !== null) {
+				expect(node.props.accessible).not.toBe(true);
+				node = node.parent;
+			}
+		}
+		expect(messageStop()).toHaveTextContent("Archived");
 	});
 
 	test("an error toast is announced as an alert", async () => {
@@ -235,19 +254,92 @@ describe("Toast", () => {
 		expect(screen.queryByRole("button", { name: "Dismiss" })).not.toBeOnTheScreen();
 	});
 
-	test("the card exposes activate, escape and dismiss actions to assistive tech", async () => {
-		const onPress = jest.fn();
+	test("the message offers escape and dismiss, and leaves the action to its own button", async () => {
 		const harness = makeHarness();
 		await mountViewport(harness);
 		await act(async () => {
-			harness.toast.show({ title: "Archived", action: { label: "Undo", onPress } });
+			harness.toast.show({ title: "Archived", action: { label: "Undo", onPress: () => {} } });
 		});
-		const card = screen.getByTestId(/^toast-toast-\d+$/);
-		const names = (card.props.accessibilityActions as { name: string }[]).map((action) => action.name);
-		expect(names).toEqual(expect.arrayContaining(["activate", "escape", "dismiss"]));
+		const names = (messageStop().props.accessibilityActions as { name: string }[]).map((action) => action.name);
+		expect(names).toEqual(["escape", "dismiss"]);
+	});
 
-		await fireEvent(card, "accessibilityAction", { nativeEvent: { actionName: "activate" } });
-		expect(onPress).toHaveBeenCalledTimes(1);
+	test("the card's own accessibility props go to the message", async () => {
+		const onAccessibilityAction = jest.fn();
+		await renderWithProviders(
+			<Toast
+				accessibilityActions={[{ label: "Copy", name: "copy" }]}
+				accessibilityHint="Saved to your library"
+				accessibilityLabel="Photo saved"
+				accessibilityLiveRegion="assertive"
+				onAccessibilityAction={onAccessibilityAction}
+				testID="card"
+			>
+				<Toast.Content testID="message">
+					<Toast.Title>Saved</Toast.Title>
+				</Toast.Content>
+			</Toast>
+		);
+		const message = screen.getByTestId("message");
+		expect(message.props).toMatchObject({
+			accessibilityHint: "Saved to your library",
+			accessibilityLabel: "Photo saved",
+			accessibilityLiveRegion: "assertive",
+		});
+		expect(screen.getByTestId("card").props.accessibilityLabel).toBeUndefined();
+		await fireEvent(message, "accessibilityAction", { nativeEvent: { actionName: "copy" } });
+		expect(onAccessibilityAction).toHaveBeenCalledTimes(1);
+	});
+
+	test("the card's role, state, value and aria props go to the message too", async () => {
+		await renderWithProviders(
+			<Toast
+				accessibilityState={{ busy: true }}
+				accessibilityValue={{ text: "Half done" }}
+				aria-label="Photo saved"
+				aria-live="assertive"
+				role="status"
+				testID="card"
+			>
+				<Toast.Content testID="message">
+					<Toast.Title>Saved</Toast.Title>
+				</Toast.Content>
+			</Toast>
+		);
+		expect(screen.getByLabelText("Photo saved")).toBe(screen.getByTestId("message"));
+		expect(screen.getByTestId("message").props).toMatchObject({
+			accessibilityState: { busy: true },
+			accessibilityValue: { text: "Half done" },
+			"aria-live": "assertive",
+			role: "status",
+		});
+		const card = screen.getByTestId("card").props;
+		for (const name of ["accessibilityState", "accessibilityValue", "aria-label", "aria-live", "role"]) {
+			expect(card[name]).toBeUndefined();
+		}
+	});
+
+	test("a control inside Toast.Content warns, and one beside it does not", async () => {
+		const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+		await renderWithProviders(
+			<Toast>
+				<Toast.Content>
+					<Toast.Title>Archived</Toast.Title>
+				</Toast.Content>
+				<Toast.Action onPress={() => {}}>Undo</Toast.Action>
+			</Toast>
+		);
+		expect(warn).not.toHaveBeenCalledWith(expect.stringContaining("[Toast.Content]"));
+		await renderWithProviders(
+			<Toast>
+				<Toast.Content>
+					<Toast.Title>Archived</Toast.Title>
+					<Toast.Action onPress={() => {}}>Undo</Toast.Action>
+				</Toast.Content>
+			</Toast>
+		);
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining("[Toast.Content]"));
+		warn.mockRestore();
 	});
 
 	test("a toast revived by show after a swipe comes back on screen", async () => {
@@ -307,7 +399,7 @@ describe("Toast", () => {
 		expect(jestAnimatedStyle?.value.transform?.[0]?.translateX || 0).toBe(0);
 	});
 
-	test("a disabled action is not offered to assistive tech and cannot run", async () => {
+	test("a disabled action says so to assistive tech and cannot run", async () => {
 		const onPress = jest.fn();
 		const harness = makeHarness();
 		await mountViewport(harness);
@@ -326,11 +418,7 @@ describe("Toast", () => {
 				),
 			});
 		});
-		const card = screen.getByTestId("custom-toast");
-		const names = (card.props.accessibilityActions as { name: string }[]).map((action) => action.name);
-		expect(names).not.toContain("activate");
-
-		await fireEvent(card, "accessibilityAction", { nativeEvent: { actionName: "activate" } });
+		expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
 		await fireEvent(screen.getByRole("button", { name: "Undo" }), "accessibilityTap");
 		expect(onPress).not.toHaveBeenCalled();
 		expect(harness.store.getSnapshot()[0]?.isExiting).toBe(false);
@@ -378,25 +466,26 @@ describe("Toast", () => {
 		expect(onHide).toHaveBeenCalledTimes(1);
 	});
 
-	test("a VoiceOver double-tap on the card runs its action", async () => {
+	test("a VoiceOver double-tap on the action runs it once and hides the toast", async () => {
+		setPlatform("ios");
 		const onPress = jest.fn();
 		const harness = makeHarness();
 		await mountViewport(harness);
 		await act(async () => {
 			harness.toast.show({ title: "Archived", action: { label: "Undo", onPress } });
 		});
-		await fireEvent(screen.getByTestId(/^toast-toast-\d+$/), "accessibilityTap");
+		await fireEvent(screen.getByRole("button", { name: "Undo" }), "accessibilityTap");
 		expect(onPress).toHaveBeenCalledTimes(1);
 		expect(harness.store.getSnapshot()[0]?.isExiting).toBe(true);
 	});
 
-	test("a double-tap on a card with no action does nothing", async () => {
+	test("a double-tap on the message does nothing", async () => {
 		const harness = makeHarness();
 		await mountViewport(harness);
 		await act(async () => {
-			harness.toast("Link copied");
+			harness.toast.show({ title: "Archived", action: { label: "Undo", onPress: () => {} } });
 		});
-		expect(screen.getByTestId(/^toast-toast-\d+$/).props.onAccessibilityTap).toBeUndefined();
+		expect(messageStop().props.onAccessibilityTap).toBeUndefined();
 	});
 
 	test("hideAll keeps the card behind at its depth while it leaves", async () => {
@@ -453,7 +542,7 @@ describe("Toast", () => {
 		await act(async () => {
 			harness.toast("Link copied");
 		});
-		await fireEvent(screen.getByTestId(/^toast-toast-\d+$/), "accessibilityAction", {
+		await fireEvent(messageStop(), "accessibilityAction", {
 			nativeEvent: { actionName: "dismiss" },
 		});
 		expect(harness.store.getSnapshot()[0]?.isExiting).toBe(true);
@@ -785,16 +874,19 @@ describe("Toast labels", () => {
 
 	test("the labels prop names the close control, the dismiss action and a non-string action", async () => {
 		await renderWithProviders(
-			<Toast testID="card" labels={german}>
-				<Toast.Title>Fehler</Toast.Title>
+			<Toast labels={german}>
+				<Toast.Content testID="message">
+					<Toast.Title>Fehler</Toast.Title>
+				</Toast.Content>
 				<Toast.Action>{<Toast.Title>Go</Toast.Title>}</Toast.Action>
 				<Toast.Close />
 			</Toast>
 		);
 		expect(screen.getByRole("button", { name: "Schließen" })).toBeOnTheScreen();
 		expect(screen.getByRole("button", { name: "Aktion" })).toBeOnTheScreen();
-		const actions = (screen.getByTestId("card").props as { accessibilityActions: { name: string; label?: string }[] })
-			.accessibilityActions;
+		const actions = (
+			screen.getByTestId("message").props as { accessibilityActions: { name: string; label?: string }[] }
+		).accessibilityActions;
 		expect(actions.find((entry) => entry.name === "dismiss")?.label).toBe("Schließen");
 	});
 

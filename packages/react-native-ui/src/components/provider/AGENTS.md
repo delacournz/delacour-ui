@@ -11,13 +11,13 @@ everything — a root layout, an `App.tsx`.
 | --- | --- |
 | `index.ts` | → `@delacour/react-native-ui/provider` |
 | `provider.tsx` | `DelacourProvider` — the app's root layer stack; its `displayName` is `DelacourUI.Provider`, because prefix-plus-symbol would stutter and this matches its export subpath |
-| `provider.render.test.tsx` | Mounted under Jest — children render, gesture root lets a Button mount, `isMotionCalm` reaches `useCalmMotion`, `isMaterialHitTarget` reaches `useMinimumHitTarget`, `labels` reach `useLabels` (defaults ← provider ← prop, nested merge), `initialMetrics` seeds insets, `style` forwarded |
+| `provider.render.test.tsx` | Mounted under Jest — children render, gesture root lets a Button mount, `isMotionCalm` reaches `useCalmMotion`, `isMaterialHitTarget` reaches `useMinimumHitTarget`, `labels` reach `useLabels` (defaults ← provider ← prop, nested merge), `onBack` reaches a back button, `initialMetrics` seeds insets, `style` forwarded |
 
 ## Design
 
-- **Seven layers, outermost first**: `GestureHandlerRootView` →
+- **Eight layers, outermost first**: `GestureHandlerRootView` →
   `SafeAreaProvider` → `KeyboardProvider` → `<KeyboardStateSync />` beside
-  `CalmMotionProvider` → `MinimumHitTargetProvider` → `LabelsProvider`, which wraps the children. The order is not stylistic. The gesture root has to be an ancestor
+  `CalmMotionProvider` → `MinimumHitTargetProvider` → `LabelsProvider` → `NavigationBackProvider`, which wraps the children. The order is not stylistic. The gesture root has to be an ancestor
   native view of every handler a `Pressable` creates, and its absence is
   *silent* — no error, no warning, presses simply stop landing.
   `KeyboardStateSync` has to be a CHILD of `KeyboardProvider`, because it calls
@@ -92,6 +92,10 @@ everything — a root layout, an `App.tsx`.
   function, so a language orders and inflects it itself. Like `isMotionCalm`,
   the context defaults to empty, so a component used without this provider
   speaks English.
+- **`onBack` is how the app goes back, and the library still imports no router.** It feeds
+  `NavigationBackProvider` (`hooks/use-navigation-back.tsx`), which a
+  `Screen.Navbar.BackButton` with no `onPress` reads. An inline handler is fine: consumers get a
+  stable function that calls the latest one. Left out, an enclosing provider's still applies.
 - **The catalog is one import-free file in `lib/`, not a map in this folder.**
   A component cannot import from here: `provider.tsx` pulls the gesture,
   keyboard and safe-area peers, and every component reading a label would drag

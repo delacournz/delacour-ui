@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
-import { Text } from "react-native";
+import { Platform, Text } from "react-native";
 import { LabelsProvider } from "../../hooks/use-labels";
 import { fireEvent, renderWithProviders, screen, waitFor } from "../../test/render";
 import { Field } from "../field";
@@ -310,5 +310,28 @@ describe("Compare", () => {
 				console.error = original;
 			}
 		});
+	});
+});
+
+describe("Compare.Handle and a screen reader's double-tap", () => {
+	const originalOS = Platform.OS;
+	const setPlatform = (os: typeof Platform.OS): void => {
+		Object.defineProperty(Platform, "OS", { configurable: true, get: () => os });
+	};
+	afterEach(() => setPlatform(originalOS));
+
+	test.each(["ios", "android"] as const)("%s: a double-tap is answered and changes nothing", async (os) => {
+		setPlatform(os);
+		const onChange = jest.fn();
+		await renderWithProviders(<Comparison onPositionChange={onChange} />);
+		const control = screen.getByRole("adjustable");
+		if (os === "ios") {
+			expect(control.props.onAccessibilityTap).toEqual(expect.any(Function));
+			await fireEvent(control, "accessibilityTap");
+		} else {
+			expect(control.props.accessibilityActions).toContainEqual({ name: "activate" });
+			await fireEvent(control, "accessibilityAction", { nativeEvent: { actionName: "activate" } });
+		}
+		expect(onChange).not.toHaveBeenCalled();
 	});
 });

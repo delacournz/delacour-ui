@@ -188,6 +188,7 @@ export function SplitViewDragArea({
 				accessible
 				className={slots.dragArea({ className })}
 				onAccessibilityAction={handleAccessibilityAction}
+				onAccessibilityTap={isDisabled ? undefined : () => cycle(true)}
 				{...props}
 			>
 				{variant === "seam" ? <View className={slots.rule()} pointerEvents="none" /> : null}

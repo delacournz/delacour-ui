@@ -104,8 +104,8 @@ falls into; a two-second hold cannot be done by accident or by habit.
 
 - `accessibilityRole="button"`, `accessibilityHint` (default `labels.hint`: "Press and hold to confirm"), and
   `accessibilityState={{ disabled, checked: isCompleted }}`.
-- **Decision: activate completes.** The root declares an `activate` accessibility action, and a
-  screen reader's activate completes the button outright. A screen reader cannot hold, the hint
+- **Decision: activate completes.** A screen reader's double-tap, wired on both platforms by
+  `wireActivation` ([`Pressable`](../pressable/AGENTS.md)), completes the button outright. A screen reader cannot hold, the hint
   has already announced what the button does, and refusing would leave the action unreachable
   for anyone using one. The slide-to-confirm control makes the same call.
 - **Completion is spoken once, by the announcer.** Activation flips `checked`, but neither

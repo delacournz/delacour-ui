@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import {
@@ -13,6 +13,9 @@ import {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
+import { useScreenBottomEdge } from "../../hooks/use-screen-bottom-edge";
+import { useScreenBottomInset } from "../../hooks/use-screen-bottom-inset";
+import { resolveBottomEdge } from "../../lib/bottom-inset";
 import { useScreenPart } from "./screen.context";
 import {
 	CHAT_COMPOSER_GAP,
@@ -101,10 +104,12 @@ export function useScreenFooterOverlayHeight(): SharedValue<number> {
 export function useChatComposerInset(): DerivedValue<number> {
 	const { footer } = useScreenPart("useChatComposerInset");
 	const { bottom } = useSafeAreaInsets();
+	const bottomInset = useScreenBottomInset();
 
-	return useDerivedValue(
-		() => footerOccupancy(footer.height.value, bottom) + footer.overlayHeight.value + CHAT_COMPOSER_GAP
-	);
+	return useDerivedValue(() => {
+		const bottomEdge = resolveBottomEdge({ bottomInset: bottomInset.value, safeAreaBottom: bottom });
+		return footerOccupancy(footer.height.value, bottomEdge) + footer.overlayHeight.value + CHAT_COMPOSER_GAP;
+	});
 }
 
 /**
@@ -139,7 +144,8 @@ export type ChatComposerSpacer = {
  *
  * The safe-area band IS included: it is correct in both keyboard states, and
  * the derivation is in `screen.variants`. Omitting it leaves every chat list
- * short by exactly the inset.
+ * short by exactly the inset. A bar floating over the screen takes that band's
+ * place, once it has settled; `Screen.ChatList` follows it frame by frame.
  *
  * `estimatedFooterHeight` SEEDS the first render and is read once — later
  * changes are ignored. Pass it whenever the composer's collapsed height is a
@@ -151,11 +157,18 @@ export type ChatComposerSpacer = {
  * only reliable fix.
  */
 export function useChatComposerBaseSpacerHeight(estimatedFooterHeight = 0): ChatComposerSpacer {
-	const { bottom } = useSafeAreaInsets();
-	const measured = useFooterBaselineHeight(estimatedFooterHeight);
-	const occupancy = footerOccupancy(measured, bottom);
+	return useChatComposerSpacer(estimatedFooterHeight).spacer;
+}
 
-	return { gap: CHAT_COMPOSER_GAP, occupancy, total: occupancy + CHAT_COMPOSER_GAP };
+/** {@link useChatComposerBaseSpacerHeight}, with the live height and the lift offset `Screen.ChatList` needs beside it. */
+export function useChatComposerSpacer(estimatedFooterHeight = 0) {
+	const measured = useFooterBaselineHeight(estimatedFooterHeight);
+	const { edge, offset } = useScreenBottomEdge();
+	const occupancy = footerOccupancy(measured, offset);
+	const spacer: ChatComposerSpacer = { gap: CHAT_COMPOSER_GAP, occupancy, total: occupancy + CHAT_COMPOSER_GAP };
+	const occupancyStyle = useAnimatedStyle(() => ({ height: footerOccupancy(measured, edge.value) }));
+
+	return { occupancyStyle, offset, spacer };
 }
 
 /**
@@ -213,7 +226,8 @@ export function useScreenScrollInsets(
 	onScroll?: ScreenScrollCallback | null,
 	measure: ScreenScrollMeasureCallbacks = {}
 ) {
-	const { navbar, footer, scrollY, contentHeight, layoutHeight } = useScreenPart("a Screen scrollable");
+	const { navbar, footer, scrollY, bodyId, contentHeight, layoutHeight } = useScreenPart("a Screen scrollable");
+	const id = useId();
 	const { isActive = true, onLayout: callerOnLayout, onContentSizeChange: callerOnContentSizeChange } = measure;
 	const active = useSharedValue(isActive);
 	const ownOffset = useSharedValue(0);
@@ -223,11 +237,22 @@ export function useScreenScrollInsets(
 	useEffect(() => {
 		active.value = isActive;
 		if (!isActive) return;
+		bodyId.value = id;
 		scrollY.value = ownOffset.value;
 		if (ownContent.value > 0) contentHeight.value = ownContent.value;
 		if (ownLayout.value > 0) layoutHeight.value = ownLayout.value;
-	}, [isActive, active, ownOffset, ownContent, ownLayout, scrollY, contentHeight, layoutHeight]);
+	}, [isActive, active, ownOffset, ownContent, ownLayout, scrollY, bodyId, id, contentHeight, layoutHeight]);
+
+	// A body that leaves with nothing in its place would keep a hidden navbar hidden.
+	useEffect(
+		() => () => {
+			if (bodyId.value === id) bodyId.value = "";
+		},
+		[bodyId, id]
+	);
+
 	const { bottom, top } = useSafeAreaInsets();
+	const bottomInset = useScreenBottomInset();
 	const keyboard = useReanimatedKeyboardAnimation();
 	const caller = classifyScrollHandler(onScroll);
 	const callerCallback = caller.kind === "js" ? caller.handler : undefined;
@@ -279,6 +304,7 @@ export function useScreenScrollInsets(
 	const insetBottomAnimatedStyle = useAnimatedStyle(() => {
 		return {
 			height: resolveScrollBottomInset({
+				bottomInset: bottomInset.value,
 				footerHeight: footer.height.value,
 				footerPlacement: footer.placement.value,
 				keyboardHeight: keyboard.height.value,

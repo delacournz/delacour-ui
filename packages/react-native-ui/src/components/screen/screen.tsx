@@ -1,3 +1,4 @@
+import { ScreenBottomInsetProvider } from "../../hooks/use-screen-bottom-inset";
 import { ScreenChatList } from "./screen-chat-list";
 import { ScreenContent } from "./screen-content";
 import { ScreenError } from "./screen-error";
@@ -110,5 +111,7 @@ export const Screen = Object.assign(ScreenRoot, {
 	Loading: ScreenLoading,
 	/** A whole screen explaining that something failed. */
 	Error: ScreenError,
+	/** Tells every screen beneath it that a bar drawn outside them floats over the bottom edge. */
+	BottomInsetProvider: ScreenBottomInsetProvider,
 	displayName: "DelacourUI.Screen",
 });

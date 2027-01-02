@@ -1,3 +1,10 @@
+export { type ScreenBottomEdge, useScreenBottomEdge } from "../../hooks/use-screen-bottom-edge";
+export {
+	ScreenBottomInsetProvider,
+	type ScreenBottomInsetProviderProps,
+	useScreenBottomInset,
+} from "../../hooks/use-screen-bottom-inset";
+export { resolveBottomEdge, resolveBottomObstruction } from "../../lib/bottom-inset";
 export type { ScreenLabels } from "../../lib/labels";
 export { Screen } from "./screen";
 export {
@@ -21,6 +28,7 @@ export {
 	footerAboveKeyboard,
 	footerOccupancy,
 	resolveFooterBorderOpacity,
+	resolveFooterLift,
 	resolveFooterPointerEvents,
 	resolveFooterTouchBand,
 	resolveNavbarBorderOpacity,

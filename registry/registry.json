@@ -347,6 +347,22 @@
 			]
 		},
 		{
+			"name": "bottom-inset",
+			"type": "registry:lib",
+			"title": "bottomInset",
+			"description": "How much of the bottom of the screen the safe area, a floating bar and the keyboard cover.",
+			"registryDependencies": [],
+			"dependencies": [],
+			"expoDependencies": [],
+			"devDependencies": [],
+			"files": [
+				"lib/bottom-inset.ts"
+			],
+			"testDependencies": [
+				"@types/bun"
+			]
+		},
+		{
 			"name": "bottom-sheet",
 			"type": "registry:ui",
 			"title": "Bottom Sheet",
@@ -3926,6 +3942,7 @@
 				"layout"
 			],
 			"registryDependencies": [
+				"bottom-inset",
 				"cn",
 				"color",
 				"compose-refs",
@@ -3941,6 +3958,8 @@
 				"use-labels",
 				"use-minimum-hit-target",
 				"use-native-modal",
+				"use-screen-bottom-edge",
+				"use-screen-bottom-inset",
 				"use-scroll-source",
 				"use-theme-color"
 			],
@@ -6508,6 +6527,42 @@
 			"devDependencies": [],
 			"files": [
 				"hooks/use-reduce-transparency.ts"
+			]
+		},
+		{
+			"name": "use-screen-bottom-edge",
+			"type": "registry:hook",
+			"title": "useScreenBottomEdge",
+			"description": "The bottom edge a keyboard-lifted list clears, held still while the keyboard is up.",
+			"registryDependencies": [
+				"bottom-inset",
+				"use-screen-bottom-inset"
+			],
+			"dependencies": [],
+			"expoDependencies": [
+				"react-native-keyboard-controller",
+				"react-native-reanimated",
+				"react-native-safe-area-context",
+				"react-native-worklets"
+			],
+			"devDependencies": [],
+			"files": [
+				"hooks/use-screen-bottom-edge.ts"
+			]
+		},
+		{
+			"name": "use-screen-bottom-inset",
+			"type": "registry:hook",
+			"title": "useScreenBottomInset",
+			"description": "What a bar drawn outside every screen occupies, for a scrollable that has to clear it.",
+			"registryDependencies": [],
+			"dependencies": [],
+			"expoDependencies": [
+				"react-native-reanimated"
+			],
+			"devDependencies": [],
+			"files": [
+				"hooks/use-screen-bottom-inset.tsx"
 			]
 		},
 		{

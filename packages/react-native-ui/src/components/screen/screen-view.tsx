@@ -2,6 +2,7 @@ import type { ReactElement, ReactNode } from "react";
 import { View, type ViewProps } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useScreenBottomInset } from "../../hooks/use-screen-bottom-inset";
 import { useScreenPart } from "./screen.context";
 import { resolveScreenViewPadding, screenVariants } from "./screen.variants";
 
@@ -27,7 +28,8 @@ export type ScreenViewProps = ViewProps & {
  * in the same frame as the measurement instead of a re-render later.
  *
  * With nothing mounted on an edge it falls back to the raw safe-area inset, so
- * a screen with no navbar still clears the notch. A `static` navbar or footer
+ * a screen with no navbar still clears the notch, or to a bar floating over the
+ * screen (`Screen.BottomInsetProvider`). A `static` navbar or footer
  * contributes nothing here: it already took its space in the flow.
  *
  * Use `Screen.ScrollArea` when the content can overflow — this one cannot
@@ -36,9 +38,11 @@ export type ScreenViewProps = ViewProps & {
 export function ScreenView({ className, style, children, ...props }: ScreenViewProps): ReactElement {
 	const { navbar, footer } = useScreenPart("Screen.View");
 	const { top, bottom } = useSafeAreaInsets();
+	const bottomInset = useScreenBottomInset();
 
 	const animatedStyle = useAnimatedStyle(() => {
 		return resolveScreenViewPadding({
+			bottomInset: bottomInset.value,
 			footerHeight: footer.height.value,
 			footerPlacement: footer.placement.value,
 			navbarHeight: navbar.height.value,

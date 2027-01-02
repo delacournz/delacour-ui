@@ -45,6 +45,9 @@ whole-screen states.
 | `screen.variants.ts` | Pure `tv()` slots + the footer maths, no RN imports |
 | `screen.variants.test.ts` | |
 | `use-screen-scroll-insets.ts` | The reserve every scrollable shares |
+| `hooks/use-screen-bottom-inset.tsx` | `Screen.BottomInsetProvider` and `useScreenBottomInset()` — outside the folder, so a list component can read it without pulling in `Screen` |
+| `hooks/use-screen-bottom-edge.ts` | `useScreenBottomEdge()` — the edge a keyboard-lifted list clears, held while the keyboard is up. Needs no `Screen`, so another component's chat list can call it |
+| `lib/bottom-inset.ts` | `resolveBottomEdge` and `resolveBottomObstruction`, the arithmetic every bottom reserve is built from |
 
 ## Design
 
@@ -154,7 +157,7 @@ whole-screen states.
 - **`keyboardOffset` stacks a sticky footer on a bar riding the keyboard.** A
   form's previous / next / done toolbar sits on top of the keyboard, and a
   sticky footer that only knew the keyboard's height parked its submit button
-  behind that bar. The footer's `offset.opened` becomes `bottom - keyboardOffset`,
+  behind that bar. `resolveFooterLift` adds it to the lift,
   and the footer publishes the value on the screen context
   (`footer.keyboardOffset`) — reset to 0 on unmount — so
   `useScreenFooterKeyboardClearance` adds the same distance and a keyboard-aware
@@ -169,10 +172,49 @@ whole-screen states.
   does not add it, so with the keyboard open and a list scrolled to its very end
   the last `keyboardOffset` points of content sit under the footer. And
   `Screen.ChatList` lifts its content by the keyboard minus its own `offset`
-  (the safe-area inset by default) and never reads the footer's, so a sticky
+  (the bottom edge by default) and never reads the footer's, so a sticky
   composer given a `keyboardOffset` covers the newest messages by that much —
   pass the chat list `offset={bottom - keyboardOffset}` until it reads the
   context.
+
+## A bar outside the screen
+
+- **`Screen.BottomInsetProvider` is for a bar no screen can measure.** A floating
+  tab bar belongs to a navigator's layout: it is drawn over every `Screen` and
+  is inside none, so the footer's trick of measuring itself into the screen
+  context cannot reach it. Whoever draws the bar publishes its height above them
+  all. The context is separate from `ScreenContext` for that reason, and because
+  a nested `<Screen>` passes its parent's context through.
+- **The height includes the safe area, so the bottom edge is
+  `max(inset, safeAreaBottom)`, never the sum.** That is `resolveBottomEdge`, and
+  it stands wherever `safeAreaBottom` alone used to: the scroll reserves,
+  `Screen.View`, the band under a footer's content, the touch band and the chat
+  spacer. It also makes a bar that hides leave content on the safe area.
+- **A keyboard covers the bar, it does not push it up.** `resolveBottomObstruction`
+  runs from the bottom edge to the keyboard's height, so the two are never added,
+  and it stays on the bar for a keyboard shorter than it (a hardware keyboard's
+  shortcut strip). The footer's lift (`resolveFooterLift`) and the scroll reserve
+  both come from it, which is what keeps the last row on the footer's top edge in
+  every state in between.
+- **The footer has its own sticky view, not `KeyboardStickyView`.** That one takes
+  its `offset` as a plain number, so following a hiding bar would be a re-render
+  per frame.
+- **A chat list holds the inset still while the keyboard is up.** It is lifted by
+  the keyboard less its `offset`, over a spacer that already holds `offset`, and
+  the lift is fixed when the keyboard starts to open. A bar that hides BECAUSE the
+  keyboard opened would shrink the spacer and drop the newest message behind the
+  composer. `useScreenBottomEdge` freezes the edge until the keyboard has closed;
+  behind it the bar changes nothing on screen.
+- **With no footer the scroll shadow uses the bar's height itself**, not the
+  larger of it and the safe area, so a bar sliding away takes the fade to the
+  screen edge, where it sits with no bar, and does not jump at the end.
+- **`insets` on `Screen.Content` and `Screen.Header` stay the device's safe area.**
+  They name physical edges. Do not combine `insets={["bottom"]}` with a bar: the
+  scrollable or view inside already clears it.
+- **Hiding the bar near the end of a list moves the offset.** The reserve shrinks,
+  the list gets shorter and the offset is clamped, which reads as a scroll up. A
+  hide-on-scroll handler has to ignore the last bar's height of the list, or the
+  bar hides and returns in a loop. The `floating-bar` demo does.
 
 ## Lists
 
@@ -243,7 +285,9 @@ whole-screen states.
   helper — itself marked `"worklet"` — crashed the UI thread with `undefined is
   not a function`: it was not captured into the worklet's closure. No unit test
   sees it, because on the JS thread the helper resolves perfectly. Keep a
-  worklet's body self-contained.
+  worklet's body self-contained, or call only a worklet imported from another
+  module or declared above it, as the footer maths does, and see it run on a
+  device.
   That default is the way round it is because a screen whose content starts
   flush against the chrome wants the line from the first frame — with the fade
   always on, screens re-added a border by hand, which is the signal the default
